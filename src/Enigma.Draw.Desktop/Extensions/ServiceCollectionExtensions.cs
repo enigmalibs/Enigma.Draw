@@ -1,0 +1,102 @@
+using System;
+using Enigma.Avalonia.Desktop.Services;
+using Enigma.Draw.Core;
+using Enigma.Draw.Core.Configuration;
+using Enigma.Draw.Core.Settings;
+using Enigma.Draw.Desktop.Services;
+using Enigma.Draw.Desktop.ViewModels;
+using Enigma.Draw.Desktop.Views;
+using Enigma.Logging.NLog;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NLog.Targets;
+
+namespace Enigma.Draw.Desktop.Extensions;
+
+/// <summary>
+/// The application's service registrations, grouped the way the composition root adds them.
+/// </summary>
+public static class ServiceCollectionExtensions
+{
+    /// <summary>
+    /// How many days of log files are kept.
+    /// </summary>
+    public const int LogRetentionDays = 14;
+
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        /// Registers the six Enigma.Avalonia.Desktop services. The library ships no registration of its
+        /// own; three of them need a host control and two a storage provider, handed over by the
+        /// composition root before the window is shown.
+        /// </summary>
+        public void AddEnigmaServices()
+        {
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IContentDialogService, ContentDialogService>();
+            services.AddSingleton<IOverlayService, OverlayService>();
+            services.AddSingleton<IInfoBarService, InfoBarService>();
+            services.AddSingleton<IFileDialogService, FileDialogService>();
+            services.AddSingleton<IFolderDialogService, FolderDialogService>();
+        }
+
+        /// <summary>
+        /// Registers the settings, as loaded before the container was built.
+        /// </summary>
+        /// <param name="settings">The loaded settings.</param>
+        public void AddAppSettings(ConfigLoadResult<AppSettings> settings)
+        {
+            ArgumentNullException.ThrowIfNull(settings);
+
+            services.AddSingleton(settings.Config);
+        }
+
+        /// <summary>
+        /// Routes <see cref="ILogger{TCategoryName}"/> to a daily file under the application-data folder.
+        /// </summary>
+        /// <param name="logFilePath">The current log file.</param>
+        public void AddAppLogging(string logFilePath)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(logFilePath);
+
+            services.AddLogging(logging =>
+            {
+                // The generic host installs Console, Debug and EventSource providers. A windowed app
+                // has no console to write to, and each of them would compete with the file target.
+                logging.ClearProviders();
+                logging.SetMinimumLevel(LogLevel.Information);
+            });
+
+            services.AddNLogLoggerBuilder(
+                AppInfo.AppDataFolderName,
+                builder => builder.AddFileTarget(
+                    "file",
+                    target =>
+                    {
+                        target.Layout = LoggerProviderBuilder.DefaultLayout;
+                        target.FileName = logFilePath;
+
+                        // One file per day, two weeks of history: a desktop app's log is read when
+                        // something went wrong recently.
+                        target.ArchiveEvery = FileArchivePeriod.Day;
+                        target.MaxArchiveDays = LogRetentionDays;
+                    },
+                    minLevel: LogLevel.Information));
+        }
+
+        /// <summary>
+        /// Registers the window, its view-models and the application services, all singletons.
+        /// </summary>
+        public void AddShell()
+        {
+            services.AddSingleton<MainWindow>();
+            services.AddSingleton<MainWindowViewModel>();
+            services.AddSingleton<SettingsMenuViewModel>();
+
+            services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<IMessageService, MessageService>();
+            services.AddSingleton<ISettingsWriter, SettingsWriter>();
+            services.AddSingleton<IErrorReporter, ErrorReporter>();
+        }
+    }
+}

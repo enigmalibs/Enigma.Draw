@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Enigma.Draw.Core/Enigma.Draw.Core.csproj" />
+    <Project Path="src/Enigma.Draw.Desktop/Enigma.Draw.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Enigma.Draw.Core.UnitTests/Enigma.Draw.Core.UnitTests.csproj" />
+    <Project Path="tests/Enigma.Draw.Desktop.UnitTests/Enigma.Draw.Desktop.UnitTests.csproj" />
+  </Folder>
+</Solution>

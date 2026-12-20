@@ -1,6 +1,6 @@
 # FEATURE-0407 — App shell, tabs & diagram files
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-0407-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -65,7 +65,7 @@ opens, lists and saves diagram files without drawing them yet.
 
 ## PHASE01 — Solution scaffold & themed shell
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-0407-phase01-solution-scaffold`
 
 ### Steps
