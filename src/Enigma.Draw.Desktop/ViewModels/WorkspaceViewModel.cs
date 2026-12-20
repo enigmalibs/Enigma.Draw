@@ -24,6 +24,7 @@ public sealed class WorkspaceViewModel : ObservableObject
     private readonly DiagramSessionFactory _sessions;
     private readonly IFilePrompts _prompts;
     private readonly IUnsavedChangesPrompt _unsaved;
+    private readonly ActiveSession _active;
     private int _lastUntitledNumber;
 
     /// <summary>
@@ -33,12 +34,19 @@ public sealed class WorkspaceViewModel : ObservableObject
     /// <param name="sessions">Makes a document's session.</param>
     /// <param name="prompts">The file pickers.</param>
     /// <param name="unsaved">Asks about unsaved changes.</param>
-    public WorkspaceViewModel(IDocumentFiles files, DiagramSessionFactory sessions, IFilePrompts prompts, IUnsavedChangesPrompt unsaved)
+    /// <param name="active">Told which session is the active tab's.</param>
+    public WorkspaceViewModel(
+        IDocumentFiles files,
+        DiagramSessionFactory sessions,
+        IFilePrompts prompts,
+        IUnsavedChangesPrompt unsaved,
+        ActiveSession active)
     {
         _files = files ?? throw new ArgumentNullException(nameof(files));
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _prompts = prompts ?? throw new ArgumentNullException(nameof(prompts));
         _unsaved = unsaved ?? throw new ArgumentNullException(nameof(unsaved));
+        _active = active ?? throw new ArgumentNullException(nameof(active));
 
         NewCommand = new RelayCommand(New);
         OpenCommand = new AsyncRelayCommand(OpenAsync);
@@ -68,6 +76,7 @@ public sealed class WorkspaceViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
+                _active.Current = value?.Session;
                 OnPropertyChanged(nameof(HasActiveTab));
                 RefreshCommands();
             }

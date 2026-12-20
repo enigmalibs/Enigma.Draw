@@ -16,4 +16,9 @@ public sealed class AppSettings
     /// </summary>
     [EnumDataType(typeof(AppTheme))]
     public AppTheme Theme { get; set; } = AppTheme.System;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the canvas shows its dot grid.
+    /// </summary>
+    public bool ShowGrid { get; set; } = true;
 }

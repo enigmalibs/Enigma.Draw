@@ -182,7 +182,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE02 — Zoom, pan & grid
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase02-zoom-pan-grid`
 
 ### Steps

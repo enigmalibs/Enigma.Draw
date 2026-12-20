@@ -21,16 +21,19 @@ public sealed class MainWindowViewModel : ObservableObject
     /// </summary>
     /// <param name="workspace">The open documents.</param>
     /// <param name="statusBar">The status bar.</param>
+    /// <param name="view">The View menu.</param>
     /// <param name="settings">The Settings menu.</param>
     /// <param name="shutdown">Ends the application.</param>
     public MainWindowViewModel(
         WorkspaceViewModel workspace,
         StatusBarViewModel statusBar,
+        ViewCommandsViewModel view,
         SettingsMenuViewModel settings,
         IAppShutdown shutdown)
     {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         StatusBar = statusBar ?? throw new ArgumentNullException(nameof(statusBar));
+        View = view ?? throw new ArgumentNullException(nameof(view));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
@@ -55,6 +58,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the status bar.
     /// </summary>
     public StatusBarViewModel StatusBar { get; }
+
+    /// <summary>
+    /// Gets the View menu.
+    /// </summary>
+    public ViewCommandsViewModel View { get; }
 
     /// <summary>
     /// Gets the Settings menu.

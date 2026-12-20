@@ -15,7 +15,7 @@ internal sealed class WorkspaceHarness : IDisposable
     public WorkspaceHarness()
     {
         Files = new DocumentFiles(Store, Messages, Status, NullLogger<DocumentFiles>.Instance);
-        Workspace = new WorkspaceViewModel(Files, new DiagramSessionFactory(ApproximateTextMeasurer.Instance), Prompts, Unsaved);
+        Workspace = new WorkspaceViewModel(Files, new DiagramSessionFactory(ApproximateTextMeasurer.Instance), Prompts, Unsaved, Active);
     }
 
     public TempFolder Folder { get; } = new();
@@ -29,6 +29,8 @@ internal sealed class WorkspaceHarness : IDisposable
     public FakeFilePrompts Prompts { get; } = new();
 
     public FakeUnsavedChangesPrompt Unsaved { get; } = new();
+
+    public ActiveSession Active { get; } = new();
 
     public DocumentFiles Files { get; }
 

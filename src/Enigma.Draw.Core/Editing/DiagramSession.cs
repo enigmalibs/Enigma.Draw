@@ -4,7 +4,7 @@ using Enigma.Draw.Core.Rendering;
 namespace Enigma.Draw.Core.Editing;
 
 /// <summary>
-/// Everything one open diagram needs: its editor, and the renderer that draws it.
+/// Everything one open diagram needs: its editor, the renderer that draws it, and its viewport.
 /// </summary>
 public sealed class DiagramSession
 {
@@ -34,4 +34,9 @@ public sealed class DiagramSession
     /// Gets what draws the document.
     /// </summary>
     public DiagramRenderer Renderer { get; }
+
+    /// <summary>
+    /// Gets the part of the document shown, kept per document.
+    /// </summary>
+    public Viewport Viewport { get; } = new();
 }

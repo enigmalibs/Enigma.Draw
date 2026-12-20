@@ -41,6 +41,8 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(IFilePrompts))]
     [InlineData(typeof(IUnsavedChangesPrompt))]
     [InlineData(typeof(DiagramSessionFactory))]
+    [InlineData(typeof(ActiveSession))]
+    [InlineData(typeof(ViewCommandsViewModel))]
     public void TheContainer_ResolvesEveryService(Type serviceType)
     {
         using TempFolder folder = new();

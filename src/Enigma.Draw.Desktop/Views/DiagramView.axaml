@@ -5,6 +5,9 @@
              x:Class="Enigma.Draw.Desktop.Views.DiagramView"
              x:DataType="vm:DocumentTabViewModel">
   <Panel>
-    <controls:DiagramCanvas x:Name="Canvas" Session="{Binding Session}" />
+    <!-- The grid follows the View menu's setting, which lives on the window's view model. -->
+    <controls:DiagramCanvas x:Name="Canvas"
+                            Session="{Binding Session}"
+                            ShowGrid="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowGrid, FallbackValue=True}" />
   </Panel>
 </UserControl>

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
 using Enigma.Draw.Core.Editing;
+using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
@@ -94,6 +95,72 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+
+    [Fact]
+    public void AtZoom2_AShapeAtTheOrigin_IsDrawnTwiceAsLarge()
+        => fixture.Run(() =>
+        {
+            GeometricShape box = new() { Id = "box", X = 0, Y = 0, Width = 120, Height = 60, Color = ShapeColor.Red };
+            DiagramSession session = SessionOf(DiagramDocument.Empty with { Shapes = [box] });
+            (Window window, DiagramCanvas canvas) = Show(session, ThemeVariant.Light);
+            canvas.ShowGrid = false;
+
+            session.Viewport.ZoomAt(default, 2);
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                uint red = Argb(DiagramTheme.Light.Resolve(ShapeColor.Red).Fill);
+                uint background = Argb(DiagramTheme.Light.CanvasBackground);
+
+                // World (0, 0)–(120, 60) covers screen (0, 0)–(240, 120); its text is centred near (120, 60).
+                Assert.Equal(red, frame.At(canvas, new Point(220, 110)));
+                Assert.Equal(background, frame.At(canvas, new Point(250, 130)));
+            }
+
+            window.Close();
+        });
+
+    [Fact]
+    public void TheCanvas_SizesItsViewport()
+        => fixture.Run(() =>
+        {
+            DiagramSession session = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas _) = Show(session, ThemeVariant.Light);
+
+            Assert.Equal(new Size2D(400, 300), session.Viewport.Size);
+
+            window.Close();
+        });
+
+    [Fact]
+    public void TheGrid_IsDrawnAtWorldMultiplesOf20()
+        => fixture.Run(() =>
+        {
+            (Window window, DiagramCanvas canvas) = Show(SessionOf(DiagramDocument.Empty), ThemeVariant.Light);
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                Assert.NotEqual(Argb(DiagramTheme.Light.CanvasBackground), frame.At(canvas, new Point(100, 100)));
+                Assert.Equal(Argb(DiagramTheme.Light.CanvasBackground), frame.At(canvas, new Point(110, 110)));
+            }
+
+            canvas.ShowGrid = false;
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                Assert.Equal(Argb(DiagramTheme.Light.CanvasBackground), frame.At(canvas, new Point(100, 100)));
+            }
+
+            window.Close();
+        });
+
+    [Theory]
+    [InlineData(1, 20)]
+    [InlineData(0.5, 20)]
+    [InlineData(0.4, 40)]
+    [InlineData(0.1, 160)]
+    public void TheGridSpacing_DoublesUntilDotsAre10PixelsApart(double zoom, double spacing)
+        => Assert.Equal(spacing, DiagramCanvas.GridSpacingAt(zoom));
 
     [Fact]
     public void TheShapesSample_LoadsAndRenders()

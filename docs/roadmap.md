@@ -11,7 +11,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE03    | Document tabs & file commands        | DONE        | (in FEATURE-0407.md)      |
 | FEATURE-6AF2 | Canvas, viewport & selection         | IN PROGRESS | docs/plan/FEATURE-6AF2.md |
 | - PHASE01    | Rendering pipeline & canvas control  | DONE        | (in FEATURE-6AF2.md)      |
-| - PHASE02    | Zoom, pan & grid                     | TODO        | (in FEATURE-6AF2.md)      |
+| - PHASE02    | Zoom, pan & grid                     | DONE        | (in FEATURE-6AF2.md)      |
 | - PHASE03    | Selection, hit testing & undo        | TODO        | (in FEATURE-6AF2.md)      |
 | - PHASE04    | Pointer & keyboard interaction       | TODO        | (in FEATURE-6AF2.md)      |
 | - PHASE05    | Resize & rotate handles              | TODO        | (in FEATURE-6AF2.md)      |
