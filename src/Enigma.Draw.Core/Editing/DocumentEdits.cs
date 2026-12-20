@@ -88,6 +88,46 @@ public static class DocumentEdits
     }
 
     /// <summary>
+    /// Turns shapes about their own centres; pinned shapes stay as they are.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="ids">The shapes to turn.</param>
+    /// <param name="rotation">The new rotation of a shape, from its current one.</param>
+    /// <returns>The edited document.</returns>
+    public static DiagramDocument Rotate(DiagramDocument document, IReadOnlySet<string> ids, Func<double, double> rotation)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(rotation);
+
+        ImmutableList<Shape>.Builder shapes = document.Shapes.ToBuilder();
+        bool changed = false;
+
+        for (int i = 0; i < shapes.Count; i++)
+        {
+            Shape shape = shapes[i];
+
+            if (shape.Pinned || !ids.Contains(shape.Id))
+            {
+                continue;
+            }
+
+            double next = GeometryRounding.Round(Angles.Normalize(rotation(shape.Rotation)));
+
+            // 359.999… rounds to 360.
+            next = next >= 360 ? 0 : next;
+
+            if (next != shape.Rotation)
+            {
+                shapes[i] = shape with { Rotation = next };
+                changed = true;
+            }
+        }
+
+        return changed ? document with { Shapes = shapes.ToImmutable() } : document;
+    }
+
+    /// <summary>
     /// Deletes shapes and connectors, and every connector attached to a deleted shape.
     /// </summary>
     /// <param name="document">The document.</param>

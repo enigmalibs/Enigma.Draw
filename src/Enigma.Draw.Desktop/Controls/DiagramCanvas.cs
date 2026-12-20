@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -51,6 +52,9 @@ public sealed class DiagramCanvas : Control
 
     /// <summary>The width of a selected shape's outline, in pixels.</summary>
     public const double SelectionThickness = 1;
+
+    /// <summary>The side of a resize handle, in pixels.</summary>
+    public const double HandleSize = 8;
 
     /// <summary>The opacity of the rubber band's fill.</summary>
     public const double MarqueeFillOpacity = 0.12;
@@ -142,6 +146,8 @@ public sealed class DiagramCanvas : Control
         surface.PopTransform();
 
         DrawSelection(context, session, theme);
+
+        DrawHandles(context, session, theme);
 
         if (session.Interaction.MarqueeScreen is { } band)
         {
@@ -410,6 +416,39 @@ public sealed class DiagramCanvas : Control
             CursorKind.SizeNESW => StandardCursorType.TopRightCorner,
             _ => StandardCursorType.Arrow,
         }));
+
+    private static void DrawHandles(DrawingContext context, DiagramSession session, DiagramTheme theme)
+    {
+        IReadOnlyList<HandlePosition> handles = session.Interaction.Handles;
+
+        if (handles.Count == 0)
+        {
+            return;
+        }
+
+        IImmutableBrush fill = AvaloniaDrawingSurface.BrushOf(theme.CanvasBackground);
+        ImmutablePen pen = new(AvaloniaDrawingSurface.BrushOf(theme.Accent), 1);
+        double half = HandleSize / 2;
+
+        // The rotate handle first, so the box handles are drawn over its stem.
+        foreach (HandlePosition handle in handles.OrderBy(handle => handle.Kind != HandleKind.Rotate))
+        {
+            Point at = new(handle.Screen.X, handle.Screen.Y);
+
+            if (handle.Kind == HandleKind.Rotate)
+            {
+                // Joined to the middle of the top edge, which the Top handle marks when it is offered.
+                Shape shape = session.Editor.SelectedShapes[0];
+                Point2D topCentre = session.Viewport.ToScreen(ShapeBounds.LocalToWorld(shape).Transform(new Point2D(shape.Width / 2, 0)));
+                context.DrawLine(pen, new Point(topCentre.X, topCentre.Y), at);
+                context.DrawEllipse(fill, pen, at, half, half);
+            }
+            else
+            {
+                context.DrawRectangle(fill, pen, new Rect(at.X - half, at.Y - half, HandleSize, HandleSize));
+            }
+        }
+    }
 
     private static void DrawMarquee(DrawingContext context, Rect2D band, DiagramTheme theme)
     {

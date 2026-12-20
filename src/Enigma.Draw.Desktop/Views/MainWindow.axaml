@@ -79,6 +79,8 @@
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding Edit.RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Edit.RedoCommand}" />
     <KeyBinding Gesture="Ctrl+A" Command="{Binding Edit.SelectAllCommand}" />
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding Arrange.RotateClockwiseCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+R" Command="{Binding Arrange.ResetRotationCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding View.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+Add" Command="{Binding View.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding View.ZoomOutCommand}" />
@@ -124,6 +126,11 @@
                       ToggleType="CheckBox"
                       IsChecked="{Binding View.ShowGrid, Mode=OneWay}"
                       Command="{Binding View.ToggleGridCommand}" />
+          </MenuItem>
+          <MenuItem Header="_Arrange">
+            <MenuItem Header="Rotate 90° _Clockwise" Command="{Binding Arrange.RotateClockwiseCommand}" InputGesture="Ctrl+R" />
+            <MenuItem Header="Rotate 90° Counter-c_lockwise" Command="{Binding Arrange.RotateCounterClockwiseCommand}" />
+            <MenuItem Header="_Reset Rotation" Command="{Binding Arrange.ResetRotationCommand}" InputGesture="Ctrl+Shift+R" />
           </MenuItem>
           <MenuItem Header="_Settings">
             <MenuItem Header="_Theme"

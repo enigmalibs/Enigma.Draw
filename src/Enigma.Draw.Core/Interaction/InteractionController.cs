@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
@@ -33,6 +34,9 @@ public sealed class InteractionController
     private Point2D _lastScreen;
     private ImmutableHashSet<string> _gestureSelection = [];
     private bool _marqueeAdds;
+    private HandleKind _handle;
+    private Shape? _handleShape;
+    private Point2D _handleGrabOffset;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteractionController"/> class.
@@ -53,6 +57,8 @@ public sealed class InteractionController
         PressedOnShape,
         Moving,
         Marquee,
+        Resizing,
+        Rotating,
     }
 
     /// <summary>
@@ -64,6 +70,13 @@ public sealed class InteractionController
     /// Gets the pointer shape to show.
     /// </summary>
     public CursorKind Cursor { get; private set; }
+
+    /// <summary>
+    /// Gets the handles to draw: those of the selected shape when exactly one unpinned shape is
+    /// selected, else none.
+    /// </summary>
+    public IReadOnlyList<HandlePosition> Handles
+        => HandleTarget() is { } shape ? SelectionHandles.For(shape, Viewport) : [];
 
     /// <summary>
     /// Gets a value indicating whether a gesture is under way.
@@ -107,6 +120,13 @@ public sealed class InteractionController
         {
             Start(Gesture.Pan, input);
             SetCursor(CursorKind.Hand);
+            return;
+        }
+
+        if (input.Button == PointerButton.Left && HandleTarget() is { } target
+            && SelectionHandles.HandleAt(SelectionHandles.For(target, Viewport), input.Screen) is { } handle)
+        {
+            PressHandle(target, handle, input);
             return;
         }
 
@@ -184,6 +204,11 @@ public sealed class InteractionController
                 PreviewMove(input);
                 break;
 
+            case Gesture.Resizing:
+            case Gesture.Rotating:
+                PreviewHandleDrag(input);
+                break;
+
             case Gesture.Marquee:
                 if (MarqueeScreen is not null || PastThreshold(input.Screen))
                 {
@@ -215,6 +240,8 @@ public sealed class InteractionController
         switch (_gesture)
         {
             case Gesture.Moving:
+            case Gesture.Resizing:
+            case Gesture.Rotating:
                 Editor.CommitPreview();
                 break;
 
@@ -240,7 +267,7 @@ public sealed class InteractionController
             return;
         }
 
-        if (_gesture == Gesture.Moving)
+        if (_gesture is Gesture.Moving or Gesture.Resizing or Gesture.Rotating)
         {
             Editor.CancelPreview();
         }
@@ -289,6 +316,7 @@ public sealed class InteractionController
     {
         _gesture = Gesture.None;
         _gestureButton = PointerButton.None;
+        _handleShape = null;
 
         if (MarqueeScreen is not null)
         {
@@ -297,6 +325,73 @@ public sealed class InteractionController
         }
 
         UpdateCursor(_lastScreen);
+    }
+
+    private static CursorKind CursorFor(HandleKind handle) => handle switch
+    {
+        HandleKind.TopLeft or HandleKind.BottomRight => CursorKind.SizeNWSE,
+        HandleKind.TopRight or HandleKind.BottomLeft => CursorKind.SizeNESW,
+        HandleKind.Left or HandleKind.Right => CursorKind.SizeWE,
+        HandleKind.Top or HandleKind.Bottom => CursorKind.SizeNS,
+        _ => CursorKind.Cross,
+    };
+
+    // The shape whose handles show: the only element selected, a shape, not pinned.
+    private Shape? HandleTarget()
+    {
+        if (Editor.Selection.Count != 1)
+        {
+            return null;
+        }
+
+        IReadOnlyList<Shape> selected = Editor.SelectedShapes;
+
+        return selected.Count == 1 && !selected[0].Pinned ? selected[0] : null;
+    }
+
+    private void PressHandle(Shape shape, HandleKind handle, PointerInput input)
+    {
+        if (handle == HandleKind.Rotate && input.ClickCount >= 2)
+        {
+            Editor.ResetRotation();
+            return;
+        }
+
+        Start(handle == HandleKind.Rotate ? Gesture.Rotating : Gesture.Resizing, input);
+        _handle = handle;
+        _handleShape = shape;
+
+        // The pointer rarely lands on the handle's exact centre: the handle keeps that offset.
+        Point2D handleScreen = SelectionHandles.For(shape, Viewport).First(position => position.Kind == handle).Screen;
+        _handleGrabOffset = Viewport.ToWorld(handleScreen) - Viewport.ToWorld(input.Screen);
+
+        SetCursor(CursorFor(handle));
+        Editor.BeginPreview();
+    }
+
+    private void PreviewHandleDrag(PointerInput input)
+    {
+        if (_handleShape is not { } shape)
+        {
+            return;
+        }
+
+        Point2D world = Viewport.ToWorld(input.Screen) + _handleGrabOffset;
+        Shape changed;
+
+        if (_gesture == Gesture.Rotating)
+        {
+            changed = shape with { Rotation = RotateMath.Snap(RotateMath.AngleTo(shape.Center, world), input.Modifiers) };
+        }
+        else
+        {
+            bool keepAspect = input.Modifiers.HasFlag(InputModifiers.Shift)
+                || ShapeCapabilities.GetResizeMode(shape) == ResizeMode.Uniform;
+            Rect2D bounds = ResizeMath.Resize(shape, _handle, world, keepAspect);
+            changed = shape with { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
+        }
+
+        Editor.Preview(document => DocumentEdits.ReplaceShape(document, changed));
     }
 
     private bool PastThreshold(Point2D screen) => (screen - _pressScreen).Length > DragThreshold;
@@ -324,6 +419,12 @@ public sealed class InteractionController
 
         if (_gesture != Gesture.None)
         {
+            return;
+        }
+
+        if (HandleTarget() is { } target && SelectionHandles.HandleAt(SelectionHandles.For(target, Viewport), screen) is { } handle)
+        {
+            SetCursor(CursorFor(handle));
             return;
         }
 

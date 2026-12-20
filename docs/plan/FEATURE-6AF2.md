@@ -1,6 +1,6 @@
 # FEATURE-6AF2 — Canvas, viewport & selection
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-6af2-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -333,7 +333,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE05 — Resize & rotate handles
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase05-resize-rotate`
 
 ### Steps

@@ -23,6 +23,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <param name="statusBar">The status bar.</param>
     /// <param name="edit">The Edit menu.</param>
     /// <param name="view">The View menu.</param>
+    /// <param name="arrange">The Arrange menu.</param>
     /// <param name="settings">The Settings menu.</param>
     /// <param name="shutdown">Ends the application.</param>
     public MainWindowViewModel(
@@ -30,6 +31,7 @@ public sealed class MainWindowViewModel : ObservableObject
         StatusBarViewModel statusBar,
         EditCommandsViewModel edit,
         ViewCommandsViewModel view,
+        ArrangeCommandsViewModel arrange,
         SettingsMenuViewModel settings,
         IAppShutdown shutdown)
     {
@@ -37,6 +39,7 @@ public sealed class MainWindowViewModel : ObservableObject
         StatusBar = statusBar ?? throw new ArgumentNullException(nameof(statusBar));
         Edit = edit ?? throw new ArgumentNullException(nameof(edit));
         View = view ?? throw new ArgumentNullException(nameof(view));
+        Arrange = arrange ?? throw new ArgumentNullException(nameof(arrange));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
@@ -71,6 +74,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the View menu.
     /// </summary>
     public ViewCommandsViewModel View { get; }
+
+    /// <summary>
+    /// Gets the Arrange menu.
+    /// </summary>
+    public ArrangeCommandsViewModel Arrange { get; }
 
     /// <summary>
     /// Gets the Settings menu.

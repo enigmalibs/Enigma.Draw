@@ -291,6 +291,29 @@ public sealed class DiagramEditor
     /// <returns>The id.</returns>
     public string NewId() => _idFactory();
 
+    /// <summary>
+    /// Turns every selected, unpinned shape about its own centre, as one undo step.
+    /// </summary>
+    /// <param name="deltaDegrees">The angle, clockwise positive.</param>
+    /// <returns><see langword="true"/> when anything turned.</returns>
+    public bool RotateSelection(double deltaDegrees)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => DocumentEdits.Rotate(document, selection, rotation => rotation + deltaDegrees));
+    }
+
+    /// <summary>
+    /// Sets the rotation of every selected, unpinned shape back to 0°, as one undo step.
+    /// </summary>
+    /// <returns><see langword="true"/> when anything turned.</returns>
+    public bool ResetRotation()
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => DocumentEdits.Rotate(document, selection, _ => 0));
+    }
+
     private bool Exists(string id)
         => Document.Shapes.Any(shape => shape.Id == id) || Document.Connectors.Any(connector => connector.Id == id);
 

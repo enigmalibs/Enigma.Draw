@@ -61,11 +61,28 @@ public sealed class StatusBarViewModel : ObservableObject
         : string.Empty;
 
     /// <summary>
-    /// Gets how many elements are selected, e.g. <c>3 selected</c>; empty for none.
+    /// Gets what is selected: <c>120 × 60 at 30°</c> for one shape, <c>3 selected</c> for several;
+    /// empty for none.
     /// </summary>
-    public string SelectionText => _active.Current?.Editor.Selection.Count is > 0 and var count
-        ? string.Create(CultureInfo.InvariantCulture, $"{count} selected")
-        : string.Empty;
+    public string SelectionText
+    {
+        get
+        {
+            if (_active.Current?.Editor is not { Selection.Count: > 0 } editor)
+            {
+                return string.Empty;
+            }
+
+            if (editor.Selection.Count == 1 && editor.SelectedShapes is [{ } shape])
+            {
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{shape.Width:0.##} × {shape.Height:0.##} at {shape.Rotation:0.##}°");
+            }
+
+            return string.Create(CultureInfo.InvariantCulture, $"{editor.Selection.Count} selected");
+        }
+    }
 
     /// <summary>
     /// Gets the zoom levels offered by the zoom item's menu.
