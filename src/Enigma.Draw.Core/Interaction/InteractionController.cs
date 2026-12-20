@@ -32,6 +32,7 @@ public sealed class InteractionController
     private PointerButton _gestureButton;
     private Point2D _pressScreen;
     private Point2D _lastScreen;
+    private Point2D? _rightPress;
     private ImmutableHashSet<string> _gestureSelection = [];
     private bool _marqueeAdds;
     private HandleKind _handle;
@@ -54,6 +55,16 @@ public sealed class InteractionController
     /// Raised when a text should be edited in place: a double-click on a shape, or <c>F2</c>.
     /// </summary>
     public event EventHandler<TextEditTarget>? TextEditRequested;
+
+    /// <summary>
+    /// Raised when a context menu is asked for: a right click that did not drag, or the keyboard.
+    /// </summary>
+    public event EventHandler<ContextTarget>? ContextRequested;
+
+    /// <summary>
+    /// Gets where the last context menu was asked for, in world units, or <see langword="null"/>.
+    /// </summary>
+    public Point2D? LastContextPoint { get; private set; }
 
     private enum Gesture
     {
@@ -144,6 +155,7 @@ public sealed class InteractionController
                 Editor.Select([hit.Id]);
             }
 
+            _rightPress = input.Screen;
             return;
         }
 
@@ -196,6 +208,12 @@ public sealed class InteractionController
         Point2D previous = _lastScreen;
         _lastScreen = input.Screen;
 
+        // A right drag is not a click: it asks for no menu.
+        if (_rightPress is { } rightPress && (input.Screen - rightPress).Length > DragThreshold)
+        {
+            _rightPress = null;
+        }
+
         switch (_gesture)
         {
             case Gesture.Pan:
@@ -243,6 +261,22 @@ public sealed class InteractionController
     public void OnPointerReleased(PointerInput input)
     {
         _lastScreen = input.Screen;
+
+        if (input.Button == PointerButton.Right && _rightPress is { } rightPress)
+        {
+            _rightPress = null;
+
+            if ((input.Screen - rightPress).Length <= DragThreshold && _gesture == Gesture.None)
+            {
+                Point2D world = Viewport.ToWorld(input.Screen);
+                ContextTarget target = HitTester.ShapeAt(Editor.Document, world) is { } shape
+                    ? new ContextTarget(ContextTargetKind.Shape, shape.Id, world)
+                    : new ContextTarget(ContextTargetKind.Canvas, null, world);
+                RaiseContextRequested(target);
+            }
+
+            return;
+        }
 
         if (_gesture == Gesture.None || input.Button != _gestureButton)
         {
@@ -314,6 +348,22 @@ public sealed class InteractionController
         };
 
         return Editor.MoveSelection(dx, dy);
+    }
+
+    /// <summary>
+    /// Asks for a context menu from the keyboard: on the first selected shape, at its centre; else on
+    /// the canvas, at the centre of the view.
+    /// </summary>
+    public void RequestContextMenu()
+    {
+        if (_gesture != Gesture.None)
+        {
+            return;
+        }
+
+        RaiseContextRequested(Editor.SelectedShapes is [{ } first, ..]
+            ? new ContextTarget(ContextTargetKind.Shape, first.Id, first.Center)
+            : new ContextTarget(ContextTargetKind.Canvas, null, Viewport.VisibleWorld.Center));
     }
 
     /// <summary>
@@ -420,6 +470,12 @@ public sealed class InteractionController
         }
 
         Editor.Preview(document => DocumentEdits.ReplaceShape(document, changed));
+    }
+
+    private void RaiseContextRequested(ContextTarget target)
+    {
+        LastContextPoint = target.World;
+        ContextRequested?.Invoke(this, target);
     }
 
     private bool PastThreshold(Point2D screen) => (screen - _pressScreen).Length > DragThreshold;

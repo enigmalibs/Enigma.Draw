@@ -364,6 +364,10 @@ public sealed class DiagramCanvas : Control
             case Key.F2:
                 session.Interaction.RequestTextEdit();
                 break;
+            case Key.Apps:
+            case Key.F10 when e.KeyModifiers == KeyModifiers.Shift:
+                session.Interaction.RequestContextMenu();
+                break;
             default:
                 return;
         }

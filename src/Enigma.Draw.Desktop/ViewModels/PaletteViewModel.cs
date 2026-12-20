@@ -14,8 +14,9 @@ namespace Enigma.Draw.Desktop.ViewModels;
 /// One entry of the shape palette.
 /// </summary>
 /// <param name="Template">The catalog entry.</param>
-/// <param name="AddCommand">Adds it to the active document.</param>
-public sealed record PaletteItemViewModel(ShapeTemplate Template, ICommand AddCommand)
+/// <param name="AddCommand">Adds it to the active document, in the middle of the view.</param>
+/// <param name="AddHereCommand">Adds it where the last context menu was opened.</param>
+public sealed record PaletteItemViewModel(ShapeTemplate Template, ICommand AddCommand, ICommand AddHereCommand)
 {
     /// <summary>
     /// Gets what the palette calls it.
@@ -109,6 +110,21 @@ public sealed class PaletteViewModel
     }
 
     /// <summary>
+    /// Adds a palette entry to the active document, centred where the last context menu was opened
+    /// (the middle of the view when none was).
+    /// </summary>
+    /// <param name="template">The entry.</param>
+    /// <returns>The shape added, or <see langword="null"/> without a document.</returns>
+    public Shape? AddHere(ShapeTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        return _active.Current is { } session
+            ? session.Editor.AddFromTemplate(template, session.Interaction.LastContextPoint ?? session.Viewport.VisibleWorld.Center)
+            : null;
+    }
+
+    /// <summary>
     /// Picks an icon and adds it, 64 × 64, in the middle of the active document's view.
     /// </summary>
     /// <returns>The shape added, or <see langword="null"/> when cancelled or without a document.</returns>
@@ -133,9 +149,11 @@ public sealed class PaletteViewModel
             [.. ShapeCatalog.ByCategory(category).Select(template =>
             {
                 RelayCommand add = new(() => Add(template), () => _active.Current is not null);
+                RelayCommand addHere = new(() => AddHere(template), () => _active.Current is not null);
                 _commands.Add(add);
+                _commands.Add(addHere);
 
-                return new PaletteItemViewModel(template, add);
+                return new PaletteItemViewModel(template, add, addHere);
             })],
             iconButton);
 }

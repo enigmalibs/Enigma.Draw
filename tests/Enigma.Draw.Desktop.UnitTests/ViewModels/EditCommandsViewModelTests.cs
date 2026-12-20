@@ -16,7 +16,7 @@ public sealed class EditCommandsViewModelTests
     private readonly ActiveSession _active = new();
     private readonly EditCommandsViewModel _edit;
 
-    public EditCommandsViewModelTests() => _edit = new EditCommandsViewModel(_active);
+    public EditCommandsViewModelTests() => _edit = new EditCommandsViewModel(_active, new FakeClipboardService(), new StatusMessages());
 
     private DiagramEditor Open(params Shape[] shapes)
     {

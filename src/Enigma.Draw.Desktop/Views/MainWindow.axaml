@@ -79,6 +79,10 @@
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding Edit.RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Edit.RedoCommand}" />
     <KeyBinding Gesture="Ctrl+A" Command="{Binding Edit.SelectAllCommand}" />
+    <KeyBinding Gesture="Ctrl+X" Command="{Binding Edit.CutCommand}" />
+    <KeyBinding Gesture="Ctrl+C" Command="{Binding Edit.CopyCommand}" />
+    <KeyBinding Gesture="Ctrl+V" Command="{Binding Edit.PasteCommand}" />
+    <KeyBinding Gesture="Ctrl+D" Command="{Binding Edit.DuplicateCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding Arrange.BringToFrontCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+B" Command="{Binding Arrange.SendToBackCommand}" />
     <KeyBinding Gesture="Ctrl+L" Command="{Binding Arrange.TogglePinCommand}" />
@@ -114,6 +118,10 @@
             <MenuItem Header="_Undo" Command="{Binding Edit.UndoCommand}" InputGesture="Ctrl+Z" />
             <MenuItem Header="_Redo" Command="{Binding Edit.RedoCommand}" InputGesture="Ctrl+Y" />
             <Separator />
+            <MenuItem Header="Cu_t" Command="{Binding Edit.CutCommand}" InputGesture="Ctrl+X" />
+            <MenuItem Header="_Copy" Command="{Binding Edit.CopyCommand}" InputGesture="Ctrl+C" />
+            <MenuItem Header="_Paste" Command="{Binding Edit.PasteCommand}" InputGesture="Ctrl+V" />
+            <MenuItem Header="D_uplicate" Command="{Binding Edit.DuplicateCommand}" InputGesture="Ctrl+D" />
             <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
             <MenuItem Header="Select _All" Command="{Binding Edit.SelectAllCommand}" InputGesture="Ctrl+A" />
           </MenuItem>

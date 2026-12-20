@@ -1,6 +1,6 @@
 # FEATURE-E5C5 — Shapes, styling & arrangement
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-e5c5-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -302,7 +302,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE05 — Clipboard & context menus
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase05-clipboard-context-menus`
 
 ### Steps

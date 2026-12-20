@@ -110,6 +110,8 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IErrorReporter, ErrorReporter>();
             services.AddSingleton<IAppShutdown, AppShutdown>();
             services.AddSingleton<StatusMessages>();
+            services.AddSingleton<ClipboardService>();
+            services.AddSingleton<IClipboardService>(provider => provider.GetRequiredService<ClipboardService>());
 
             // The documents: files on disk, the pickers, the unsaved-changes question.
             services.AddSingleton<IDiagramStore>(_ => new DiagramFileStore());

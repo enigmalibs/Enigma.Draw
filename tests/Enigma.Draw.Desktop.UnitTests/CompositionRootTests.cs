@@ -48,6 +48,8 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(PaletteViewModel))]
     [InlineData(typeof(InspectorViewModel))]
     [InlineData(typeof(IIconPicker))]
+    [InlineData(typeof(IClipboardService))]
+    [InlineData(typeof(ClipboardService))]
     [InlineData(typeof(IconPickerViewModel))]
     [InlineData(typeof(System.Func<IconPickerViewModel>))]
     public void TheContainer_ResolvesEveryService(Type serviceType)

@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -26,7 +27,7 @@ public sealed class ColorSwatch : Control
     public static readonly StyledProperty<bool> IsCurrentProperty =
         AvaloniaProperty.Register<ColorSwatch, bool>(nameof(IsCurrent));
 
-    /// <summary>The disc's diameter, in pixels.</summary>
+    /// <summary>The disc's diameter at the default size, in pixels.</summary>
     public const double DiscSize = 20;
 
     static ColorSwatch() => AffectsRender<ColorSwatch>(ColorProperty, IsCurrentProperty);
@@ -65,7 +66,9 @@ public sealed class ColorSwatch : Control
         DiagramTheme theme = DiagramThemes.From(ActualThemeVariant);
         ShapeStyle style = theme.Resolve(Color);
         Point centre = new(Bounds.Width / 2, Bounds.Height / 2);
-        double radius = DiscSize / 2;
+
+        // The disc fills the control less the room the current ring needs: 20 px in the inspector's 28.
+        double radius = Math.Max(2, (Math.Min(Bounds.Width, Bounds.Height) / 2) - 4);
 
         context.DrawEllipse(
             AvaloniaDrawingSurface.BrushOf(style.Fill),

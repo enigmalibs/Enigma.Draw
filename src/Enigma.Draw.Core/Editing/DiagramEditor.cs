@@ -26,6 +26,8 @@ public sealed class DiagramEditor
     private readonly Func<string> _idFactory;
     private readonly UndoHistory<DiagramDocument> _history = new();
     private DiagramDocument _saved;
+    private string? _lastPasted;
+    private int _pasteCount;
     private DiagramDocument? _previewBase;
 
     /// <summary>
@@ -381,6 +383,100 @@ public sealed class DiagramEditor
         ImmutableHashSet<string> selection = Selection;
 
         return Apply(document => DocumentEdits.Rotate(document, selection, _ => 0));
+    }
+
+    /// <summary>The step between consecutive pastes of the same text, in world units.</summary>
+    public const double PasteStep = 20;
+
+    /// <summary>
+    /// The selection as clipboard text.
+    /// </summary>
+    /// <returns>The text, or <see langword="null"/> when nothing that can be copied is selected.</returns>
+    public string? CopySelection()
+    {
+        DiagramDocument fragment = DiagramFragment.Extract(Document, Selection);
+
+        return fragment.Shapes.Count == 0 && fragment.Connectors.Count == 0 ? null : DiagramClipboard.Serialize(fragment);
+    }
+
+    /// <summary>
+    /// The selection as clipboard text, then deleted as one undo step.
+    /// </summary>
+    /// <returns>The text, or <see langword="null"/> when nothing that can be copied is selected.</returns>
+    public string? CutSelection()
+    {
+        string? text = CopySelection();
+
+        if (text is not null)
+        {
+            DeleteSelection();
+        }
+
+        return text;
+    }
+
+    /// <summary>
+    /// Pastes clipboard text as one undo step, and selects what it added. Centred on a point when one
+    /// is given; else 20 units right and down, a step further for each paste of the same text in a row.
+    /// </summary>
+    /// <param name="text">The clipboard text.</param>
+    /// <param name="worldCenter">Where the fragment's centre goes, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the text was a fragment and was pasted.</returns>
+    public bool Paste(string? text, Point2D? worldCenter = null)
+    {
+        if (!DiagramClipboard.TryParse(text, out DiagramDocument fragment))
+        {
+            return false;
+        }
+
+        Point2D offset;
+
+        if (worldCenter is { } center)
+        {
+            Point2D middle = DiagramBounds.Of(fragment)?.Center ?? center;
+            offset = new Point2D(center.X - middle.X, center.Y - middle.Y);
+            _lastPasted = null;
+        }
+        else
+        {
+            _pasteCount = text == _lastPasted ? _pasteCount + 1 : 1;
+            _lastPasted = text;
+            offset = new Point2D(PasteStep * _pasteCount, PasteStep * _pasteCount);
+        }
+
+        return PasteFragment(fragment, offset);
+    }
+
+    /// <summary>
+    /// Copies the selection 20 units right and down, without the clipboard, as one undo step, and
+    /// selects the copies.
+    /// </summary>
+    /// <returns><see langword="true"/> when anything was duplicated.</returns>
+    public bool DuplicateSelection()
+    {
+        DiagramDocument fragment = DiagramFragment.Extract(Document, Selection);
+
+        return (fragment.Shapes.Count > 0 || fragment.Connectors.Count > 0) && PasteFragment(fragment, new Point2D(PasteStep, PasteStep));
+    }
+
+    private bool PasteFragment(DiagramDocument fragment, Point2D offset)
+    {
+        ImmutableHashSet<string> added = [];
+
+        bool changed = Apply(document =>
+        {
+            (DiagramDocument pasted, ImmutableHashSet<string> newIds) = DiagramFragment.Paste(document, fragment, offset, NewId);
+            added = newIds;
+
+            return pasted;
+        });
+
+        if (changed)
+        {
+            Select(added);
+        }
+
+        return changed;
     }
 
     /// <summary>

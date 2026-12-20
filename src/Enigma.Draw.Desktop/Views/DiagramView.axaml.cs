@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,6 +7,7 @@ using Avalonia.Interactivity;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Interaction;
+using Enigma.Draw.Desktop.Controls;
 using Enigma.Draw.Desktop.ViewModels;
 using LayoutCanvas = Avalonia.Controls.Canvas;
 
@@ -27,6 +29,7 @@ public partial class DiagramView : UserControl
 
     private DiagramSession? _session;
     private TextEditTarget? _editing;
+    private bool _menusFilled;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DiagramView"/> class.
@@ -44,6 +47,16 @@ public partial class DiagramView : UserControl
     /// Gets the text being edited, or <see langword="null"/> when the editor is closed.
     /// </summary>
     public TextEditTarget? Editing => _editing;
+
+    /// <summary>
+    /// Gets the menu of empty canvas.
+    /// </summary>
+    public ContextMenu CanvasMenu => (ContextMenu)Resources["CanvasMenu"]!;
+
+    /// <summary>
+    /// Gets the menu of the selected shapes.
+    /// </summary>
+    public ContextMenu ShapeMenu => (ContextMenu)Resources["ShapeMenu"]!;
 
     /// <summary>
     /// Opens the editor over a text.
@@ -111,6 +124,7 @@ public partial class DiagramView : UserControl
         if (_session is { } previous)
         {
             previous.Interaction.TextEditRequested -= OnTextEditRequested;
+            previous.Interaction.ContextRequested -= OnContextRequested;
             previous.Viewport.Changed -= OnViewportChanged;
         }
 
@@ -119,9 +133,67 @@ public partial class DiagramView : UserControl
         if (session is not null)
         {
             session.Interaction.TextEditRequested += OnTextEditRequested;
+            session.Interaction.ContextRequested += OnContextRequested;
             session.Viewport.Changed += OnViewportChanged;
         }
     }
+
+    private void OnContextRequested(object? sender, ContextTarget target)
+    {
+        CanvasMenu.Close();
+        ShapeMenu.Close();
+
+        ContextMenu menu = target.Kind == ContextTargetKind.Canvas ? CanvasMenu : ShapeMenu;
+        MainWindowViewModel? main = TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel;
+
+        if (main is not null)
+        {
+            FillMenus(main);
+        }
+
+        CanvasMenu.DataContext = main;
+        ShapeMenu.DataContext = main;
+        menu.Open(Canvas);
+    }
+
+    // The submenus whose entries come from lists: the palette's shapes and the palette colours.
+    private void FillMenus(MainWindowViewModel main)
+    {
+        if (_menusFilled)
+        {
+            return;
+        }
+
+        _menusFilled = true;
+        MenuItem addShape = TaggedItem(CanvasMenu, "AddShape");
+
+        foreach (PaletteCategoryViewModel category in main.Palette.Categories)
+        {
+            MenuItem group = new() { Header = category.Name };
+
+            foreach (PaletteItemViewModel item in category.Items)
+            {
+                group.Items.Add(new MenuItem { Header = item.DisplayName, Command = item.AddHereCommand });
+            }
+
+            addShape.Items.Add(group);
+        }
+
+        MenuItem colour = TaggedItem(ShapeMenu, "Colour");
+
+        foreach (ColorSwatchViewModel swatch in main.Inspector.Colors)
+        {
+            colour.Items.Add(new MenuItem
+            {
+                Header = swatch.Name,
+                Command = swatch.SelectCommand,
+                Icon = new ColorSwatch { Color = swatch.Color, Width = 20, Height = 20 },
+            });
+        }
+    }
+
+    private static MenuItem TaggedItem(ContextMenu menu, string tag)
+        => menu.Items.OfType<MenuItem>().Single(item => item.Tag as string == tag);
 
     private void OnTextEditRequested(object? sender, TextEditTarget target)
     {
