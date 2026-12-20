@@ -1,6 +1,6 @@
 # FEATURE-6AF2 — Canvas, viewport & selection
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-6af2-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -85,7 +85,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE01 — Rendering pipeline & canvas control
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase01-rendering-canvas`
 
 ### Steps

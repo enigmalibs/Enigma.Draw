@@ -1,6 +1,7 @@
 using System;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 
 namespace Enigma.Draw.Desktop.Services;
 
@@ -9,6 +10,15 @@ namespace Enigma.Draw.Desktop.Services;
 /// </summary>
 public sealed class DiagramSessionFactory
 {
+    private readonly ITextMeasurer _measurer;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DiagramSessionFactory"/> class.
+    /// </summary>
+    /// <param name="measurer">Measures text, shared by every session.</param>
+    public DiagramSessionFactory(ITextMeasurer measurer)
+        => _measurer = measurer ?? throw new ArgumentNullException(nameof(measurer));
+
     /// <summary>
     /// A session over a document as it was opened (its saved state).
     /// </summary>
@@ -18,6 +28,6 @@ public sealed class DiagramSessionFactory
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        return new DiagramSession(new DiagramEditor(document));
+        return new DiagramSession(new DiagramEditor(document), _measurer);
     }
 }

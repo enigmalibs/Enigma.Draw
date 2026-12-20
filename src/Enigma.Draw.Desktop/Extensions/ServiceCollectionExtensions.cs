@@ -2,8 +2,10 @@ using System;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Draw.Core;
 using Enigma.Draw.Core.Configuration;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Core.Settings;
+using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.ViewModels;
 using Enigma.Draw.Desktop.Views;
@@ -109,6 +111,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IFilePrompts, FilePrompts>();
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
             services.AddSingleton<DiagramSessionFactory>();
+            services.AddSingleton<ITextMeasurer, AvaloniaTextMeasurer>();
         }
     }
 }

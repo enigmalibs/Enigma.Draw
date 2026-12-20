@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:controls="using:Enigma.Draw.Desktop.Controls"
+             x:Class="Enigma.Draw.Desktop.Views.DiagramView"
+             x:DataType="vm:DocumentTabViewModel">
+  <Panel>
+    <controls:DiagramCanvas x:Name="Canvas" Session="{Binding Session}" />
+  </Panel>
+</UserControl>

@@ -1,4 +1,5 @@
 using System;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.ViewModels;
@@ -14,7 +15,7 @@ internal sealed class WorkspaceHarness : IDisposable
     public WorkspaceHarness()
     {
         Files = new DocumentFiles(Store, Messages, Status, NullLogger<DocumentFiles>.Instance);
-        Workspace = new WorkspaceViewModel(Files, new DiagramSessionFactory(), Prompts, Unsaved);
+        Workspace = new WorkspaceViewModel(Files, new DiagramSessionFactory(ApproximateTextMeasurer.Instance), Prompts, Unsaved);
     }
 
     public TempFolder Folder { get; } = new();

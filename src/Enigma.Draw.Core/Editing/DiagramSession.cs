@@ -1,22 +1,37 @@
 using System;
+using Enigma.Draw.Core.Rendering;
 
 namespace Enigma.Draw.Core.Editing;
 
 /// <summary>
-/// Everything one open document carries besides its file: the editor today, and the viewport and the
-/// interaction state as they are added.
+/// Everything one open diagram needs: its editor, and the renderer that draws it.
 /// </summary>
 public sealed class DiagramSession
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="DiagramSession"/> class.
     /// </summary>
-    /// <param name="editor">The document's editor.</param>
-    public DiagramSession(DiagramEditor editor)
-        => Editor = editor ?? throw new ArgumentNullException(nameof(editor));
+    /// <param name="editor">The document and its history.</param>
+    /// <param name="measurer">Measures text, for the renderer and for layout.</param>
+    public DiagramSession(DiagramEditor editor, ITextMeasurer measurer)
+    {
+        Editor = editor ?? throw new ArgumentNullException(nameof(editor));
+        Measurer = measurer ?? throw new ArgumentNullException(nameof(measurer));
+        Renderer = new DiagramRenderer(measurer);
+    }
 
     /// <summary>
-    /// Gets the document's editor.
+    /// Gets the document and its history.
     /// </summary>
     public DiagramEditor Editor { get; }
+
+    /// <summary>
+    /// Gets what measures text.
+    /// </summary>
+    public ITextMeasurer Measurer { get; }
+
+    /// <summary>
+    /// Gets what draws the document.
+    /// </summary>
+    public DiagramRenderer Renderer { get; }
 }

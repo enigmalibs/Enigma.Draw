@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.ViewModels;
 using Xunit;
@@ -11,7 +12,7 @@ public sealed class DocumentTabViewModelTests
     [Fact]
     public void AnUntitledTab_IsNamedByItsNumber()
     {
-        DocumentTabViewModel tab = new(new DiagramSessionFactory().Create(DiagramDocument.Empty), null, 3);
+        DocumentTabViewModel tab = new(new DiagramSessionFactory(ApproximateTextMeasurer.Instance).Create(DiagramDocument.Empty), null, 3);
 
         Assert.Equal("Untitled-3", tab.Title);
         Assert.Equal("Untitled-3", tab.ToolTip);
@@ -21,7 +22,7 @@ public sealed class DocumentTabViewModelTests
     [Fact]
     public void ATabWithAFile_ShowsItsNameAndPath()
     {
-        DocumentTabViewModel tab = new(new DiagramSessionFactory().Create(DiagramDocument.Empty), "/work/flow.edraw", 0);
+        DocumentTabViewModel tab = new(new DiagramSessionFactory(ApproximateTextMeasurer.Instance).Create(DiagramDocument.Empty), "/work/flow.edraw", 0);
 
         Assert.Equal("flow.edraw", tab.Title);
         Assert.Equal("/work/flow.edraw", tab.ToolTip);
@@ -30,7 +31,7 @@ public sealed class DocumentTabViewModelTests
     [Fact]
     public void SettingThePath_RenamesTheTab()
     {
-        DocumentTabViewModel tab = new(new DiagramSessionFactory().Create(DiagramDocument.Empty), null, 1);
+        DocumentTabViewModel tab = new(new DiagramSessionFactory(ApproximateTextMeasurer.Instance).Create(DiagramDocument.Empty), null, 1);
         List<string?> changed = [];
         tab.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -44,7 +45,7 @@ public sealed class DocumentTabViewModelTests
     [Fact]
     public void IsDirtyAndSummary_FollowTheEditor()
     {
-        DocumentTabViewModel tab = new(new DiagramSessionFactory().Create(DiagramDocument.Empty), null, 1);
+        DocumentTabViewModel tab = new(new DiagramSessionFactory(ApproximateTextMeasurer.Instance).Create(DiagramDocument.Empty), null, 1);
         List<string?> changed = [];
         tab.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 

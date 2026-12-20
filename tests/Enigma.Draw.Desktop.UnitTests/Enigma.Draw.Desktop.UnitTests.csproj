@@ -17,6 +17,10 @@
     <PackageReference Include="Avalonia.Skia" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The sample diagram, loaded by the canvas tests. -->
+    <None Include="../../docs/samples/shapes.edraw" Link="docs/samples/shapes.edraw" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/Enigma.Draw.Desktop/Enigma.Draw.Desktop.csproj" />
   </ItemGroup>
 </Project>

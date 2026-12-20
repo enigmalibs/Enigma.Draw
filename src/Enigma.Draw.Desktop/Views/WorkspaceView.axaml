@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:views="using:Enigma.Draw.Desktop.Views"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.Draw.Desktop.Views.WorkspaceView"
              x:DataType="vm:WorkspaceViewModel">
@@ -148,7 +149,7 @@
 
     <!-- The active document. -->
     <Panel x:Name="DocumentHost" Grid.Row="1" IsVisible="{Binding HasActiveTab}">
-      <TextBlock Classes="placeholder" Text="{Binding ActiveTab.Summary}" />
+      <views:DiagramView x:Name="Diagram" DataContext="{Binding ActiveTab}" />
     </Panel>
   </Grid>
 </UserControl>
