@@ -69,7 +69,7 @@ public sealed class InteractionController
     public event EventHandler? OverlayChanged;
 
     /// <summary>
-    /// Raised when a text should be edited in place: a double-click on a shape, or <c>F2</c>.
+    /// Raised when a text should be edited in place: a double-click on a shape or a connector, or <c>F2</c>.
     /// </summary>
     public event EventHandler<TextEditTarget>? TextEditRequested;
 
@@ -236,10 +236,10 @@ public sealed class InteractionController
 
         bool adds = (input.Modifiers & (InputModifiers.Shift | InputModifiers.Control)) != 0;
 
-        if (FindShape(hit) is GeometricShape && input.ClickCount >= 2 && !adds)
+        if (hit is not null && input.ClickCount >= 2 && !adds && FindShape(hit) is var shape && shape is null or GeometricShape)
         {
-            Editor.Select([hit!]);
-            TextEditRequested?.Invoke(this, new TextEditTarget(hit!, TextEditPart.ShapeText));
+            Editor.Select([hit]);
+            TextEditRequested?.Invoke(this, new TextEditTarget(hit, shape is null ? TextEditPart.ConnectorLabel : TextEditPart.ShapeText));
             return;
         }
 
@@ -462,19 +462,30 @@ public sealed class InteractionController
     }
 
     /// <summary>
-    /// <c>F2</c>: asks to edit the text of the selected shape, when exactly one geometric shape is selected.
+    /// <c>F2</c>: asks to edit the text of the selected shape, when exactly one geometric shape is selected,
+    /// or the middle label of the selected connector, when exactly one connector is.
     /// </summary>
     /// <returns><see langword="true"/> when an edit was requested.</returns>
     public bool RequestTextEdit()
     {
-        if (_gesture != Gesture.None || Editor.Selection.Count != 1 || Editor.SelectedShapes is not [GeometricShape shape])
+        if (_gesture != Gesture.None || Editor.Selection.Count != 1)
         {
             return false;
         }
 
-        TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, TextEditPart.ShapeText));
+        if (Editor.SelectedShapes is [GeometricShape shape])
+        {
+            TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, TextEditPart.ShapeText));
+            return true;
+        }
 
-        return true;
+        if (Editor.SelectedConnectors is [{ } connector])
+        {
+            TextEditRequested?.Invoke(this, new TextEditTarget(connector.Id, TextEditPart.ConnectorLabel));
+            return true;
+        }
+
+        return false;
     }
 
     private void Start(Gesture gesture, PointerInput input)

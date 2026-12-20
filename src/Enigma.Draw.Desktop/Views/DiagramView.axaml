@@ -6,7 +6,8 @@
              x:DataType="vm:DocumentTabViewModel">
   <UserControl.Resources>
     <!-- Opened by the code-behind on the canvas's context requests, with the window's view model as
-         their DataContext. Their Add Shape and Colour submenus are filled from the palette and the
+         their DataContext: the canvas menu on empty canvas, the shape menu on a shape, the connector
+         menu on a connector. Their Add Shape and Colour submenus are filled from the palette and the
          inspector the first time they open. -->
     <ContextMenu x:Key="CanvasMenu" x:DataType="vm:MainWindowViewModel">
       <MenuItem Header="_Paste" Command="{Binding Edit.PasteHereCommand}" InputGesture="Ctrl+V" />
@@ -47,6 +48,18 @@
         <MenuItem Header="_Horizontally" Command="{Binding Arrange.DistributeHorizontallyCommand}" />
         <MenuItem Header="_Vertically" Command="{Binding Arrange.DistributeVerticallyCommand}" />
       </MenuItem>
+    </ContextMenu>
+
+    <!-- Its Kind, Routing and Colour submenus are filled from the connector commands and the
+         inspector the first time a menu opens. -->
+    <ContextMenu x:Key="ConnectorMenu" x:DataType="vm:MainWindowViewModel">
+      <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
+      <Separator />
+      <MenuItem Header="_Kind" Tag="Kind" />
+      <MenuItem Header="_Routing" Tag="Routing" />
+      <MenuItem Header="Re_verse Direction" Command="{Binding Connectors.ReverseCommand}" />
+      <MenuItem Header="_Edit Label" Command="{Binding Connectors.EditLabelCommand}" InputGesture="F2" />
+      <MenuItem Header="C_olour" Tag="Colour" />
     </ContextMenu>
   </UserControl.Resources>
 

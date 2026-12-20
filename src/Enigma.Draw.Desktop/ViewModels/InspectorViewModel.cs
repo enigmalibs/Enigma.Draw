@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Desktop.Services;
@@ -63,6 +64,7 @@ public sealed class InspectorViewModel : ObservableObject
         Arrange = arrange ?? throw new ArgumentNullException(nameof(arrange));
         _iconPicker = iconPicker ?? throw new ArgumentNullException(nameof(iconPicker));
         ChangeIconCommand = new AsyncRelayCommand(ChangeIconAsync);
+        ReverseCommand = new RelayCommand(() => Editor?.ReverseConnectors(), () => Editor?.SelectedConnectors.Count > 0);
 
         Colors = [.. Enum.GetValues<ShapeColor>().Select(color =>
             new ColorSwatchViewModel(color, new RelayCommand(() => Editor?.SetColor(color))))];
@@ -132,6 +134,98 @@ public sealed class InspectorViewModel : ObservableObject
 
     /// <summary>Gets the palette colours.</summary>
     public IReadOnlyList<ColorSwatchViewModel> Colors { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether only connectors are selected.
+    /// </summary>
+    public bool IsConnectorSelection { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets a value indicating whether exactly one connector, and nothing else, is selected.
+    /// </summary>
+    public bool IsSingleConnector { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets the connector kinds offered.
+    /// </summary>
+    public IReadOnlyList<ConnectorTemplate> ConnectorKinds => ConnectorCatalog.All;
+
+    /// <summary>
+    /// Gets or sets the kind of the selected connectors; <see langword="null"/> when they differ.
+    /// Setting it changes them all.
+    /// </summary>
+    public ConnectorTemplate? ConnectorKind
+    {
+        get;
+        set
+        {
+            if (_refreshing)
+            {
+                SetProperty(ref field, value);
+                return;
+            }
+
+            if (value is not null && Editor is { } editor)
+            {
+                editor.SetConnectorKind(value.Kind);
+            }
+
+            Refresh();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the selected connectors are curves. Setting it to
+    /// <see langword="true"/> makes them all curves.
+    /// </summary>
+    public bool IsBezier
+    {
+        get;
+        set => SetRouting(value, ConnectorRouting.Bezier, ref field);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the selected connectors are straight lines. Setting it
+    /// to <see langword="true"/> makes them all straight.
+    /// </summary>
+    public bool IsStraight
+    {
+        get;
+        set => SetRouting(value, ConnectorRouting.Straight, ref field);
+    }
+
+    /// <summary>
+    /// Gets or sets the middle label of the selected connector.
+    /// </summary>
+    public string? Label
+    {
+        get;
+        set => SetLabel(value, text => (text, null, null), ref field);
+    }
+
+    /// <summary>
+    /// Gets or sets the label at the selected connector's source.
+    /// </summary>
+    public string? SourceLabel
+    {
+        get;
+        set => SetLabel(value, text => (null, text, null), ref field);
+    }
+
+    /// <summary>
+    /// Gets or sets the label at the selected connector's target.
+    /// </summary>
+    public string? TargetLabel
+    {
+        get;
+        set => SetLabel(value, text => (null, null, text), ref field);
+    }
+
+    /// <summary>
+    /// Gets the command that turns the selected connectors round.
+    /// </summary>
+    public RelayCommand ReverseCommand { get; }
 
     /// <summary>Gets a value indicating whether the single shape has a text.</summary>
     public bool ShowText { get; private set => SetProperty(ref field, value); }
@@ -222,6 +316,8 @@ public sealed class InspectorViewModel : ObservableObject
 
     private Shape? SingleShape => Editor is { Selection.Count: 1 } editor && editor.SelectedShapes is [{ } shape] ? shape : null;
 
+    private Connector? SingleConnector => Editor is { Selection.Count: 1 } editor && editor.SelectedConnectors is [{ } connector] ? connector : null;
+
     /// <summary>
     /// Reads the selection again.
     /// </summary>
@@ -243,11 +339,26 @@ public sealed class InspectorViewModel : ObservableObject
             IReadOnlyList<Shape> shapes = editor?.SelectedShapes ?? [];
 
             HasSelection = count > 0;
-            HasShapes = shapes.Count > 0;
+            IReadOnlyList<Connector> connectors = editor?.SelectedConnectors ?? [];
+            Connector? singleConnector = SingleConnector;
+
+            // A selection mixing shapes and connectors shows the colour section only.
+            HasShapes = shapes.Count > 0 && shapes.Count == count;
             IsPinned = shapes.Count > 0 && shapes.All(shape => shape.Pinned);
             IsGeometryEditable = single is { Pinned: false };
             IsSingleShape = single is not null;
-            IsMultipleShapes = count > 1;
+            IsMultipleShapes = HasShapes && count > 1;
+            IsConnectorSelection = connectors.Count > 0 && connectors.Count == count;
+            IsSingleConnector = singleConnector is not null;
+            ConnectorKind = IsConnectorSelection && connectors.Select(connector => connector.Kind).Distinct().ToList() is [{ } kind]
+                ? ConnectorCatalog.Find(kind)
+                : null;
+            IsBezier = IsConnectorSelection && connectors.All(connector => connector.Routing == ConnectorRouting.Bezier);
+            IsStraight = IsConnectorSelection && connectors.All(connector => connector.Routing == ConnectorRouting.Straight);
+            Label = singleConnector?.Label;
+            SourceLabel = singleConnector?.SourceLabel;
+            TargetLabel = singleConnector?.TargetLabel;
+            ReverseCommand.NotifyCanExecuteChanged();
             Heading = HeadingFor(editor, single, count);
 
             X = single?.X;
@@ -292,9 +403,10 @@ public sealed class InspectorViewModel : ObservableObject
 
         int shapes = editor.SelectedShapes.Count;
 
-        return shapes == count
-            ? string.Create(CultureInfo.InvariantCulture, $"{count} shapes")
-            : count == 1 ? "Connector" : string.Create(CultureInfo.InvariantCulture, $"{count} elements");
+        return shapes == count ? string.Create(CultureInfo.InvariantCulture, $"{count} shapes")
+            : shapes > 0 ? string.Create(CultureInfo.InvariantCulture, $"{count} elements")
+            : count == 1 ? "Connector"
+            : string.Create(CultureInfo.InvariantCulture, $"{count} connectors");
     }
 
     private static string NameOf(Shape shape) => shape switch
@@ -336,6 +448,46 @@ public sealed class InspectorViewModel : ObservableObject
         Refresh();
 
         // The field the binding just wrote may hold a refused value: read it back either way.
+        OnPropertyChanged(name);
+    }
+
+    private void SetRouting(bool value, ConnectorRouting routing, ref bool field, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (_refreshing)
+        {
+            SetProperty(ref field, value, name);
+            return;
+        }
+
+        // The radio button left also reports false: only the one chosen acts.
+        if (value && Editor is { } editor)
+        {
+            editor.SetConnectorRouting(routing);
+        }
+
+        Refresh();
+        OnPropertyChanged(name);
+    }
+
+    private void SetLabel(
+        string? value,
+        Func<string, (string? Label, string? Source, string? Target)> labels,
+        ref string? field,
+        [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (_refreshing)
+        {
+            SetProperty(ref field, value, name);
+            return;
+        }
+
+        if (value is not null && SingleConnector is { } connector && Editor is { } editor)
+        {
+            (string? label, string? source, string? target) = labels(value);
+            editor.SetConnectorLabels(connector.Id, label, source, target);
+        }
+
+        Refresh();
         OnPropertyChanged(name);
     }
 }

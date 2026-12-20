@@ -102,6 +102,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ArrangeCommandsViewModel>();
             services.AddSingleton<PaletteViewModel>();
             services.AddSingleton<InspectorViewModel>();
+            services.AddSingleton<ConnectorCommandsViewModel>();
             services.AddSingleton<ActiveSession>();
 
             services.AddSingleton<IThemeService, ThemeService>();

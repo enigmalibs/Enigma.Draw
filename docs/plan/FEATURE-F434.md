@@ -1,6 +1,6 @@
 # FEATURE-F434 — Connectors
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-f434-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -202,7 +202,7 @@ transparent export stays transparent.
 
 ## PHASE03 — Connector kinds, labels & menus
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-f434-phase03-kinds-labels-menus`
 
 ### Steps

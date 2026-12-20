@@ -26,6 +26,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <param name="arrange">The Arrange menu.</param>
     /// <param name="palette">The shape palette.</param>
     /// <param name="inspector">The inspector panel.</param>
+    /// <param name="connectors">The commands of the connector menu.</param>
     /// <param name="settings">The Settings menu.</param>
     /// <param name="shutdown">Ends the application.</param>
     public MainWindowViewModel(
@@ -36,6 +37,7 @@ public sealed class MainWindowViewModel : ObservableObject
         ArrangeCommandsViewModel arrange,
         PaletteViewModel palette,
         InspectorViewModel inspector,
+        ConnectorCommandsViewModel connectors,
         SettingsMenuViewModel settings,
         IAppShutdown shutdown)
     {
@@ -46,6 +48,7 @@ public sealed class MainWindowViewModel : ObservableObject
         Arrange = arrange ?? throw new ArgumentNullException(nameof(arrange));
         Palette = palette ?? throw new ArgumentNullException(nameof(palette));
         Inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
+        Connectors = connectors ?? throw new ArgumentNullException(nameof(connectors));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
@@ -95,6 +98,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the inspector panel.
     /// </summary>
     public InspectorViewModel Inspector { get; }
+
+    /// <summary>
+    /// Gets the commands of the connector menu.
+    /// </summary>
+    public ConnectorCommandsViewModel Connectors { get; }
 
     /// <summary>
     /// Gets the Settings menu.

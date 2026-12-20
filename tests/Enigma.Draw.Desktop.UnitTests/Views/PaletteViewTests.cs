@@ -54,4 +54,29 @@ public sealed class PaletteViewTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+
+    [Fact]
+    public void TheConnectors_AreTwelveThumbnails_TheActiveOneMarked()
+        => fixture.Run(() =>
+        {
+            ActiveSession active = new()
+            {
+                Current = new Core.Editing.DiagramSession(new Core.Editing.DiagramEditor(Core.Model.DiagramDocument.Empty), ApproximateTextMeasurer.Instance),
+            };
+            PaletteView view = new() { DataContext = new PaletteViewModel(active, new FakeIconPicker()) };
+            Window window = new() { Content = view, Width = 300, Height = 1400 };
+            window.Show();
+            window.UpdateLayout();
+
+            Button[] buttons = [.. view.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("connectorItem"))];
+
+            Assert.Equal(12, buttons.Length);
+            Assert.All(buttons, button => Assert.IsType<ConnectorThumbnail>(button.Content));
+            Assert.Equal(["Arrow"], buttons.Where(button => button.Classes.Contains("active")).Select(button => ToolTip.GetTip(button) as string));
+            Assert.Contains("active", view.FindControl<Button>("BezierButton")!.Classes);
+            Assert.DoesNotContain("active", view.FindControl<Button>("StraightButton")!.Classes);
+
+            window.Close();
+        });
 }
+

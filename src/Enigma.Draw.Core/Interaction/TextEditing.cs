@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
@@ -13,6 +14,9 @@ public enum TextEditPart
 {
     /// <summary>The label of a geometric shape.</summary>
     ShapeText,
+
+    /// <summary>The middle label of a connector, on one line.</summary>
+    ConnectorLabel,
 }
 
 /// <summary>
@@ -44,6 +48,12 @@ public sealed record TextEditTarget(string ElementId, TextEditPart Part, int Ind
 /// </summary>
 public static class TextEditing
 {
+    /// <summary>The width of the box a connector label is edited in, in world units.</summary>
+    public const double LabelEditorWidth = 140;
+
+    /// <summary>The height of the box a connector label is edited in, in world units.</summary>
+    public const double LabelEditorHeight = 28;
+
     /// <summary>
     /// The text as it is now.
     /// </summary>
@@ -55,7 +65,9 @@ public static class TextEditing
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(target);
 
-        return Find(document, target) is GeometricShape shape ? shape.Text : string.Empty;
+        return target.Part == TextEditPart.ConnectorLabel
+            ? FindConnector(document, target)?.Label ?? string.Empty
+            : Find(document, target) is GeometricShape shape ? shape.Text : string.Empty;
     }
 
     /// <summary>
@@ -68,6 +80,15 @@ public static class TextEditing
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(target);
+
+        if (target.Part == TextEditPart.ConnectorLabel)
+        {
+            DiagramDocument document = session.Editor.Document;
+
+            return FindConnector(document, target) is { } connector && ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route)
+                ? new Rect2D(route.PointAt(0.5).X - (LabelEditorWidth / 2), route.PointAt(0.5).Y - (LabelEditorHeight / 2), LabelEditorWidth, LabelEditorHeight)
+                : default;
+        }
 
         return Find(session.Editor.Document, target) is { } shape ? ShapeBounds.WorldAabb(shape) : default;
     }
@@ -86,6 +107,11 @@ public static class TextEditing
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(text);
 
+        if (target.Part == TextEditPart.ConnectorLabel)
+        {
+            session.Editor.SetConnectorLabels(target.ElementId, text, null, null);
+        }
+
         if (target.Part == TextEditPart.ShapeText)
         {
             session.Editor.Apply(document => Find(document, target) is GeometricShape shape && shape.Text != text
@@ -98,6 +124,9 @@ public static class TextEditing
 
         return null;
     }
+
+    private static Connector? FindConnector(DiagramDocument document, TextEditTarget target)
+        => document.Connectors.FirstOrDefault(connector => connector.Id == target.ElementId);
 
     private static Shape? Find(DiagramDocument document, TextEditTarget target)
         => document.Shapes.FirstOrDefault(shape => shape.Id == target.ElementId);

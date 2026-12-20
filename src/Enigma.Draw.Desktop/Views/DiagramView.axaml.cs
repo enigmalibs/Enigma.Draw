@@ -1,9 +1,13 @@
 using System;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Interaction;
@@ -59,6 +63,11 @@ public partial class DiagramView : UserControl
     public ContextMenu ShapeMenu => (ContextMenu)Resources["ShapeMenu"]!;
 
     /// <summary>
+    /// Gets the menu of the selected connectors.
+    /// </summary>
+    public ContextMenu ConnectorMenu => (ContextMenu)Resources["ConnectorMenu"]!;
+
+    /// <summary>
     /// Opens the editor over a text.
     /// </summary>
     /// <param name="target">The text.</param>
@@ -78,7 +87,12 @@ public partial class DiagramView : UserControl
         double height = Math.Max(MinEditorHeight, world.Height * viewport.Zoom);
         Point2D centre = viewport.ToScreen(world.Center);
 
+        // A shape's text runs over several lines; a connector label is one line.
+        bool multiLine = target.Part != TextEditPart.ConnectorLabel;
         _editing = target;
+        InlineEditor.AcceptsReturn = multiLine;
+        InlineEditor.TextWrapping = multiLine ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        AutomationProperties.SetName(InlineEditor, multiLine ? "Shape text" : "Connector label");
         InlineEditor.FontSize = EditorFontSize * viewport.Zoom;
         InlineEditor.Width = width;
         InlineEditor.Height = height;
@@ -142,8 +156,14 @@ public partial class DiagramView : UserControl
     {
         CanvasMenu.Close();
         ShapeMenu.Close();
+        ConnectorMenu.Close();
 
-        ContextMenu menu = target.Kind == ContextTargetKind.Canvas ? CanvasMenu : ShapeMenu;
+        ContextMenu menu = target.Kind switch
+        {
+            ContextTargetKind.Canvas => CanvasMenu,
+            ContextTargetKind.Connector => ConnectorMenu,
+            _ => ShapeMenu,
+        };
         MainWindowViewModel? main = TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel;
 
         if (main is not null)
@@ -153,6 +173,7 @@ public partial class DiagramView : UserControl
 
         CanvasMenu.DataContext = main;
         ShapeMenu.DataContext = main;
+        ConnectorMenu.DataContext = main;
         menu.Open(Canvas);
     }
 
@@ -179,8 +200,33 @@ public partial class DiagramView : UserControl
             addShape.Items.Add(group);
         }
 
-        MenuItem colour = TaggedItem(ShapeMenu, "Colour");
+        FillColours(TaggedItem(ShapeMenu, "Colour"), main);
+        FillColours(TaggedItem(ConnectorMenu, "Colour"), main);
 
+        // The kinds, standard then UML, a line between the two groups.
+        MenuItem kind = TaggedItem(ConnectorMenu, "Kind");
+        ControlTheme? choiceTheme = this.TryFindResource("MenuChoiceItem", ActualThemeVariant, out object? found) ? found as ControlTheme : null;
+
+        for (int i = 0; i < main.Connectors.KindChoices.Count; i++)
+        {
+            if (i > 0 && ConnectorCatalog.All[i].Family != ConnectorCatalog.All[i - 1].Family)
+            {
+                kind.Items.Add(new Separator());
+            }
+
+            kind.Items.Add(ChoiceItem(main.Connectors.KindChoices[i], choiceTheme));
+        }
+
+        MenuItem routing = TaggedItem(ConnectorMenu, "Routing");
+
+        foreach (MenuChoice choice in main.Connectors.RoutingChoices)
+        {
+            routing.Items.Add(ChoiceItem(choice, choiceTheme));
+        }
+    }
+
+    private static void FillColours(MenuItem colour, MainWindowViewModel main)
+    {
         foreach (ColorSwatchViewModel swatch in main.Inspector.Colors)
         {
             colour.Items.Add(new MenuItem
@@ -191,6 +237,19 @@ public partial class DiagramView : UserControl
             });
         }
     }
+
+    // A radio item that follows its choice: the window's MenuChoiceItem theme binds it to the choice.
+    private static MenuItem ChoiceItem(MenuChoice choice, ControlTheme? theme)
+        => theme is not null
+            ? new MenuItem { DataContext = choice, Theme = theme }
+            : new MenuItem
+            {
+                Header = choice.Header,
+                Command = choice.Command,
+                ToggleType = MenuItemToggleType.Radio,
+                GroupName = choice.Group,
+                IsChecked = choice.IsCurrent,
+            };
 
     private static MenuItem TaggedItem(ContextMenu menu, string tag)
         => menu.Items.OfType<MenuItem>().Single(item => item.Tag as string == tag);
@@ -208,7 +267,7 @@ public partial class DiagramView : UserControl
     {
         switch (e.Key)
         {
-            case Key.Enter when !e.KeyModifiers.HasFlag(KeyModifiers.Shift):
+            case Key.Enter when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) || _editing?.Part == TextEditPart.ConnectorLabel:
                 e.Handled = true;
                 Commit(CommitReason.Enter);
                 break;

@@ -100,4 +100,41 @@ public sealed class ContextMenuTests(HeadlessAvaloniaFixture fixture)
             window.Close();
         });
     }
+
+    [Fact]
+    public void ARightClickOnAConnector_OpensTheConnectorMenu()
+    {
+        using TempFolder folder = new();
+
+        fixture.Run(() =>
+        {
+            using IHost host = CompositionRootTests.BuildHost(folder);
+            (MainWindow window, MainWindowViewModel viewModel, DiagramView view, DiagramCanvas canvas) = Open(host);
+            Core.Editing.DiagramSession session = SessionOf(view);
+            session.Editor.Apply(document => document with
+            {
+                Shapes = [new GeometricShape { Id = "a", X = 100, Y = 100 }, new GeometricShape { Id = "b", X = 400, Y = 100 }],
+                Connectors = [new Connector { Id = "ab", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") }],
+            });
+            Core.Geometry.Point2D middle = session.Viewport.ToScreen(new Core.Geometry.Point2D(310, 130));
+
+            RightClick(window, canvas, new Point(middle.X, middle.Y));
+
+            Assert.True(view.ConnectorMenu.IsOpen);
+            Assert.False(view.ShapeMenu.IsOpen);
+            Assert.Equal(["ab"], session.Editor.Selection);
+            MenuItem kind = view.ConnectorMenu.Items.OfType<MenuItem>().Single(item => item.Tag as string == "Kind");
+            Assert.Equal(12, kind.Items.OfType<MenuItem>().Count());
+            Assert.IsType<Separator>(kind.Items[5]);
+            Assert.Equal(2, view.ConnectorMenu.Items.OfType<MenuItem>().Single(item => item.Tag as string == "Routing").Items.Count);
+            Assert.Equal(10, view.ConnectorMenu.Items.OfType<MenuItem>().Single(item => item.Tag as string == "Colour").Items.Count);
+
+            viewModel.Connectors.KindChoices[7].Command.Execute(null);
+            Assert.Equal(ConnectorKind.Inheritance, session.Editor.Document.Connectors[0].Kind);
+
+            view.ConnectorMenu.Close();
+            window.Close();
+        });
+    }
 }
+

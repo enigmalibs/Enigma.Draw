@@ -25,7 +25,10 @@ public sealed class ShapeThumbnail : Control
     /// <summary>The room kept free around the shape, in pixels.</summary>
     public const double Padding = 4;
 
-    private static readonly DiagramRenderer Renderer = new(ApproximateTextMeasurer.Instance);
+    /// <summary>
+    /// Gets the renderer every palette thumbnail draws with.
+    /// </summary>
+    internal static DiagramRenderer Renderer { get; } = new(ApproximateTextMeasurer.Instance);
 
     static ShapeThumbnail() => AffectsRender<ShapeThumbnail>(ShapeProperty);
 

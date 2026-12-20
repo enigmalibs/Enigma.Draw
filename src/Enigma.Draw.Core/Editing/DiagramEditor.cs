@@ -382,6 +382,69 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
+    /// Changes the kind of every selected connector, as one undo step.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetConnectorKind(ConnectorKind kind) => UpdateSelectedConnectors(connector => connector with { Kind = kind });
+
+    /// <summary>
+    /// Changes the routing of every selected connector, as one undo step.
+    /// </summary>
+    /// <param name="routing">The routing.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetConnectorRouting(ConnectorRouting routing) => UpdateSelectedConnectors(connector => connector with { Routing = routing });
+
+    /// <summary>
+    /// Turns every selected connector round — its ends, and its end labels with them — as one undo step.
+    /// </summary>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool ReverseConnectors() => UpdateSelectedConnectors(connector => connector with
+    {
+        Source = connector.Target,
+        Target = connector.Source,
+        SourceLabel = connector.TargetLabel,
+        TargetLabel = connector.SourceLabel,
+    });
+
+    /// <summary>
+    /// Changes the labels of one connector, as one undo step.
+    /// </summary>
+    /// <param name="id">The connector's id.</param>
+    /// <param name="label">The middle label, or <see langword="null"/> to leave it.</param>
+    /// <param name="sourceLabel">The label at the source, or <see langword="null"/> to leave it.</param>
+    /// <param name="targetLabel">The label at the target, or <see langword="null"/> to leave it.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetConnectorLabels(string id, string? label, string? sourceLabel, string? targetLabel)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+
+        return Apply(document => document.Connectors.FirstOrDefault(connector => connector.Id == id) is { } connector
+            ? DocumentEdits.ReplaceConnector(document, connector with
+            {
+                Label = label ?? connector.Label,
+                SourceLabel = sourceLabel ?? connector.SourceLabel,
+                TargetLabel = targetLabel ?? connector.TargetLabel,
+            })
+            : document);
+    }
+
+    private bool UpdateSelectedConnectors(Func<Connector, Connector> update)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document =>
+        {
+            ImmutableList<Connector> connectors = document.Connectors.ConvertAll(connector =>
+                selection.Contains(connector.Id) && update(connector) is var changed && !changed.Equals(connector) ? changed : connector);
+
+            return connectors.SequenceEqual(document.Connectors, ReferenceEqualityComparer.Instance)
+                ? document
+                : document with { Connectors = connectors };
+        });
+    }
+
+    /// <summary>
     /// Deletes the selection, and the connectors attached to its shapes, as one undo step.
     /// </summary>
     /// <returns><see langword="true"/> when anything was deleted.</returns>
