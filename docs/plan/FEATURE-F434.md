@@ -1,6 +1,6 @@
 # FEATURE-F434 — Connectors
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-f434-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -77,7 +77,7 @@ transparent export stays transparent.
 
 ## PHASE01 — Connector geometry & rendering
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-f434-phase01-connector-geometry`
 
 ### Steps

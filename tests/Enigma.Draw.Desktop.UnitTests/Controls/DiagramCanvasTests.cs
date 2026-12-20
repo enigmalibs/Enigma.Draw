@@ -225,4 +225,40 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+
+    [Fact]
+    public void TheConnectorsSample_LoadsAndDrawsItsLines()
+        => fixture.Run(() =>
+        {
+            string path = Path.Combine(System.AppContext.BaseDirectory, "docs", "samples", "connectors.edraw");
+            DiagramDocument document = DiagramSerializer.Deserialize(File.ReadAllText(path));
+
+            Assert.Equal(14, document.Connectors.Count);
+            Assert.Equal(12, document.Connectors.Select(connector => connector.Kind).Distinct().Count());
+            Assert.All(document.Connectors, connector => Assert.True(Core.Connectors.ConnectorGeometry.TryRoute(connector, document, out _)));
+
+            DiagramCanvas canvas = new() { Session = SessionOf(document), ShowGrid = false };
+            Window window = new() { Content = canvas, Width = 1200, Height = 900 };
+            window.Show();
+            window.UpdateLayout();
+            uint background = Argb(DiagramTheme.Light.CanvasBackground);
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                // A quarter of the way along the straight arrow from (520, 65) to (640, 135): nothing but the line is there.
+                int drawn = 0;
+
+                for (int x = 548; x <= 552; x++)
+                {
+                    for (int y = 80; y <= 85; y++)
+                    {
+                        drawn += frame.At(canvas, new Point(x, y)) != background ? 1 : 0;
+                    }
+                }
+
+                Assert.True(drawn > 0);
+            }
+
+            window.Close();
+        });
 }

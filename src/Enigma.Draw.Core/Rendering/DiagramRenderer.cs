@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
@@ -29,7 +30,18 @@ public sealed class DiagramRenderer
     /// </summary>
     public const double TextInset = 8;
 
+    /// <summary>The size of a connector's middle label.</summary>
+    public const double ConnectorLabelFontSize = 12;
+
+    /// <summary>The size of a connector's end labels.</summary>
+    public const double ConnectorEndLabelFontSize = 11;
+
+    /// <summary>How far an end label sits from the line, to the left of the direction of travel.</summary>
+    public const double EndLabelOffset = 12;
+
     private static readonly TextStyle ShapeText = new(ShapeFontSize);
+    private static readonly TextStyle MiddleLabel = new(ConnectorLabelFontSize);
+    private static readonly TextStyle EndLabel = new(ConnectorEndLabelFontSize);
 
     private readonly ITextMeasurer _measurer;
 
@@ -62,6 +74,18 @@ public sealed class DiagramRenderer
             }
 
             RenderShape(shape, surface, theme);
+        }
+
+        // Connectors go above every shape.
+        foreach (Connector connector in document.Connectors)
+        {
+            if (!ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route)
+                || (visibleWorld is { } visible && !route.Bounds.Inflate(20).Intersects(visible)))
+            {
+                continue;
+            }
+
+            DrawConnector(connector, route, surface, theme);
         }
     }
 
@@ -118,6 +142,109 @@ public sealed class DiagramRenderer
         finally
         {
             surface.PopTransform();
+        }
+    }
+
+    /// <summary>
+    /// Draws one connector, in world coordinates; nothing when it has no route.
+    /// </summary>
+    /// <param name="connector">The connector.</param>
+    /// <param name="document">The document holding the shapes it is attached to.</param>
+    /// <param name="surface">Where.</param>
+    /// <param name="theme">The colours.</param>
+    public void RenderConnector(Connector connector, DiagramDocument document, IDrawingSurface surface, DiagramTheme theme)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(theme);
+
+        if (ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
+        {
+            DrawConnector(connector, route, surface, theme);
+        }
+    }
+
+    private void DrawConnector(Connector connector, ConnectorRoute route, IDrawingSurface surface, DiagramTheme theme)
+    {
+        ColorValue color = theme.ConnectorColor(connector.Color);
+        ConnectorAppearance appearance = ConnectorAppearance.For(connector.Kind);
+        Stroke solid = new(color, ShapeStrokeThickness);
+
+        // Each cap sits at its end, along the direction of travel into it; the line stops at its base.
+        Point2D intoEnd = route.TangentAt(1);
+        Point2D intoStart = -route.TangentAt(0);
+        (PathData? targetCap, bool targetFilled, double targetInset) = ConnectorCaps.Build(appearance.TargetCap, route.End, intoEnd);
+        (PathData? sourceCap, bool sourceFilled, double sourceInset) = ConnectorCaps.Build(appearance.SourceCap, route.Start, intoStart);
+        Point2D endShift = intoEnd * -targetInset;
+        Point2D startShift = intoStart * -sourceInset;
+
+        PathBuilder line = new PathBuilder().MoveTo(route.Start + startShift);
+        PathData path = route.IsBezier
+            ? line.CubicTo(route.Control1 + startShift, route.Control2 + endShift, route.End + endShift).Build()
+            : line.LineTo(route.End + endShift).Build();
+
+        surface.DrawPath(path, null, new Stroke(color, ShapeStrokeThickness, appearance.Dash));
+
+        if (sourceCap is not null)
+        {
+            surface.DrawPath(sourceCap, sourceFilled ? color : null, solid);
+        }
+
+        if (targetCap is not null)
+        {
+            surface.DrawPath(targetCap, targetFilled ? color : null, solid);
+        }
+
+        if (!string.IsNullOrEmpty(connector.Label))
+        {
+            DrawLabel(surface, connector.Label, route.PointAt(0.5), MiddleLabel, theme.Text, theme.CanvasBackground);
+        }
+
+        if (!string.IsNullOrEmpty(connector.SourceLabel))
+        {
+            DrawLabel(surface, connector.SourceLabel, EndLabelPoint(route, 0.15), EndLabel, theme.Text, null);
+        }
+
+        if (!string.IsNullOrEmpty(connector.TargetLabel))
+        {
+            DrawLabel(surface, connector.TargetLabel, EndLabelPoint(route, 0.85), EndLabel, theme.Text, null);
+        }
+    }
+
+    private static Point2D EndLabelPoint(ConnectorRoute route, double t)
+    {
+        Point2D tangent = route.TangentAt(t);
+
+        // To the left of the direction of travel, in a y-down world.
+        return route.PointAt(t) + (new Point2D(tangent.Y, -tangent.X) * EndLabelOffset);
+    }
+
+    // A label centred on a point, line by line, over an optional rounded background.
+    private void DrawLabel(IDrawingSurface surface, string text, Point2D centre, TextStyle style, ColorValue color, ColorValue? background)
+    {
+        string[] lines = text.Split('\n');
+        TextMetrics[] metrics = [.. lines.Select(line => _measurer.Measure(line, style))];
+        double width = metrics.Max(metric => metric.Width);
+        double height = metrics.Sum(metric => metric.Height);
+        double top = centre.Y - (height / 2);
+
+        if (background is { } fill)
+        {
+            const double padding = 3;
+            surface.PushTransform(Matrix2D.CreateTranslation(centre.X - (width / 2) - padding, top - padding));
+            surface.DrawPath(ShapeGeometry.RoundedRectangle(width + (2 * padding), height + (2 * padding), 3), fill, null);
+            surface.PopTransform();
+        }
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Length > 0)
+            {
+                surface.DrawText(new TextLine(lines[i], new Point2D(centre.X - (metrics[i].Width / 2), top), metrics[i].Baseline), style, color);
+            }
+
+            top += metrics[i].Height;
         }
     }
 

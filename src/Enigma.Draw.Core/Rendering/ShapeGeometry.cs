@@ -80,7 +80,7 @@ public static class ShapeGeometry
         }
     }
 
-    private static PathData RoundedRectangle(double w, double h, double r)
+    internal static PathData RoundedRectangle(double w, double h, double r)
     {
         if (r <= 0)
         {
