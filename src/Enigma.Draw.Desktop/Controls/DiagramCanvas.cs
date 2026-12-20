@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
@@ -7,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
+using Enigma.Draw.Core.Interaction;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Rendering;
@@ -15,7 +17,8 @@ namespace Enigma.Draw.Desktop.Controls;
 
 /// <summary>
 /// Draws one diagram through its viewport, repainting whenever the diagram, the viewport or the theme
-/// changes. The wheel and a middle-button drag move the viewport.
+/// changes. The wheel moves the viewport; every other pointer and key event goes to the session's
+/// <see cref="InteractionController"/>.
 /// </summary>
 public sealed class DiagramCanvas : Control
 {
@@ -49,9 +52,13 @@ public sealed class DiagramCanvas : Control
     /// <summary>The width of a selected shape's outline, in pixels.</summary>
     public const double SelectionThickness = 1;
 
+    /// <summary>The opacity of the rubber band's fill.</summary>
+    public const double MarqueeFillOpacity = 0.12;
+
+    private static readonly ConcurrentDictionary<CursorKind, Cursor> Cursors = new();
+
     private DiagramSession? _subscribed;
     private bool _attached;
-    private Point? _panFrom;
 
     static DiagramCanvas()
     {
@@ -135,6 +142,11 @@ public sealed class DiagramCanvas : Control
         surface.PopTransform();
 
         DrawSelection(context, session, theme);
+
+        if (session.Interaction.MarqueeScreen is { } band)
+        {
+            DrawMarquee(context, band, theme);
+        }
     }
 
     /// <inheritdoc />
@@ -160,7 +172,10 @@ public sealed class DiagramCanvas : Control
 
         if (change.Property == SessionProperty)
         {
-            EndPan();
+            if (change.OldValue is DiagramSession { Interaction.IsBusy: true } previous)
+            {
+                previous.Interaction.Cancel();
+            }
 
             if (_attached)
             {
@@ -207,15 +222,34 @@ public sealed class DiagramCanvas : Control
     {
         base.OnPointerPressed(e);
 
-        if (Session is null || e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.MiddleButtonPressed)
+        if (Session is not { } session)
         {
             return;
         }
 
-        _panFrom = e.GetPosition(this);
-        e.Pointer.Capture(this);
-        Cursor = new Cursor(StandardCursorType.Hand);
-        e.Handled = true;
+        PointerPoint point = e.GetCurrentPoint(this);
+        PointerButton button = point.Properties.PointerUpdateKind switch
+        {
+            PointerUpdateKind.LeftButtonPressed => PointerButton.Left,
+            PointerUpdateKind.MiddleButtonPressed => PointerButton.Middle,
+            PointerUpdateKind.RightButtonPressed => PointerButton.Right,
+            _ => PointerButton.None,
+        };
+
+        if (button == PointerButton.None)
+        {
+            return;
+        }
+
+        Focus();
+        session.Interaction.OnPointerPressed(new PointerInput(ToPoint2D(point.Position), button, ToModifiers(e.KeyModifiers), e.ClickCount));
+
+        // The secondary button is left unhandled, so a context menu still opens on its release.
+        if (button != PointerButton.Right)
+        {
+            e.Pointer.Capture(this);
+            e.Handled = true;
+        }
     }
 
     /// <inheritdoc />
@@ -223,15 +257,7 @@ public sealed class DiagramCanvas : Control
     {
         base.OnPointerMoved(e);
 
-        if (_panFrom is not { } from || Session is not { } session)
-        {
-            return;
-        }
-
-        Point now = e.GetPosition(this);
-        session.Viewport.PanBy(now.X - from.X, now.Y - from.Y);
-        _panFrom = now;
-        e.Handled = true;
+        Session?.Interaction.OnPointerMoved(new PointerInput(ToPoint2D(e.GetPosition(this)), PointerButton.None, ToModifiers(e.KeyModifiers)));
     }
 
     /// <inheritdoc />
@@ -239,10 +265,28 @@ public sealed class DiagramCanvas : Control
     {
         base.OnPointerReleased(e);
 
-        if (_panFrom is not null && e.InitialPressMouseButton == MouseButton.Middle)
+        if (Session is not { } session)
         {
-            e.Pointer.Capture(null);
-            EndPan();
+            return;
+        }
+
+        PointerButton button = e.InitialPressMouseButton switch
+        {
+            MouseButton.Left => PointerButton.Left,
+            MouseButton.Middle => PointerButton.Middle,
+            MouseButton.Right => PointerButton.Right,
+            _ => PointerButton.None,
+        };
+
+        session.Interaction.OnPointerReleased(new PointerInput(ToPoint2D(e.GetPosition(this)), button, ToModifiers(e.KeyModifiers)));
+
+        if (button != PointerButton.Right)
+        {
+            if (ReferenceEquals(e.Pointer.Captured, this))
+            {
+                e.Pointer.Capture(null);
+            }
+
             e.Handled = true;
         }
     }
@@ -251,7 +295,128 @@ public sealed class DiagramCanvas : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        EndPan();
+
+        // Losing the pointer mid-gesture (another window took it) aborts the gesture.
+        if (Session?.Interaction is { IsBusy: true } interaction)
+        {
+            interaction.Cancel();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (e.Handled || Session is not { } session)
+        {
+            return;
+        }
+
+        InputModifiers modifiers = ToModifiers(e.KeyModifiers);
+
+        switch (e.Key)
+        {
+            case Key.Left:
+                session.Interaction.Nudge(NudgeDirection.Left, modifiers);
+                break;
+            case Key.Right:
+                session.Interaction.Nudge(NudgeDirection.Right, modifiers);
+                break;
+            case Key.Up:
+                session.Interaction.Nudge(NudgeDirection.Up, modifiers);
+                break;
+            case Key.Down:
+                session.Interaction.Nudge(NudgeDirection.Down, modifiers);
+                break;
+            case Key.Delete or Key.Back:
+                if (!session.Interaction.IsBusy)
+                {
+                    session.Editor.DeleteSelection();
+                }
+
+                break;
+            case Key.Escape:
+                session.Interaction.Cancel();
+                break;
+            case Key.Space:
+                session.Interaction.IsPanKeyDown = true;
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+
+        if (e.Key == Key.Space && Session is { } session)
+        {
+            session.Interaction.IsPanKeyDown = false;
+            e.Handled = true;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        // A Space released while another control had the focus never reaches here.
+        if (Session is { } session)
+        {
+            session.Interaction.IsPanKeyDown = false;
+        }
+    }
+
+    private static Point2D ToPoint2D(Point point) => new(point.X, point.Y);
+
+    private static InputModifiers ToModifiers(KeyModifiers modifiers)
+    {
+        InputModifiers result = InputModifiers.None;
+
+        if (modifiers.HasFlag(KeyModifiers.Shift))
+        {
+            result |= InputModifiers.Shift;
+        }
+
+        // Command on macOS plays the part of Control.
+        if (modifiers.HasFlag(KeyModifiers.Control) || modifiers.HasFlag(KeyModifiers.Meta))
+        {
+            result |= InputModifiers.Control;
+        }
+
+        if (modifiers.HasFlag(KeyModifiers.Alt))
+        {
+            result |= InputModifiers.Alt;
+        }
+
+        return result;
+    }
+
+    private static Cursor CursorOf(CursorKind kind)
+        => Cursors.GetOrAdd(kind, key => new Cursor(key switch
+        {
+            CursorKind.Move => StandardCursorType.SizeAll,
+            CursorKind.Hand => StandardCursorType.Hand,
+            CursorKind.Cross => StandardCursorType.Cross,
+            CursorKind.SizeWE => StandardCursorType.SizeWestEast,
+            CursorKind.SizeNS => StandardCursorType.SizeNorthSouth,
+            CursorKind.SizeNWSE => StandardCursorType.TopLeftCorner,
+            CursorKind.SizeNESW => StandardCursorType.TopRightCorner,
+            _ => StandardCursorType.Arrow,
+        }));
+
+    private static void DrawMarquee(DrawingContext context, Rect2D band, DiagramTheme theme)
+    {
+        Rect rect = new(band.X, band.Y, band.Width, band.Height);
+        ImmutablePen pen = new(AvaloniaDrawingSurface.BrushOf(theme.Accent), 1);
+
+        context.DrawRectangle(AvaloniaDrawingSurface.BrushOf(theme.Accent, MarqueeFillOpacity), pen, rect);
     }
 
     private static void DrawGrid(DrawingContext context, Viewport viewport, DiagramTheme theme)
@@ -321,17 +486,6 @@ public sealed class DiagramCanvas : Control
         return new Point(screen.X, screen.Y);
     }
 
-    private void EndPan()
-    {
-        if (_panFrom is null)
-        {
-            return;
-        }
-
-        _panFrom = null;
-        Cursor = null;
-    }
-
     private void UpdateViewportSize()
     {
         if (Session is { } session)
@@ -351,6 +505,7 @@ public sealed class DiagramCanvas : Control
         {
             previous.Editor.Changed -= OnSessionChanged;
             previous.Viewport.Changed -= OnSessionChanged;
+            previous.Interaction.OverlayChanged -= OnOverlayChanged;
         }
 
         _subscribed = session;
@@ -359,9 +514,22 @@ public sealed class DiagramCanvas : Control
         {
             session.Editor.Changed += OnSessionChanged;
             session.Viewport.Changed += OnSessionChanged;
+            session.Interaction.OverlayChanged += OnOverlayChanged;
             UpdateViewportSize();
         }
+
+        Cursor = session is null ? null : CursorOf(session.Interaction.Cursor);
     }
 
     private void OnSessionChanged(object? sender, EventArgs e) => InvalidateVisual();
+
+    private void OnOverlayChanged(object? sender, EventArgs e)
+    {
+        if (Session is { } session)
+        {
+            Cursor = CursorOf(session.Interaction.Cursor);
+        }
+
+        InvalidateVisual();
+    }
 }

@@ -13,7 +13,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01    | Rendering pipeline & canvas control  | DONE        | (in FEATURE-6AF2.md)      |
 | - PHASE02    | Zoom, pan & grid                     | DONE        | (in FEATURE-6AF2.md)      |
 | - PHASE03    | Selection, hit testing & undo        | DONE        | (in FEATURE-6AF2.md)      |
-| - PHASE04    | Pointer & keyboard interaction       | TODO        | (in FEATURE-6AF2.md)      |
+| - PHASE04    | Pointer & keyboard interaction       | DONE        | (in FEATURE-6AF2.md)      |
 | - PHASE05    | Resize & rotate handles              | TODO        | (in FEATURE-6AF2.md)      |
 | FEATURE-E5C5 | Shapes, styling & arrangement        | TODO        | docs/plan/FEATURE-E5C5.md |
 | - PHASE01    | Shape palette & inline text editing  | TODO        | (in FEATURE-E5C5.md)      |

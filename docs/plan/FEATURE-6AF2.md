@@ -281,7 +281,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE04 — Pointer & keyboard interaction
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase04-pointer-keyboard`
 
 ### Steps

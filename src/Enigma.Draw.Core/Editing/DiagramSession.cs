@@ -1,4 +1,5 @@
 using System;
+using Enigma.Draw.Core.Interaction;
 using Enigma.Draw.Core.Rendering;
 
 namespace Enigma.Draw.Core.Editing;
@@ -18,6 +19,7 @@ public sealed class DiagramSession
         Editor = editor ?? throw new ArgumentNullException(nameof(editor));
         Measurer = measurer ?? throw new ArgumentNullException(nameof(measurer));
         Renderer = new DiagramRenderer(measurer);
+        Interaction = new InteractionController(this);
     }
 
     /// <summary>
@@ -39,4 +41,9 @@ public sealed class DiagramSession
     /// Gets the part of the document shown, kept per document.
     /// </summary>
     public Viewport Viewport { get; } = new();
+
+    /// <summary>
+    /// Gets what turns pointer and keyboard input into edits of this document.
+    /// </summary>
+    public InteractionController Interaction { get; }
 }
