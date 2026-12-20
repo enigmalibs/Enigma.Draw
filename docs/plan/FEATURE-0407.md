@@ -159,7 +159,7 @@ opens, lists and saves diagram files without drawing them yet.
 
 ## PHASE02 — Diagram model & JSON file format
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-0407-phase02-diagram-model-json`
 
 ### Steps

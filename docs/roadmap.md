@@ -7,7 +7,7 @@ completion records live in `docs/done/<ID>.md`.
 |--------------|--------------------------------------|-------------|---------------------------|
 | FEATURE-0407 | App shell, tabs & diagram files      | IN PROGRESS | docs/plan/FEATURE-0407.md |
 | - PHASE01    | Solution scaffold & themed shell     | DONE        | (in FEATURE-0407.md)      |
-| - PHASE02    | Diagram model & JSON file format     | TODO        | (in FEATURE-0407.md)      |
+| - PHASE02    | Diagram model & JSON file format     | DONE        | (in FEATURE-0407.md)      |
 | - PHASE03    | Document tabs & file commands        | TODO        | (in FEATURE-0407.md)      |
 | FEATURE-6AF2 | Canvas, viewport & selection         | TODO        | docs/plan/FEATURE-6AF2.md |
 | - PHASE01    | Rendering pipeline & canvas control  | TODO        | (in FEATURE-6AF2.md)      |

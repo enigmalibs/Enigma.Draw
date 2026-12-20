@@ -1,0 +1,139 @@
+using Enigma.Draw.Core.Geometry;
+using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Serialization;
+using Xunit;
+
+namespace Enigma.Draw.Core.UnitTests.Serialization;
+
+public sealed class DiagramValidatorTests
+{
+    private static GeometricShape Box(string id) => new() { Id = id, X = 0, Y = 0, Width = 100, Height = 50 };
+
+    private static DiagramDocument With(params Shape[] shapes) => DiagramDocument.Empty with { Shapes = [.. shapes] };
+
+    [Fact]
+    public void AValidDocument_ComesBackReferenceEqual()
+    {
+        DiagramDocument document = TestDocuments.Everything();
+
+        Assert.Same(document, DiagramValidator.Normalize(document));
+    }
+
+    [Fact]
+    public void ShapesWithAMissingOrDuplicateId_AreDropped()
+    {
+        DiagramDocument normalized = DiagramValidator.Normalize(With(Box("a"), Box(""), Box(null!), Box("a"), Box("b")));
+
+        Assert.Equal(["a", "b"], normalized.Shapes.ConvertAll(shape => shape.Id));
+    }
+
+    [Fact]
+    public void IdsAreUniqueAcrossShapesAndConnectors()
+    {
+        DiagramDocument document = With(Box("a"), Box("b")) with
+        {
+            Connectors = [new Connector { Id = "a", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") }],
+        };
+
+        Assert.Empty(DiagramValidator.Normalize(document).Connectors);
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 0, 100, 50, 0)]
+    [InlineData(0, double.PositiveInfinity, 100, 50, 0)]
+    [InlineData(0, 0, double.NaN, 50, 0)]
+    [InlineData(0, 0, 100, double.NegativeInfinity, 0)]
+    [InlineData(0, 0, 100, 50, double.NaN)]
+    public void ShapesWithANonFiniteValue_AreDropped(double x, double y, double width, double height, double rotation)
+    {
+        Shape bad = Box("bad") with { X = x, Y = y, Width = width, Height = height, Rotation = rotation };
+
+        Assert.Equal(["ok"], DiagramValidator.Normalize(With(bad, Box("ok"))).Shapes.ConvertAll(shape => shape.Id));
+    }
+
+    [Fact]
+    public void SizesAndPositions_AreClamped()
+    {
+        Shape shape = Box("a") with { X = -5_000_000, Y = 2_000_000, Width = 2, Height = 500_000 };
+
+        Shape normalized = Assert.Single(DiagramValidator.Normalize(With(shape)).Shapes);
+
+        Assert.Equal(new Rect2D(-1_000_000, 1_000_000, 10, 100_000), normalized.Bounds);
+    }
+
+    [Fact]
+    public void Rotation_IsNormalized()
+        => Assert.Equal(270, Assert.Single(DiagramValidator.Normalize(With(Box("a") with { Rotation = -90 })).Shapes).Rotation);
+
+    [Fact]
+    public void CornerRadius_IsClampedToHalfTheShorterSide()
+    {
+        GeometricShape normalized = Assert.IsType<GeometricShape>(Assert.Single(
+            DiagramValidator.Normalize(With(Box("a") with { CornerRadius = 80 }, Box("b") with { CornerRadius = -3 })).Shapes.GetRange(0, 1)));
+
+        Assert.Equal(25, normalized.CornerRadius);
+        Assert.Equal(0, ((GeometricShape)DiagramValidator.Normalize(With(Box("b") with { CornerRadius = -3 })).Shapes[0]).CornerRadius);
+    }
+
+    [Fact]
+    public void ANullText_BecomesEmpty()
+        => Assert.Equal(string.Empty, ((GeometricShape)DiagramValidator.Normalize(With(Box("a") with { Text = null! })).Shapes[0]).Text);
+
+    [Fact]
+    public void Connectors_AreDroppedForAMissingIdOrEndOrAnUnresolvableEndOrASelfJoin()
+    {
+        DiagramDocument document = With(Box("a"), Box("b")) with
+        {
+            Connectors =
+            [
+                new Connector { Id = null!, Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") },
+                new Connector { Id = "nullEnd", Source = null!, Target = ConnectorEnd.Attached("b") },
+                new Connector { Id = "nowhere", Source = ConnectorEnd.Attached("a"), Target = new ConnectorEnd { ShapeId = "zz" } },
+                new Connector { Id = "nanPoint", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Free(new Point2D(double.NaN, 0)) },
+                new Connector { Id = "self", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("a", AnchorSide.Top) },
+                new Connector { Id = "ok", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") },
+                new Connector { Id = "ok", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") },
+            ],
+        };
+
+        Assert.Equal(["ok"], DiagramValidator.Normalize(document).Connectors.ConvertAll(connector => connector.Id));
+    }
+
+    [Fact]
+    public void AnEndOnAnUnknownShapeWithAPoint_BecomesFree()
+    {
+        DiagramDocument document = With(Box("a")) with
+        {
+            Connectors = [new Connector { Id = "c", Source = ConnectorEnd.Attached("a"), Target = new ConnectorEnd { ShapeId = "gone", Point = new Point2D(5, 6) } }],
+        };
+
+        ConnectorEnd target = Assert.Single(DiagramValidator.Normalize(document).Connectors).Target;
+
+        Assert.Null(target.ShapeId);
+        Assert.Equal(new Point2D(5, 6), target.Point);
+    }
+
+    [Fact]
+    public void NullLabels_BecomeEmpty()
+    {
+        DiagramDocument document = With(Box("a"), Box("b")) with
+        {
+            Connectors = [new Connector { Id = "c", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b"), Label = null!, SourceLabel = null!, TargetLabel = null! }],
+        };
+
+        Connector connector = Assert.Single(DiagramValidator.Normalize(document).Connectors);
+
+        Assert.Equal((string.Empty, string.Empty, string.Empty), (connector.Label, connector.SourceLabel, connector.TargetLabel));
+    }
+
+    [Fact]
+    public void NullListsAndElements_AreTolerated()
+    {
+        DiagramDocument document = DiagramDocument.Empty with { Shapes = null!, Connectors = [null!] };
+
+        DiagramDocument normalized = DiagramValidator.Normalize(document);
+
+        Assert.Empty(normalized.Shapes);
+        Assert.Empty(normalized.Connectors);
+    }
+}

@@ -13,4 +13,9 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.Draw.Core/Enigma.Draw.Core.csproj" />
   </ItemGroup>
+  <!-- The documentation's examples and the sample diagrams are loaded by tests, so they cannot drift
+       from what the code reads. -->
+  <ItemGroup>
+    <None Include="../../docs/file-format.md" Link="docs/file-format.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
