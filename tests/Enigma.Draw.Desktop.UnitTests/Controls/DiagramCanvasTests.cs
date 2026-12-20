@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
@@ -170,7 +171,8 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
             string path = Path.Combine(System.AppContext.BaseDirectory, "docs", "samples", "shapes.edraw");
             DiagramDocument document = DiagramSerializer.Deserialize(File.ReadAllText(path));
 
-            Assert.Equal(13, document.Shapes.Count);
+            Assert.Equal(15, document.Shapes.Count);
+            Assert.Equal(2, document.Shapes.Count(shape => shape is IconShape));
             Assert.Contains(document.Shapes, shape => shape.Rotation == 30);
             Assert.Contains(document.Shapes, shape => shape is GeometricShape { Kind: ShapeKind.Rectangle, CornerRadius: 12 });
 

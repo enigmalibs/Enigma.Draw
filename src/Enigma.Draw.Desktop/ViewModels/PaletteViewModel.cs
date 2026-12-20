@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Draw.Core.Editing;
@@ -28,36 +29,65 @@ public sealed record PaletteItemViewModel(ShapeTemplate Template, ICommand AddCo
 }
 
 /// <summary>
+/// The palette's <em>Icon…</em> button.
+/// </summary>
+/// <param name="Command">Picks an icon and adds it.</param>
+public sealed record PaletteIconButtonViewModel(ICommand Command);
+
+/// <summary>
 /// One group of the shape palette.
 /// </summary>
 /// <param name="Name">Its heading.</param>
-/// <param name="Items">Its entries.</param>
-public sealed record PaletteCategoryViewModel(string Name, IReadOnlyList<PaletteItemViewModel> Items);
+/// <param name="Items">Its shapes.</param>
+/// <param name="IconButton">The <em>Icon…</em> button ending the group, if it has one.</param>
+public sealed record PaletteCategoryViewModel(string Name, IReadOnlyList<PaletteItemViewModel> Items, PaletteIconButtonViewModel? IconButton = null)
+{
+    /// <summary>
+    /// Gets what the group shows, in order: its shapes, then its <em>Icon…</em> button.
+    /// </summary>
+    public IReadOnlyList<object> Entries { get; } = IconButton is null ? [.. Items] : [.. Items, IconButton];
+}
 
 /// <summary>
 /// The shape palette: a click adds the shape in the middle of the view, selected.
 /// </summary>
 public sealed class PaletteViewModel
 {
+    /// <summary>The side of an icon added from the palette.</summary>
+    public const double IconSize = 64;
+
     private readonly ActiveSession _active;
+    private readonly IIconPicker _iconPicker;
     private readonly List<RelayCommand> _commands = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PaletteViewModel"/> class.
     /// </summary>
     /// <param name="active">The active tab's session.</param>
-    public PaletteViewModel(ActiveSession active)
+    /// <param name="iconPicker">Asks for the icon of <see cref="AddIconCommand"/>.</param>
+    public PaletteViewModel(ActiveSession active, IIconPicker iconPicker)
     {
         _active = active ?? throw new ArgumentNullException(nameof(active));
+        _iconPicker = iconPicker ?? throw new ArgumentNullException(nameof(iconPicker));
 
+        AddIconCommand = new AsyncRelayCommand(AddIconAsync, () => _active.Current is not null);
         Categories =
         [
-            Category("Standard", ShapeCategory.Standard),
+            Category("Standard", ShapeCategory.Standard, new PaletteIconButtonViewModel(AddIconCommand)),
             Category("Flowchart", ShapeCategory.Flowchart),
         ];
 
-        _active.CurrentChanged += (_, _) => _commands.ForEach(command => command.NotifyCanExecuteChanged());
+        _active.CurrentChanged += (_, _) =>
+        {
+            _commands.ForEach(command => command.NotifyCanExecuteChanged());
+            AddIconCommand.NotifyCanExecuteChanged();
+        };
     }
+
+    /// <summary>
+    /// Gets <em>Icon…</em>: picks an icon and adds it in the middle of the view, selected.
+    /// </summary>
+    public AsyncRelayCommand AddIconCommand { get; }
 
     /// <summary>
     /// Gets the groups, in palette order.
@@ -78,12 +108,34 @@ public sealed class PaletteViewModel
             : null;
     }
 
-    private PaletteCategoryViewModel Category(string name, ShapeCategory category)
-        => new(name, [.. ShapeCatalog.ByCategory(category).Select(template =>
+    /// <summary>
+    /// Picks an icon and adds it, 64 × 64, in the middle of the active document's view.
+    /// </summary>
+    /// <returns>The shape added, or <see langword="null"/> when cancelled or without a document.</returns>
+    public async Task<Shape?> AddIconAsync()
+    {
+        if (_active.Current is null || await _iconPicker.PickAsync(null) is not { } choice)
         {
-            RelayCommand add = new(() => Add(template), () => _active.Current is not null);
-            _commands.Add(add);
+            return null;
+        }
 
-            return new PaletteItemViewModel(template, add);
-        })]);
+        // The tab may have changed while the picker was open: add to the one active now.
+        return _active.Current is { } session
+            ? session.Editor.AddCentred(
+                new IconShape { Id = string.Empty, Icon = choice.Name, Weight = choice.Weight, Width = IconSize, Height = IconSize },
+                session.Viewport.VisibleWorld.Center)
+            : null;
+    }
+
+    private PaletteCategoryViewModel Category(string name, ShapeCategory category, PaletteIconButtonViewModel? iconButton = null)
+        => new(
+            name,
+            [.. ShapeCatalog.ByCategory(category).Select(template =>
+            {
+                RelayCommand add = new(() => Add(template), () => _active.Current is not null);
+                _commands.Add(add);
+
+                return new PaletteItemViewModel(template, add);
+            })],
+            iconButton);
 }

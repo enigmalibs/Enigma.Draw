@@ -269,8 +269,48 @@ public sealed class DiagramEditor
     {
         ArgumentNullException.ThrowIfNull(template);
 
-        Shape shape = ShapeCatalog.Create(template, worldCenter, NewId());
+        return AddCentred(ShapeCatalog.Create(template, worldCenter, NewId()));
+    }
 
+    /// <summary>
+    /// Adds a shape with a new id, centred on a point, as one undo step, and selects it; it cascades
+    /// like <see cref="AddFromTemplate"/>.
+    /// </summary>
+    /// <param name="prototype">The shape; its id and position are replaced.</param>
+    /// <param name="worldCenter">Where its centre goes.</param>
+    /// <returns>The shape added.</returns>
+    public Shape AddCentred(Shape prototype, Point2D worldCenter)
+    {
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        return AddCentred(prototype with
+        {
+            Id = NewId(),
+            X = GeometryRounding.Round(worldCenter.X - (prototype.Width / 2)),
+            Y = GeometryRounding.Round(worldCenter.Y - (prototype.Height / 2)),
+        });
+    }
+
+    /// <summary>
+    /// Changes the glyph of an icon shape, as one undo step. Allowed on a pinned shape: it moves nothing.
+    /// </summary>
+    /// <param name="id">The shape's id.</param>
+    /// <param name="icon">The icon's name.</param>
+    /// <param name="weight">Its weight.</param>
+    /// <returns><see langword="true"/> when the icon changed.</returns>
+    public bool SetIcon(string id, string icon, IconWeight weight)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(icon);
+
+        return Apply(document => document.Shapes.FirstOrDefault(shape => shape.Id == id) is IconShape shape
+            && (shape.Icon != icon || shape.Weight != weight)
+                ? DocumentEdits.ReplaceShape(document, shape with { Icon = icon, Weight = weight })
+                : document);
+    }
+
+    private Shape AddCentred(Shape shape)
+    {
         while (Document.Shapes.Any(existing => existing.X == shape.X && existing.Y == shape.Y))
         {
             shape = shape with { X = shape.X + CascadeStep, Y = shape.Y + CascadeStep };

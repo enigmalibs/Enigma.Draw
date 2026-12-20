@@ -4,6 +4,7 @@ using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Services;
+using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Enigma.Draw.Desktop.ViewModels;
 using Xunit;
 
@@ -12,12 +13,13 @@ namespace Enigma.Draw.Desktop.UnitTests.ViewModels;
 public sealed class InspectorViewModelTests
 {
     private readonly ActiveSession _active = new();
+    private readonly FakeIconPicker _iconPicker = new();
     private readonly InspectorViewModel _inspector;
     private readonly DiagramEditor _editor;
 
     public InspectorViewModelTests()
     {
-        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active));
+        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), _iconPicker);
         DiagramSession session = new(
             new DiagramEditor(DiagramDocument.Empty with
             {
@@ -26,6 +28,7 @@ public sealed class InspectorViewModelTests
                     new GeometricShape { Id = "r", X = 10, Y = 20, Width = 120, Height = 60, Rotation = 30, Text = "Hi", CornerRadius = 4 },
                     new GeometricShape { Id = "e", Kind = ShapeKind.Ellipse, Color = ShapeColor.Red },
                     new GeometricShape { Id = "f", Kind = ShapeKind.Ellipse, Color = ShapeColor.Red },
+                    new IconShape { Id = "i", X = 300, Y = 300, Width = 64, Height = 64, Icon = "star" },
                 ],
             }),
             ApproximateTextMeasurer.Instance);
@@ -159,5 +162,55 @@ public sealed class InspectorViewModelTests
         Assert.False(_inspector.IsGeometryEditable);
         _inspector.Width = 300;
         Assert.Equal(120, R.Width);
+    }
+
+    private IconShape Icon => (IconShape)_editor.Document.Shapes[3];
+
+    [Fact]
+    public void AnIcon_ShowsItsNameAndWeight_AndNoText()
+    {
+        _editor.Select(["i"]);
+
+        Assert.Equal("Icon", _inspector.Heading);
+        Assert.True(_inspector.ShowIcon);
+        Assert.False(_inspector.ShowText);
+        Assert.Equal("star", _inspector.IconName);
+        Assert.Equal(IconWeight.Regular, _inspector.IconWeight);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ChangeIcon_PicksFromTheCurrentIcon_AndAppliesTheChoice()
+    {
+        _editor.Select(["i"]);
+        _iconPicker.Answer = new IconChoice("heart", IconWeight.Fill);
+
+        await _inspector.ChangeIconCommand.ExecuteAsync(null);
+
+        Assert.Equal(new IconChoice("star", IconWeight.Regular), Assert.Single(_iconPicker.Asked));
+        Assert.Equal("heart", Icon.Icon);
+        Assert.Equal(IconWeight.Fill, Icon.Weight);
+        Assert.Equal("heart", _inspector.IconName);
+    }
+
+    [Fact]
+    public void TheWeight_WritesThrough()
+    {
+        _editor.Select(["i"]);
+
+        _inspector.IconWeight = IconWeight.Bold;
+
+        Assert.Equal(IconWeight.Bold, Icon.Weight);
+    }
+
+    [Fact]
+    public void TypingAnIconsWidth_KeepsItSquare()
+    {
+        _editor.Select(["i"]);
+
+        _inspector.Width = 100;
+
+        Assert.Equal(100, Icon.Width);
+        Assert.Equal(100, Icon.Height);
+        Assert.Equal(100, _inspector.Height);
     }
 }

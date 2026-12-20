@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
              xmlns:controls="using:Enigma.Draw.Desktop.Controls"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.Draw.Desktop.Views.PaletteView"
              x:DataType="vm:PaletteViewModel"
              Width="208">
@@ -32,14 +33,14 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:PaletteCategoryViewModel">
             <Expander Classes="paletteCategory" Header="{Binding Name}" IsExpanded="True">
-              <ItemsControl ItemsSource="{Binding Items}">
+              <ItemsControl ItemsSource="{Binding Entries}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <WrapPanel Orientation="Horizontal" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:PaletteItemViewModel">
+                <ItemsControl.DataTemplates>
+                  <DataTemplate DataType="vm:PaletteItemViewModel">
                     <!-- Not focusable: a click adds the shape and leaves the focus on the canvas. -->
                     <Button Classes="paletteItem"
                             Focusable="False"
@@ -49,7 +50,17 @@
                       <controls:ShapeThumbnail Shape="{Binding Prototype}" Width="40" Height="40" />
                     </Button>
                   </DataTemplate>
-                </ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:PaletteIconButtonViewModel">
+                    <Button x:Name="IconButton"
+                            Classes="paletteItem"
+                            Focusable="False"
+                            Command="{Binding Command}"
+                            ToolTip.Tip="Icon…"
+                            AutomationProperties.Name="Icon…">
+                      <ei:Icon Kind="Smiley" Size="26" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.DataTemplates>
               </ItemsControl>
             </Expander>
           </DataTemplate>

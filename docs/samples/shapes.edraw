@@ -183,6 +183,32 @@
       "kind": "text",
       "cornerRadius": 0,
       "text": "Plain text"
+    },
+    {
+      "type": "icon",
+      "id": "shape14",
+      "x": 618,
+      "y": 283,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "icon": "lightbulb",
+      "weight": "regular"
+    },
+    {
+      "type": "icon",
+      "id": "shape15",
+      "x": 798,
+      "y": 283,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "color": "red",
+      "pinned": false,
+      "icon": "heart",
+      "weight": "duotone"
     }
   ],
   "connectors": []

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Icons.Phosphor;
 
 namespace Enigma.Draw.Core.Serialization;
 
@@ -105,6 +106,7 @@ public static class DiagramValidator
         return result switch
         {
             GeometricShape geometric => NormalizeGeometric(geometric),
+            IconShape icon => NormalizeIcon(icon),
             _ => result,
         };
     }
@@ -118,6 +120,16 @@ public static class DiagramValidator
         return radius != shape.CornerRadius || shape.Text is null
             ? shape with { CornerRadius = radius, Text = shape.Text ?? string.Empty }
             : shape;
+    }
+
+    private static IconShape NormalizeIcon(IconShape shape)
+    {
+        string icon = string.IsNullOrWhiteSpace(shape.Icon)
+            ? IconShape.MissingIcon
+            : PhosphorIconNames.TryParse(shape.Icon, out PhosphorIcon known) ? PhosphorIconNames.ToKebabCase(known) : shape.Icon;
+        IconWeight weight = Enum.IsDefined(shape.Weight) ? shape.Weight : IconWeight.Regular;
+
+        return icon == shape.Icon && weight == shape.Weight ? shape : shape with { Icon = icon, Weight = weight };
     }
 
     private static Connector? NormalizeConnector(Connector connector, HashSet<string> shapeIds)

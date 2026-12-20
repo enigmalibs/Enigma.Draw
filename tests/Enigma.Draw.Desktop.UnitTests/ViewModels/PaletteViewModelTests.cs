@@ -4,6 +4,7 @@ using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Services;
+using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Enigma.Draw.Desktop.ViewModels;
 using Xunit;
 
@@ -14,7 +15,7 @@ public sealed class PaletteViewModelTests
     private readonly ActiveSession _active = new();
     private readonly PaletteViewModel _palette;
 
-    public PaletteViewModelTests() => _palette = new PaletteViewModel(_active);
+    public PaletteViewModelTests() => _palette = new PaletteViewModel(_active, new FakeIconPicker());
 
     [Fact]
     public void TheCategories_AreStandardThenFlowchart_WithEveryEntry()

@@ -4,6 +4,8 @@ using System.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Icons;
+using Enigma.Icons.Phosphor;
 
 namespace Enigma.Draw.Core.Rendering;
 
@@ -63,6 +65,62 @@ public sealed class DiagramRenderer
         }
     }
 
+    // Phosphor's variant names, indexed by IconWeight.
+    private static readonly string[] WeightNames = ["thin", "light", "regular", "bold", "fill", "duotone"];
+
+    /// <summary>
+    /// The colour an icon is drawn in: the theme's text colour by default, else the palette entry's outline.
+    /// </summary>
+    /// <param name="icon">The icon shape.</param>
+    /// <param name="theme">The colours.</param>
+    /// <returns>The colour.</returns>
+    public static ColorValue IconColor(IconShape icon, DiagramTheme theme)
+    {
+        ArgumentNullException.ThrowIfNull(icon);
+        ArgumentNullException.ThrowIfNull(theme);
+
+        return icon.Color == ShapeColor.Default ? theme.Text : theme.Resolve(icon.Color).Stroke;
+    }
+
+    private static void RenderIcon(IconShape icon, IDrawingSurface surface, DiagramTheme theme)
+    {
+        ColorValue color = IconColor(icon, theme);
+        string weight = (int)icon.Weight is >= 0 and < 6 ? WeightNames[(int)icon.Weight] : "regular";
+
+        if (!PhosphorIconSet.Instance.TryGetGlyph(icon.Icon, weight, out IconGlyph? glyph) || glyph is null)
+        {
+            // An unknown icon: a dashed box where it would be, never an error.
+            surface.PushTransform(ShapeBounds.LocalToWorld(icon));
+            surface.DrawPath(
+                new PathBuilder().Polygon(new(0, 0), new(icon.Width, 0), new(icon.Width, icon.Height), new(0, icon.Height)).Build(),
+                null,
+                new Stroke(color, ShapeStrokeThickness, StrokeDash.Dashed));
+            surface.PopTransform();
+            return;
+        }
+
+        IconViewBox box = glyph.ViewBox;
+        surface.PushTransform(
+            Matrix2D.CreateTranslation(-box.X, -box.Y)
+            * Matrix2D.CreateScale(icon.Width / box.Width, icon.Height / box.Height)
+            * ShapeBounds.LocalToWorld(icon));
+
+        try
+        {
+            foreach (IconLayer layer in glyph.Layers)
+            {
+                if (layer.IsFilled)
+                {
+                    surface.DrawSvgPath(layer.PathData, color, layer.Opacity);
+                }
+            }
+        }
+        finally
+        {
+            surface.PopTransform();
+        }
+    }
+
     /// <summary>
     /// Draws one shape, in world coordinates; an unknown kind of shape draws nothing.
     /// </summary>
@@ -74,6 +132,12 @@ public sealed class DiagramRenderer
         ArgumentNullException.ThrowIfNull(shape);
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(theme);
+
+        if (shape is IconShape icon)
+        {
+            RenderIcon(icon, surface, theme);
+            return;
+        }
 
         if (shape is not GeometricShape geometric)
         {

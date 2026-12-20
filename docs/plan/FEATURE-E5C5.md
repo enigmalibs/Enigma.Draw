@@ -245,7 +245,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE04 — Icon shapes & icon picker
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase04-icon-shapes`
 
 ### Steps

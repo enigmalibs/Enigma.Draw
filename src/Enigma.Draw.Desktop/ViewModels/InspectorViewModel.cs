@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -47,6 +48,7 @@ public sealed class ColorSwatchViewModel : ObservableObject
 public sealed class InspectorViewModel : ObservableObject
 {
     private readonly ActiveSession _active;
+    private readonly IIconPicker _iconPicker;
     private bool _refreshing;
 
     /// <summary>
@@ -54,10 +56,13 @@ public sealed class InspectorViewModel : ObservableObject
     /// </summary>
     /// <param name="active">The active tab's session.</param>
     /// <param name="arrange">The Arrange commands, for the Arrange section.</param>
-    public InspectorViewModel(ActiveSession active, ArrangeCommandsViewModel arrange)
+    /// <param name="iconPicker">Asks for an icon shape's new icon.</param>
+    public InspectorViewModel(ActiveSession active, ArrangeCommandsViewModel arrange, IIconPicker iconPicker)
     {
         _active = active ?? throw new ArgumentNullException(nameof(active));
         Arrange = arrange ?? throw new ArgumentNullException(nameof(arrange));
+        _iconPicker = iconPicker ?? throw new ArgumentNullException(nameof(iconPicker));
+        ChangeIconCommand = new AsyncRelayCommand(ChangeIconAsync);
 
         Colors = [.. Enum.GetValues<ShapeColor>().Select(color =>
             new ColorSwatchViewModel(color, new RelayCommand(() => Editor?.SetColor(color))))];
@@ -91,6 +96,40 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Gets a value indicating whether the single shape's geometry can be edited: it is not pinned.</summary>
     public bool IsGeometryEditable { get; private set => SetProperty(ref field, value); }
 
+    /// <summary>Gets a value indicating whether the single shape is an icon.</summary>
+    public bool ShowIcon { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets the single icon's name.</summary>
+    public string? IconName { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets the weights an icon can take.</summary>
+    public IReadOnlyList<IconWeight> IconWeights { get; } = Enum.GetValues<IconWeight>();
+
+    /// <summary>Gets <em>Change…</em>: picks another icon for the single icon shape.</summary>
+    public AsyncRelayCommand ChangeIconCommand { get; }
+
+    /// <summary>Gets or sets the single icon's weight.</summary>
+    public IconWeight? IconWeight
+    {
+        get;
+        set
+        {
+            if (_refreshing)
+            {
+                SetProperty(ref field, value);
+                return;
+            }
+
+            if (value is { } weight && SingleShape is IconShape icon && Editor is { } editor)
+            {
+                editor.SetIcon(icon.Id, icon.Icon, weight);
+            }
+
+            Refresh();
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Gets the palette colours.</summary>
     public IReadOnlyList<ColorSwatchViewModel> Colors { get; }
 
@@ -118,14 +157,14 @@ public sealed class InspectorViewModel : ObservableObject
     public double? Width
     {
         get;
-        set => SetGeometry(value, (shape, width) => shape with { Width = width }, ref field);
+        set => SetGeometry(value, (shape, width) => IsUniform(shape) ? shape with { Width = width, Height = shape.Height * width / shape.Width } : shape with { Width = width }, ref field);
     }
 
     /// <summary>Gets or sets the single shape's height.</summary>
     public double? Height
     {
         get;
-        set => SetGeometry(value, (shape, height) => shape with { Height = height }, ref field);
+        set => SetGeometry(value, (shape, height) => IsUniform(shape) ? shape with { Width = shape.Width * height / shape.Height, Height = height } : shape with { Height = height }, ref field);
     }
 
     /// <summary>Gets or sets the single shape's rotation, in degrees.</summary>
@@ -219,6 +258,9 @@ public sealed class InspectorViewModel : ObservableObject
             ShowText = single is GeometricShape;
             Text = (single as GeometricShape)?.Text;
             ShowCornerRadius = single is GeometricShape { Kind: ShapeKind.Rectangle };
+            ShowIcon = single is IconShape;
+            IconName = (single as IconShape)?.Icon;
+            IconWeight = (single as IconShape)?.Weight;
             CornerRadius = (single as GeometricShape) is { Kind: ShapeKind.Rectangle } rectangle ? rectangle.CornerRadius : null;
 
             foreach (ColorSwatchViewModel swatch in Colors)
@@ -260,8 +302,23 @@ public sealed class InspectorViewModel : ObservableObject
         GeometricShape { Kind: ShapeKind.Rectangle, CornerRadius: > 0 } => "Rounded rectangle",
         GeometricShape { Kind: ShapeKind.PredefinedProcess } => "Predefined process",
         GeometricShape geometric => geometric.Kind.ToString(),
+        IconShape => "Icon",
         _ => "Shape",
     };
+
+    // A shape that resizes only proportionally keeps its proportions when one side is typed.
+    private static bool IsUniform(Shape shape) => ShapeCapabilities.GetResizeMode(shape) == ResizeMode.Uniform;
+
+    private async Task ChangeIconAsync()
+    {
+        if (SingleShape is not IconShape icon || await _iconPicker.PickAsync(new IconChoice(icon.Icon, icon.Weight)) is not { } choice)
+        {
+            return;
+        }
+
+        Editor?.SetIcon(icon.Id, choice.Name, choice.Weight);
+        Refresh();
+    }
 
     private void SetGeometry(double? value, Func<Shape, double, Shape> update, ref double? field, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {

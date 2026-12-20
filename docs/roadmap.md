@@ -19,7 +19,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01    | Shape palette & inline text editing  | DONE        | (in FEATURE-E5C5.md)      |
 | - PHASE02    | Colour styles & inspector panel      | DONE        | (in FEATURE-E5C5.md)      |
 | - PHASE03    | Align, distribute, pin & z-order     | DONE        | (in FEATURE-E5C5.md)      |
-| - PHASE04    | Icon shapes & icon picker            | TODO        | (in FEATURE-E5C5.md)      |
+| - PHASE04    | Icon shapes & icon picker            | DONE        | (in FEATURE-E5C5.md)      |
 | - PHASE05    | Clipboard & context menus            | TODO        | (in FEATURE-E5C5.md)      |
 | FEATURE-F434 | Connectors                           | TODO        | docs/plan/FEATURE-F434.md |
 | - PHASE01    | Connector geometry & rendering       | TODO        | (in FEATURE-F434.md)      |

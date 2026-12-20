@@ -32,6 +32,6 @@ public static class ShapeCapabilities
     {
         ArgumentNullException.ThrowIfNull(shape);
 
-        return ResizeMode.Free;
+        return shape is IconShape ? ResizeMode.Uniform : ResizeMode.Free;
     }
 }

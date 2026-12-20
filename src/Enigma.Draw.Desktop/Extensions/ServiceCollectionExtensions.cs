@@ -116,6 +116,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IDocumentFiles, DocumentFiles>();
             services.AddSingleton<IFilePrompts, FilePrompts>();
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
+            services.AddSingleton<IIconPicker, IconPicker>();
+            services.AddTransient<IconPickerViewModel>();
+            services.AddSingleton<Func<IconPickerViewModel>>(provider => provider.GetRequiredService<IconPickerViewModel>);
             services.AddSingleton<DiagramSessionFactory>();
             services.AddSingleton<ITextMeasurer, AvaloniaTextMeasurer>();
         }

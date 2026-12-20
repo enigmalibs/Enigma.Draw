@@ -21,19 +21,17 @@ public sealed class PaletteViewTests(HeadlessAvaloniaFixture fixture)
     public void EveryEntry_HasAThumbnailAndATooltip()
         => fixture.Run(() =>
         {
-            PaletteView view = new() { DataContext = new PaletteViewModel(new ActiveSession()) };
+            PaletteView view = new() { DataContext = new PaletteViewModel(new ActiveSession(), new FakeIconPicker()) };
             Window window = new() { Content = view, Width = 300, Height = 900 };
             window.Show();
             window.UpdateLayout();
 
             Button[] buttons = [.. view.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("paletteItem"))];
 
-            Assert.Equal(19, buttons.Length);
-            Assert.All(buttons, button =>
-            {
-                Assert.IsType<ShapeThumbnail>(button.Content);
-                Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(button) as string));
-            });
+            Assert.Equal(20, buttons.Length);
+            Assert.Equal(19, buttons.Count(button => button.Content is ShapeThumbnail));
+            Assert.Single(buttons, button => button.Name == "IconButton");
+            Assert.All(buttons, button => Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(button) as string)));
 
             window.Close();
         });

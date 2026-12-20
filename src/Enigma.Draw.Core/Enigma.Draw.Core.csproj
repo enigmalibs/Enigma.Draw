@@ -18,6 +18,8 @@
   <ItemGroup>
     <!-- Read/write JSON settings. Brings only Microsoft.Extensions.DependencyInjection.Abstractions. -->
     <PackageReference Include="Enigma.Configuration" />
+    <!-- The glyphs of icon shapes, as SVG path data. Brings only Enigma.Icons; no UI framework. -->
+    <PackageReference Include="Enigma.Icons.Phosphor" />
   </ItemGroup>
   <ItemGroup>
     <!-- For the few seams a test needs and the public API should not offer. -->

@@ -13,6 +13,9 @@
        as well as of Avalonia. -->
   <ItemGroup>
     <PackageVersion Include="Enigma.Configuration" Version="1.0.0" />
+    <!-- Path data for icon shapes: the Phosphor set as plain SVG path strings, no Avalonia dependency
+         (it brings only Enigma.Icons). Bumped together with Enigma.Icons.Avalonia below. -->
+    <PackageVersion Include="Enigma.Icons.Phosphor" Version="1.0.0" />
   </ItemGroup>
 
   <!-- Desktop (Avalonia) — a version-coupled ecosystem: Avalonia, its Desktop/Fluent/Inter/Headless/

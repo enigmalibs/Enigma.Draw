@@ -32,6 +32,7 @@ Every shape is an object with a `"type"` discriminator naming its kind. Version 
 | `type`  | Record |
 |---------|--------|
 | `shape` | [GeometricShape](#geometricshape) — a standard outline with a text. |
+| `icon`  | [IconShape](#iconshape) — a glyph from the icon set, stretched over the box. |
 
 Properties common to every shape:
 
@@ -54,6 +55,16 @@ Properties common to every shape:
 | `kind`         | string | `"rectangle"` | The outline, one of the [shape kinds](#shape-kinds). |
 | `cornerRadius` | number | `0`           | Corner radius of a `rectangle`; at most half its shorter side. |
 | `text`         | string | `""`          | The centred, wrapped text; `\n` breaks a line. |
+
+### IconShape
+
+| Property | Type   | Default     | Meaning |
+|----------|--------|-------------|---------|
+| `icon`   | string | `"star"`    | The icon's name in the [Phosphor](https://phosphoricons.com) set, kebab-case (`arrow-right`). An unknown name is kept and drawn as a dashed placeholder box. |
+| `weight` | string | `"regular"` | One of the [icon weights](#icon-weights). |
+
+An icon is drawn in the theme's text colour for `default`, else in the palette entry's outline colour.
+The application keeps its proportions when it is resized.
 
 ## Connector
 
@@ -93,6 +104,10 @@ Standard: `line`, `arrow`, `doubleArrow`, `dashedLine`, `dashedArrow`.
 UML: `association`, `directedAssociation`, `inheritance`, `implementation`, `dependency`,
 `aggregation`, `composition`.
 
+### Icon weights
+
+`thin`, `light`, `regular`, `bold`, `fill`, `duotone`.
+
 ### Palette entries
 
 `default`, `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `gray`.
@@ -112,7 +127,9 @@ A file that parses is then normalized, in this order:
 2. A shape with a non-finite `x`, `y`, `width`, `height` or `rotation` is dropped.
 3. `width` and `height` are clamped to `[10, 100000]`; `x` and `y` to `[-1000000, 1000000]`.
 4. `rotation` is brought into `[0, 360)`.
-5. `cornerRadius` is clamped to `[0, min(width, height) / 2]`; a null `text` becomes `""`.
+5. `cornerRadius` is clamped to `[0, min(width, height) / 2]`; a null `text` becomes `""`. A null or
+   blank `icon` becomes `"question"`; an icon name spelled in another case style (`ArrowRight`,
+   `arrowRight`) is rewritten in kebab-case.
 6. A connector is dropped when its `id` is missing or already used, an end is missing, an end has
    neither a known `shapeId` nor a finite `point`, or both ends are attached to the same shape. An
    end naming an unknown shape but holding a finite `point` becomes a free end. Null labels become

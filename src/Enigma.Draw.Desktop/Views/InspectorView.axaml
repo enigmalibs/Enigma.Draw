@@ -123,6 +123,20 @@
                     IsChecked="{Binding IsPinned, Mode=OneWay}"
                     Command="{Binding Arrange.TogglePinCommand}" />
 
+          <StackPanel x:Name="IconSection" IsVisible="{Binding ShowIcon}">
+            <TextBlock Classes="section" Text="Icon" />
+            <Grid ColumnDefinitions="*,8,Auto">
+              <TextBlock Grid.Column="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding IconName}" />
+              <Button x:Name="ChangeIconButton" Grid.Column="2" Content="Change…" Command="{Binding ChangeIconCommand}" />
+            </Grid>
+            <ComboBox x:Name="IconWeightBox"
+                      Margin="0,6,0,0"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding IconWeights}"
+                      SelectedItem="{Binding IconWeight}"
+                      AutomationProperties.Name="Icon weight" />
+          </StackPanel>
+
           <StackPanel IsVisible="{Binding ShowText}">
             <TextBlock Classes="section" Text="Text" />
             <editors:MultiLineTextEditor x:Name="TextField"

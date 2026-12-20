@@ -13,6 +13,7 @@ namespace Enigma.Draw.Core.Model;
 /// </remarks>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(GeometricShape), "shape")]
+[JsonDerivedType(typeof(IconShape), "icon")]
 public abstract record Shape
 {
     /// <summary>
