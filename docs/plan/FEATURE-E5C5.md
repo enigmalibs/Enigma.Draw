@@ -139,7 +139,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE02 — Colour styles & inspector panel
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase02-colours-inspector`
 
 ### Steps

@@ -126,6 +126,11 @@
                       ToggleType="CheckBox"
                       IsChecked="{Binding View.ShowPalette, Mode=OneWay}"
                       Command="{Binding View.TogglePaletteCommand}" />
+            <MenuItem x:Name="ShowInspectorItem"
+                      Header="_Inspector Panel"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding View.ShowInspector, Mode=OneWay}"
+                      Command="{Binding View.ToggleInspectorCommand}" />
             <MenuItem x:Name="ShowGridItem"
                       Header="Show _Grid"
                       ToggleType="CheckBox"
@@ -171,12 +176,16 @@
         </DockPanel>
       </Border>
 
-      <Grid x:Name="ContentArea" ColumnDefinitions="Auto,*">
+      <Grid x:Name="ContentArea" ColumnDefinitions="Auto,*,Auto">
         <views:PaletteView x:Name="Palette"
                            Grid.Column="0"
                            DataContext="{Binding Palette}"
                            IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowPalette}" />
         <views:WorkspaceView x:Name="Workspace" Grid.Column="1" DataContext="{Binding Workspace}" />
+        <views:InspectorView x:Name="Inspector"
+                             Grid.Column="2"
+                             DataContext="{Binding Inspector}"
+                             IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowInspector}" />
       </Grid>
     </DockPanel>
 

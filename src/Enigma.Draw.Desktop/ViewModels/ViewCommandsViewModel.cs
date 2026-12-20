@@ -38,6 +38,7 @@ public sealed class ViewCommandsViewModel : ObservableObject
         GoToOriginCommand = new RelayCommand(() => Viewport?.GoToOrigin(), HasSession);
         ToggleGridCommand = new AsyncRelayCommand(() => SetShowGridAsync(!ShowGrid), AsyncRelayCommandOptions.AllowConcurrentExecutions);
         TogglePaletteCommand = new AsyncRelayCommand(() => SetShowPaletteAsync(!ShowPalette), AsyncRelayCommandOptions.AllowConcurrentExecutions);
+        ToggleInspectorCommand = new AsyncRelayCommand(() => SetShowInspectorAsync(!ShowInspector), AsyncRelayCommandOptions.AllowConcurrentExecutions);
 
         _active.CurrentChanged += (_, _) => RefreshCommands();
     }
@@ -73,6 +74,14 @@ public sealed class ViewCommandsViewModel : ObservableObject
     /// </summary>
     public bool ShowPalette => _settings.Value.ShowPalette;
 
+    /// <summary>Gets <em>View → Inspector Panel</em>.</summary>
+    public AsyncRelayCommand ToggleInspectorCommand { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the inspector panel is shown.
+    /// </summary>
+    public bool ShowInspector => _settings.Value.ShowInspector;
+
     private Viewport? Viewport => _active.Current?.Viewport;
 
     /// <summary>
@@ -106,6 +115,23 @@ public sealed class ViewCommandsViewModel : ObservableObject
 
         _settings.Value.ShowPalette = show;
         OnPropertyChanged(nameof(ShowPalette));
+        await _writer.SaveAsync();
+    }
+
+    /// <summary>
+    /// Shows or hides the inspector panel and saves the setting.
+    /// </summary>
+    /// <param name="show">Whether to show it.</param>
+    /// <returns>A task that completes once the setting is saved.</returns>
+    public async Task SetShowInspectorAsync(bool show)
+    {
+        if (_settings.Value.ShowInspector == show)
+        {
+            return;
+        }
+
+        _settings.Value.ShowInspector = show;
+        OnPropertyChanged(nameof(ShowInspector));
         await _writer.SaveAsync();
     }
 

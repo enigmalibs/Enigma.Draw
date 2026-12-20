@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 
 namespace Enigma.Draw.Core.Editing;
@@ -264,7 +265,7 @@ public sealed class DiagramEditor
     /// <param name="template">The palette entry.</param>
     /// <param name="worldCenter">Where its centre goes.</param>
     /// <returns>The shape added.</returns>
-    public Shape AddFromTemplate(ShapeTemplate template, Geometry.Point2D worldCenter)
+    public Shape AddFromTemplate(ShapeTemplate template, Point2D worldCenter)
     {
         ArgumentNullException.ThrowIfNull(template);
 
@@ -340,6 +341,119 @@ public sealed class DiagramEditor
         ImmutableHashSet<string> selection = Selection;
 
         return Apply(document => DocumentEdits.Rotate(document, selection, _ => 0));
+    }
+
+    /// <summary>
+    /// Gives every selected shape and connector a palette colour, as one undo step.
+    /// </summary>
+    /// <param name="color">The colour.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetColor(ShapeColor color)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document =>
+        {
+            ImmutableList<Shape> shapes = document.Shapes.ConvertAll(shape =>
+                selection.Contains(shape.Id) && shape.Color != color ? shape with { Color = color } : shape);
+            ImmutableList<Connector> connectors = document.Connectors.ConvertAll(connector =>
+                selection.Contains(connector.Id) && connector.Color != color ? connector with { Color = color } : connector);
+
+            return shapes.SequenceEqual(document.Shapes, ReferenceEqualityComparer.Instance)
+                && connectors.SequenceEqual(document.Connectors, ReferenceEqualityComparer.Instance)
+                ? document
+                : document with { Shapes = shapes, Connectors = connectors };
+        });
+    }
+
+    /// <summary>
+    /// Changes one shape, as one undo step. The result is rounded and its rotation normalized; it is
+    /// refused — nothing changes — when a side is below <see cref="Shape.MinSize"/> or a value is not finite.
+    /// </summary>
+    /// <param name="id">The shape's id.</param>
+    /// <param name="update">The change.</param>
+    /// <returns><see langword="true"/> when the shape changed.</returns>
+    public bool UpdateShape(string id, Func<Shape, Shape> update)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(update);
+
+        return Apply(document =>
+        {
+            if (document.Shapes.FirstOrDefault(shape => shape.Id == id) is not { } shape)
+            {
+                return document;
+            }
+
+            Shape changed = update(shape);
+
+            if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
+                || !double.IsFinite(changed.Height) || !double.IsFinite(changed.Rotation)
+                || changed.Width < Shape.MinSize || changed.Height < Shape.MinSize)
+            {
+                return document;
+            }
+
+            double rotation = GeometryRounding.Round(Angles.Normalize(changed.Rotation));
+
+            changed = changed with
+            {
+                X = GeometryRounding.Round(changed.X),
+                Y = GeometryRounding.Round(changed.Y),
+                Width = GeometryRounding.Round(changed.Width),
+                Height = GeometryRounding.Round(changed.Height),
+                Rotation = rotation >= 360 ? 0 : rotation,
+            };
+
+            return DocumentEdits.ReplaceShape(document, changed);
+        });
+    }
+
+    /// <summary>
+    /// Sets the text of a geometric shape, as one undo step.
+    /// </summary>
+    /// <param name="id">The shape's id.</param>
+    /// <param name="text">The text.</param>
+    /// <returns><see langword="true"/> when the text changed.</returns>
+    public bool SetText(string id, string text)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(text);
+
+        return Apply(document => document.Shapes.FirstOrDefault(shape => shape.Id == id) is GeometricShape shape && shape.Text != text
+            ? DocumentEdits.ReplaceShape(document, shape with { Text = text })
+            : document);
+    }
+
+    /// <summary>
+    /// Sets the corner radius of every selected rectangle, clamped to half its shorter side, as one undo step.
+    /// </summary>
+    /// <param name="radius">The radius.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetCornerRadius(double radius)
+    {
+        if (!double.IsFinite(radius))
+        {
+            return false;
+        }
+
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document =>
+        {
+            DiagramDocument result = document;
+
+            foreach (Shape shape in document.Shapes)
+            {
+                if (selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle } rectangle)
+                {
+                    double clamped = GeometryRounding.Round(Math.Clamp(radius, 0, Math.Min(rectangle.Width, rectangle.Height) / 2));
+                    result = DocumentEdits.ReplaceShape(result, rectangle with { CornerRadius = clamped });
+                }
+            }
+
+            return result;
+        });
     }
 
     private bool Exists(string id)

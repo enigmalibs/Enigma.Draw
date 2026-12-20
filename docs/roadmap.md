@@ -17,7 +17,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE05    | Resize & rotate handles              | DONE        | (in FEATURE-6AF2.md)      |
 | FEATURE-E5C5 | Shapes, styling & arrangement        | IN PROGRESS | docs/plan/FEATURE-E5C5.md |
 | - PHASE01    | Shape palette & inline text editing  | DONE        | (in FEATURE-E5C5.md)      |
-| - PHASE02    | Colour styles & inspector panel      | TODO        | (in FEATURE-E5C5.md)      |
+| - PHASE02    | Colour styles & inspector panel      | DONE        | (in FEATURE-E5C5.md)      |
 | - PHASE03    | Align, distribute, pin & z-order     | TODO        | (in FEATURE-E5C5.md)      |
 | - PHASE04    | Icon shapes & icon picker            | TODO        | (in FEATURE-E5C5.md)      |
 | - PHASE05    | Clipboard & context menus            | TODO        | (in FEATURE-E5C5.md)      |

@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Enigma.Draw.Core.Editing;
+using Enigma.Draw.Core.Model;
+using Enigma.Draw.Desktop.Services;
+
+namespace Enigma.Draw.Desktop.ViewModels;
+
+/// <summary>
+/// One colour of the inspector's Style section.
+/// </summary>
+public sealed class ColorSwatchViewModel : ObservableObject
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ColorSwatchViewModel"/> class.
+    /// </summary>
+    /// <param name="color">The palette colour.</param>
+    /// <param name="selectCommand">Gives it to the selection.</param>
+    public ColorSwatchViewModel(ShapeColor color, ICommand selectCommand)
+    {
+        Color = color;
+        SelectCommand = selectCommand ?? throw new ArgumentNullException(nameof(selectCommand));
+    }
+
+    /// <summary>Gets the palette colour.</summary>
+    public ShapeColor Color { get; }
+
+    /// <summary>Gets its name, e.g. <c>Blue</c>.</summary>
+    public string Name => Color.ToString();
+
+    /// <summary>Gets the command that gives it to the selection.</summary>
+    public ICommand SelectCommand { get; }
+
+    /// <summary>Gets a value indicating whether every selected element has it.</summary>
+    public bool IsCurrent { get; internal set => SetProperty(ref field, value); }
+}
+
+/// <summary>
+/// The inspector panel: the selection's colour, text and geometry. Every field reads the document
+/// again after each change, so a refused value snaps back.
+/// </summary>
+public sealed class InspectorViewModel : ObservableObject
+{
+    private readonly ActiveSession _active;
+    private bool _refreshing;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InspectorViewModel"/> class.
+    /// </summary>
+    /// <param name="active">The active tab's session.</param>
+    public InspectorViewModel(ActiveSession active)
+    {
+        _active = active ?? throw new ArgumentNullException(nameof(active));
+
+        Colors = [.. Enum.GetValues<ShapeColor>().Select(color =>
+            new ColorSwatchViewModel(color, new RelayCommand(() => Editor?.SetColor(color))))];
+
+        _active.CurrentChanged += (_, _) => Refresh();
+        _active.StateChanged += (_, _) => Refresh();
+        Refresh();
+    }
+
+    /// <summary>Gets a value indicating whether anything is selected.</summary>
+    public bool HasSelection { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets a value indicating whether exactly one shape, and nothing else, is selected.</summary>
+    public bool IsSingleShape { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets a value indicating whether several elements are selected.</summary>
+    public bool IsMultipleShapes { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets what is selected, e.g. <c>Rectangle</c>, <c>3 shapes</c> or <c>No selection</c>.</summary>
+    public string Heading { get; private set => SetProperty(ref field, value); } = "No selection";
+
+    /// <summary>Gets the palette colours.</summary>
+    public IReadOnlyList<ColorSwatchViewModel> Colors { get; }
+
+    /// <summary>Gets a value indicating whether the single shape has a text.</summary>
+    public bool ShowText { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets a value indicating whether the single shape is a rectangle, so it has a corner radius.</summary>
+    public bool ShowCornerRadius { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets or sets the single shape's left edge.</summary>
+    public double? X
+    {
+        get;
+        set => SetGeometry(value, (shape, x) => shape with { X = x }, ref field);
+    }
+
+    /// <summary>Gets or sets the single shape's top edge.</summary>
+    public double? Y
+    {
+        get;
+        set => SetGeometry(value, (shape, y) => shape with { Y = y }, ref field);
+    }
+
+    /// <summary>Gets or sets the single shape's width.</summary>
+    public double? Width
+    {
+        get;
+        set => SetGeometry(value, (shape, width) => shape with { Width = width }, ref field);
+    }
+
+    /// <summary>Gets or sets the single shape's height.</summary>
+    public double? Height
+    {
+        get;
+        set => SetGeometry(value, (shape, height) => shape with { Height = height }, ref field);
+    }
+
+    /// <summary>Gets or sets the single shape's rotation, in degrees.</summary>
+    public double? Rotation
+    {
+        get;
+        set => SetGeometry(value, (shape, rotation) => shape with { Rotation = rotation }, ref field);
+    }
+
+    /// <summary>Gets or sets the single rectangle's corner radius.</summary>
+    public double? CornerRadius
+    {
+        get;
+        set
+        {
+            if (_refreshing)
+            {
+                SetProperty(ref field, value);
+                return;
+            }
+
+            if (value is { } radius && Editor is { } editor)
+            {
+                editor.SetCornerRadius(radius);
+            }
+
+            Refresh();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the single shape's text.</summary>
+    public string? Text
+    {
+        get;
+        set
+        {
+            if (_refreshing)
+            {
+                SetProperty(ref field, value);
+                return;
+            }
+
+            if (value is not null && SingleShape is { } shape && Editor is { } editor)
+            {
+                editor.SetText(shape.Id, value.Replace("\r\n", "\n", StringComparison.Ordinal));
+            }
+
+            Refresh();
+            OnPropertyChanged();
+        }
+    }
+
+    private DiagramEditor? Editor => _active.Current?.Editor;
+
+    private Shape? SingleShape => Editor is { Selection.Count: 1 } editor && editor.SelectedShapes is [{ } shape] ? shape : null;
+
+    /// <summary>
+    /// Reads the selection again.
+    /// </summary>
+    public void Refresh()
+    {
+        if (_refreshing)
+        {
+            return;
+        }
+
+        _refreshing = true;
+
+        try
+        {
+            DiagramEditor? editor = Editor;
+            int count = editor?.Selection.Count ?? 0;
+            Shape? single = SingleShape;
+
+            HasSelection = count > 0;
+            IsSingleShape = single is not null;
+            IsMultipleShapes = count > 1;
+            Heading = HeadingFor(editor, single, count);
+
+            X = single?.X;
+            Y = single?.Y;
+            Width = single?.Width;
+            Height = single?.Height;
+            Rotation = single?.Rotation;
+            ShowText = single is GeometricShape;
+            Text = (single as GeometricShape)?.Text;
+            ShowCornerRadius = single is GeometricShape { Kind: ShapeKind.Rectangle };
+            CornerRadius = (single as GeometricShape) is { Kind: ShapeKind.Rectangle } rectangle ? rectangle.CornerRadius : null;
+
+            foreach (ColorSwatchViewModel swatch in Colors)
+            {
+                swatch.IsCurrent = editor is not null && count > 0 && AllHave(editor, swatch.Color);
+            }
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+
+    private static bool AllHave(DiagramEditor editor, ShapeColor color)
+        => editor.Document.Shapes.Where(shape => editor.Selection.Contains(shape.Id)).All(shape => shape.Color == color)
+            && editor.Document.Connectors.Where(connector => editor.Selection.Contains(connector.Id)).All(connector => connector.Color == color);
+
+    private static string HeadingFor(DiagramEditor? editor, Shape? single, int count)
+    {
+        if (editor is null || count == 0)
+        {
+            return "No selection";
+        }
+
+        if (single is not null)
+        {
+            return NameOf(single);
+        }
+
+        int shapes = editor.SelectedShapes.Count;
+
+        return shapes == count
+            ? string.Create(CultureInfo.InvariantCulture, $"{count} shapes")
+            : count == 1 ? "Connector" : string.Create(CultureInfo.InvariantCulture, $"{count} elements");
+    }
+
+    private static string NameOf(Shape shape) => shape switch
+    {
+        GeometricShape { Kind: ShapeKind.Rectangle, CornerRadius: > 0 } => "Rounded rectangle",
+        GeometricShape { Kind: ShapeKind.PredefinedProcess } => "Predefined process",
+        GeometricShape geometric => geometric.Kind.ToString(),
+        _ => "Shape",
+    };
+
+    private void SetGeometry(double? value, Func<Shape, double, Shape> update, ref double? field, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (_refreshing)
+        {
+            SetProperty(ref field, value, name);
+            return;
+        }
+
+        if (value is { } number && double.IsFinite(number) && SingleShape is { } shape && Editor is { } editor)
+        {
+            editor.UpdateShape(shape.Id, current => update(current, number));
+        }
+
+        Refresh();
+
+        // The field the binding just wrote may hold a refused value: read it back either way.
+        OnPropertyChanged(name);
+    }
+}

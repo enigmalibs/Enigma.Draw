@@ -26,4 +26,9 @@ public sealed class AppSettings
     /// Gets or sets a value indicating whether the shape palette is shown.
     /// </summary>
     public bool ShowPalette { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the inspector panel is shown.
+    /// </summary>
+    public bool ShowInspector { get; set; } = true;
 }

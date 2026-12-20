@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:controls="using:Enigma.Draw.Desktop.Controls"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
+             x:Class="Enigma.Draw.Desktop.Views.InspectorView"
+             x:DataType="vm:InspectorViewModel"
+             Width="260">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.swatch">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,2,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector="editors|DoubleEditor">
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource EnigmaSurfaceBrush}"
+          BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+          BorderThickness="1,0,0,0">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="14,12">
+        <TextBlock x:Name="Heading" Classes="heading" Text="{Binding Heading}" />
+
+        <TextBlock Classes="hint"
+                   IsVisible="{Binding !HasSelection}"
+                   Text="Select a shape to see and change its style, text and geometry." />
+
+        <StackPanel IsVisible="{Binding HasSelection}">
+          <TextBlock Classes="section" Text="Style" />
+          <ItemsControl x:Name="Swatches" ItemsSource="{Binding Colors}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ColorSwatchViewModel">
+                <Button Classes="swatch"
+                        Focusable="False"
+                        Command="{Binding SelectCommand}"
+                        ToolTip.Tip="{Binding Name}"
+                        AutomationProperties.Name="{Binding Name}">
+                  <controls:ColorSwatch Color="{Binding Color}" IsCurrent="{Binding IsCurrent}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel IsVisible="{Binding ShowText}">
+            <TextBlock Classes="section" Text="Text" />
+            <editors:MultiLineTextEditor x:Name="TextField"
+                                         Height="72"
+                                         Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding IsSingleShape}">
+            <TextBlock Classes="section" Text="Geometry" />
+            <Grid ColumnDefinitions="*,8,*">
+              <editors:DoubleEditor x:Name="XField" Grid.Column="0" Title="X" Unit="px"
+                                    Value="{Binding X, UpdateSourceTrigger=LostFocus}" />
+              <editors:DoubleEditor x:Name="YField" Grid.Column="2" Title="Y" Unit="px"
+                                    Value="{Binding Y, UpdateSourceTrigger=LostFocus}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,8,*">
+              <editors:DoubleEditor x:Name="WidthField" Grid.Column="0" Title="Width" Unit="px"
+                                    Value="{Binding Width, UpdateSourceTrigger=LostFocus}" />
+              <editors:DoubleEditor x:Name="HeightField" Grid.Column="2" Title="Height" Unit="px"
+                                    Value="{Binding Height, UpdateSourceTrigger=LostFocus}" />
+            </Grid>
+            <editors:DoubleEditor x:Name="RotationField" Title="Rotation" Unit="°"
+                                  Value="{Binding Rotation, UpdateSourceTrigger=LostFocus}" />
+            <editors:DoubleEditor x:Name="CornerRadiusField" Title="Corner radius" Unit="px"
+                                  IsVisible="{Binding ShowCornerRadius}"
+                                  Value="{Binding CornerRadius, UpdateSourceTrigger=LostFocus}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>
