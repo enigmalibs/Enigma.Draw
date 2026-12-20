@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:controls="using:Enigma.Draw.Desktop.Controls"
+             x:Class="Enigma.Draw.Desktop.Views.PaletteView"
+             x:DataType="vm:PaletteViewModel"
+             Width="208">
+
+  <UserControl.Styles>
+    <Style Selector="Button.paletteItem">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Margin" Value="2" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Expander.paletteCategory">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,2,6,6" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource EnigmaSurfaceBrush}"
+          BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+          BorderThickness="0,0,1,0">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl x:Name="CategoryList" ItemsSource="{Binding Categories}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:PaletteCategoryViewModel">
+            <Expander Classes="paletteCategory" Header="{Binding Name}" IsExpanded="True">
+              <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PaletteItemViewModel">
+                    <!-- Not focusable: a click adds the shape and leaves the focus on the canvas. -->
+                    <Button Classes="paletteItem"
+                            Focusable="False"
+                            Command="{Binding AddCommand}"
+                            ToolTip.Tip="{Binding DisplayName}"
+                            AutomationProperties.Name="{Binding DisplayName}">
+                      <controls:ShapeThumbnail Shape="{Binding Prototype}" Width="40" Height="40" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Expander>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Border>
+</UserControl>

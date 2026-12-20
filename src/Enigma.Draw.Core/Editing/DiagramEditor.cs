@@ -17,6 +17,11 @@ namespace Enigma.Draw.Core.Editing;
 /// </remarks>
 public sealed class DiagramEditor
 {
+    /// <summary>
+    /// How far a shape added on top of another one at the same position steps aside.
+    /// </summary>
+    public const double CascadeStep = 16;
+
     private readonly Func<string> _idFactory;
     private readonly UndoHistory<DiagramDocument> _history = new();
     private DiagramDocument _saved;
@@ -250,6 +255,29 @@ public sealed class DiagramEditor
 
         Apply(document => DocumentEdits.Add(document, shape));
         Select([shape.Id]);
+    }
+
+    /// <summary>
+    /// Adds a shape from a palette entry, centred on a point, as one undo step, and selects it. While
+    /// another shape sits at the very same position, the new one steps 16 units right and down.
+    /// </summary>
+    /// <param name="template">The palette entry.</param>
+    /// <param name="worldCenter">Where its centre goes.</param>
+    /// <returns>The shape added.</returns>
+    public Shape AddFromTemplate(ShapeTemplate template, Geometry.Point2D worldCenter)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        Shape shape = ShapeCatalog.Create(template, worldCenter, NewId());
+
+        while (Document.Shapes.Any(existing => existing.X == shape.X && existing.Y == shape.Y))
+        {
+            shape = shape with { X = shape.X + CascadeStep, Y = shape.Y + CascadeStep };
+        }
+
+        AddShape(shape);
+
+        return shape;
     }
 
     /// <summary>

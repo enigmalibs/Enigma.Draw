@@ -21,4 +21,9 @@ public sealed class AppSettings
     /// Gets or sets a value indicating whether the canvas shows its dot grid.
     /// </summary>
     public bool ShowGrid { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the shape palette is shown.
+    /// </summary>
+    public bool ShowPalette { get; set; } = true;
 }

@@ -121,6 +121,11 @@
             <MenuItem Header="Zoom to _Fit" Command="{Binding View.ZoomToFitCommand}" InputGesture="Ctrl+D1" />
             <MenuItem Header="Go to _Origin" Command="{Binding View.GoToOriginCommand}" InputGesture="Ctrl+Home" />
             <Separator />
+            <MenuItem x:Name="ShowPaletteItem"
+                      Header="_Shapes Panel"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding View.ShowPalette, Mode=OneWay}"
+                      Command="{Binding View.TogglePaletteCommand}" />
             <MenuItem x:Name="ShowGridItem"
                       Header="Show _Grid"
                       ToggleType="CheckBox"
@@ -166,9 +171,13 @@
         </DockPanel>
       </Border>
 
-      <Panel x:Name="ContentArea">
-        <views:WorkspaceView x:Name="Workspace" DataContext="{Binding Workspace}" />
-      </Panel>
+      <Grid x:Name="ContentArea" ColumnDefinitions="Auto,*">
+        <views:PaletteView x:Name="Palette"
+                           Grid.Column="0"
+                           DataContext="{Binding Palette}"
+                           IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowPalette}" />
+        <views:WorkspaceView x:Name="Workspace" Grid.Column="1" DataContext="{Binding Workspace}" />
+      </Grid>
     </DockPanel>
 
     <!-- The three hosts, last so they overlay everything. -->

@@ -9,5 +9,20 @@
     <controls:DiagramCanvas x:Name="Canvas"
                             Session="{Binding Session}"
                             ShowGrid="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowGrid, FallbackValue=True}" />
+
+    <!-- The in-place text editor, laid over the text it edits. Hidden between edits. -->
+    <Canvas x:Name="EditorLayer" ClipToBounds="True">
+      <TextBox x:Name="InlineEditor"
+               IsVisible="False"
+               AcceptsReturn="True"
+               TextWrapping="Wrap"
+               TextAlignment="Center"
+               VerticalContentAlignment="Center"
+               HorizontalContentAlignment="Center"
+               MinWidth="0"
+               MinHeight="0"
+               Padding="2"
+               AutomationProperties.Name="Shape text" />
+    </Canvas>
   </Panel>
 </UserControl>

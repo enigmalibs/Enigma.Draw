@@ -348,6 +348,9 @@ public sealed class DiagramCanvas : Control
             case Key.Space:
                 session.Interaction.IsPanKeyDown = true;
                 break;
+            case Key.F2:
+                session.Interaction.RequestTextEdit();
+                break;
             default:
                 return;
         }

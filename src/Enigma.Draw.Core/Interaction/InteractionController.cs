@@ -50,6 +50,11 @@ public sealed class InteractionController
     /// </summary>
     public event EventHandler? OverlayChanged;
 
+    /// <summary>
+    /// Raised when a text should be edited in place: a double-click on a shape, or <c>F2</c>.
+    /// </summary>
+    public event EventHandler<TextEditTarget>? TextEditRequested;
+
     private enum Gesture
     {
         None,
@@ -148,6 +153,13 @@ public sealed class InteractionController
         }
 
         bool adds = (input.Modifiers & (InputModifiers.Shift | InputModifiers.Control)) != 0;
+
+        if (hit is GeometricShape && input.ClickCount >= 2 && !adds)
+        {
+            Editor.Select([hit.Id]);
+            TextEditRequested?.Invoke(this, new TextEditTarget(hit.Id, TextEditPart.ShapeText));
+            return;
+        }
 
         if (hit is not null)
         {
@@ -302,6 +314,22 @@ public sealed class InteractionController
         };
 
         return Editor.MoveSelection(dx, dy);
+    }
+
+    /// <summary>
+    /// <c>F2</c>: asks to edit the text of the selected shape, when exactly one geometric shape is selected.
+    /// </summary>
+    /// <returns><see langword="true"/> when an edit was requested.</returns>
+    public bool RequestTextEdit()
+    {
+        if (_gesture != Gesture.None || Editor.Selection.Count != 1 || Editor.SelectedShapes is not [GeometricShape shape])
+        {
+            return false;
+        }
+
+        TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, TextEditPart.ShapeText));
+
+        return true;
     }
 
     private void Start(Gesture gesture, PointerInput input)

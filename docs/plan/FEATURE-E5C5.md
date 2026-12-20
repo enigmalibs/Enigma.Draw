@@ -1,6 +1,6 @@
 # FEATURE-E5C5 — Shapes, styling & arrangement
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-e5c5-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -76,7 +76,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE01 — Shape palette & inline text editing
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase01-palette-text-editing`
 
 ### Steps

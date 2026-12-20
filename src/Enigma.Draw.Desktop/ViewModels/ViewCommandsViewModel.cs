@@ -37,6 +37,7 @@ public sealed class ViewCommandsViewModel : ObservableObject
         ZoomToFitCommand = new RelayCommand(ZoomToFit, HasSession);
         GoToOriginCommand = new RelayCommand(() => Viewport?.GoToOrigin(), HasSession);
         ToggleGridCommand = new AsyncRelayCommand(() => SetShowGridAsync(!ShowGrid), AsyncRelayCommandOptions.AllowConcurrentExecutions);
+        TogglePaletteCommand = new AsyncRelayCommand(() => SetShowPaletteAsync(!ShowPalette), AsyncRelayCommandOptions.AllowConcurrentExecutions);
 
         _active.CurrentChanged += (_, _) => RefreshCommands();
     }
@@ -59,10 +60,18 @@ public sealed class ViewCommandsViewModel : ObservableObject
     /// <summary>Gets <em>View → Show Grid</em>.</summary>
     public AsyncRelayCommand ToggleGridCommand { get; }
 
+    /// <summary>Gets <em>View → Shapes Panel</em>.</summary>
+    public AsyncRelayCommand TogglePaletteCommand { get; }
+
     /// <summary>
     /// Gets a value indicating whether the canvas shows its dot grid.
     /// </summary>
     public bool ShowGrid => _settings.Value.ShowGrid;
+
+    /// <summary>
+    /// Gets a value indicating whether the shape palette is shown.
+    /// </summary>
+    public bool ShowPalette => _settings.Value.ShowPalette;
 
     private Viewport? Viewport => _active.Current?.Viewport;
 
@@ -80,6 +89,23 @@ public sealed class ViewCommandsViewModel : ObservableObject
 
         _settings.Value.ShowGrid = show;
         OnPropertyChanged(nameof(ShowGrid));
+        await _writer.SaveAsync();
+    }
+
+    /// <summary>
+    /// Shows or hides the shape palette and saves the setting.
+    /// </summary>
+    /// <param name="show">Whether to show it.</param>
+    /// <returns>A task that completes once the setting is saved.</returns>
+    public async Task SetShowPaletteAsync(bool show)
+    {
+        if (_settings.Value.ShowPalette == show)
+        {
+            return;
+        }
+
+        _settings.Value.ShowPalette = show;
+        OnPropertyChanged(nameof(ShowPalette));
         await _writer.SaveAsync();
     }
 
