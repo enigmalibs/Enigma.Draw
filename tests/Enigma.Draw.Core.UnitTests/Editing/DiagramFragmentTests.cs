@@ -36,13 +36,13 @@ public sealed class DiagramFragmentTests
         => Assert.Equal(["a", "b", "ab", "free"], Ids(DiagramFragment.Extract(Document, new HashSet<string> { "b", "a", "free" })));
 
     [Fact]
-    public void Extract_DropsAConnectorWithAnEndOnAShapeLeftOut_EvenWhenSelected()
-        => Assert.Equal(["a", "free"], Ids(DiagramFragment.Extract(Document, new HashSet<string> { "a", "ab", "bc", "free" })));
+    public void Extract_KeepsASelectedConnector_EvenWithAnEndOnAShapeLeftOut()
+        => Assert.Equal(["a", "ab", "bc", "free"], Ids(DiagramFragment.Extract(Document, new HashSet<string> { "a", "ab", "bc", "free" })));
 
     [Fact]
-    public void Extract_OfAConnectorAlone_KeepsItOnlyWhenBothEndsQualify()
+    public void Extract_OfAConnectorAlone_KeepsIt()
     {
-        Assert.Empty(Ids(DiagramFragment.Extract(Document, new HashSet<string> { "ab" })));
+        Assert.Equal(["ab"], Ids(DiagramFragment.Extract(Document, new HashSet<string> { "ab" })));
         Assert.Equal(["a", "free"], Ids(DiagramFragment.Extract(Document, new HashSet<string> { "a", "free" })));
     }
 

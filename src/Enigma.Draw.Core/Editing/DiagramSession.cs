@@ -1,5 +1,6 @@
 using System;
 using Enigma.Draw.Core.Interaction;
+using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 
 namespace Enigma.Draw.Core.Editing;
@@ -46,4 +47,41 @@ public sealed class DiagramSession
     /// Gets what turns pointer and keyboard input into edits of this document.
     /// </summary>
     public InteractionController Interaction { get; }
+
+    /// <summary>
+    /// Raised when <see cref="ActiveConnectorKind"/> or <see cref="ActiveRouting"/> changes.
+    /// </summary>
+    public event EventHandler? ActiveConnectorChanged;
+
+    /// <summary>
+    /// Gets or sets the kind of the connectors drawn from a shape's connection handles.
+    /// </summary>
+    public ConnectorKind ActiveConnectorKind
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                ActiveConnectorChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    } = ConnectorKind.Arrow;
+
+    /// <summary>
+    /// Gets or sets the routing of the connectors drawn from a shape's connection handles.
+    /// </summary>
+    public ConnectorRouting ActiveRouting
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                ActiveConnectorChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    } = ConnectorRouting.Bezier;
 }

@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Interaction;
@@ -71,6 +72,15 @@ public sealed class DiagramCanvas : Control
 
     /// <summary>The opacity of the rubber band's fill.</summary>
     public const double MarqueeFillOpacity = 0.12;
+
+    /// <summary>The radius of a connection handle, in pixels.</summary>
+    public const double ConnectionHandleRadius = 5;
+
+    /// <summary>The width of the outline of the shape a dragged connector end would attach to, in pixels.</summary>
+    public const double TargetOutlineThickness = 2;
+
+    /// <summary>How far, in pixels, a selected connector's halo reaches beyond each side of its line.</summary>
+    public const double ConnectorHaloWidth = 1;
 
     private static readonly ConcurrentDictionary<CursorKind, Cursor> Cursors = new();
 
@@ -156,11 +166,25 @@ public sealed class DiagramCanvas : Control
         AvaloniaDrawingSurface surface = new(context);
         surface.PushTransform(viewport.WorldToScreen);
         session.Renderer.Render(session.Editor.Document, surface, theme, viewport.VisibleWorld);
+
+        if (session.Interaction.PreviewConnector is { } preview)
+        {
+            session.Renderer.RenderConnector(preview, session.Editor.Document, surface, theme);
+        }
+
         surface.PopTransform();
+
+        DrawConnectorSelection(context, session, theme);
 
         DrawSelection(context, session, theme);
 
+        DrawTargetOutline(context, session, theme);
+
         DrawHandles(context, session, theme);
+
+        DrawConnectionHandles(context, session, theme);
+
+        DrawEndHandles(context, session, theme);
 
         if (session.Interaction.MarqueeScreen is { } band)
         {
@@ -277,6 +301,14 @@ public sealed class DiagramCanvas : Control
         base.OnPointerMoved(e);
 
         Session?.Interaction.OnPointerMoved(new PointerInput(ToPoint2D(e.GetPosition(this)), PointerButton.None, ToModifiers(e.KeyModifiers)));
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+
+        Session?.Interaction.OnPointerExited();
     }
 
     /// <inheritdoc />
@@ -467,6 +499,118 @@ public sealed class DiagramCanvas : Control
             {
                 context.DrawRectangle(fill, pen, new Rect(at.X - half, at.Y - half, HandleSize, HandleSize));
             }
+        }
+    }
+
+    // A halo around each selected connector's line, then the connector again on top of it.
+    private static void DrawConnectorSelection(DrawingContext context, DiagramSession session, DiagramTheme theme)
+    {
+        IReadOnlyList<Connector> connectors = session.Editor.SelectedConnectors;
+
+        if (connectors.Count == 0)
+        {
+            return;
+        }
+
+        Viewport viewport = session.Viewport;
+        DiagramDocument document = session.Editor.Document;
+        ImmutablePen halo = new(
+            AvaloniaDrawingSurface.BrushOf(theme.Accent),
+            (DiagramRenderer.ShapeStrokeThickness * viewport.Zoom) + (2 * ConnectorHaloWidth),
+            lineCap: PenLineCap.Round,
+            lineJoin: PenLineJoin.Round);
+        AvaloniaDrawingSurface surface = new(context);
+
+        foreach (Connector connector in connectors)
+        {
+            if (!ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
+            {
+                continue;
+            }
+
+            StreamGeometry line = new();
+
+            using (StreamGeometryContext figure = line.Open())
+            {
+                IReadOnlyList<Point2D> points = route.Flatten();
+                figure.BeginFigure(ToScreen(viewport, points[0]), isFilled: false);
+
+                for (int i = 1; i < points.Count; i++)
+                {
+                    figure.LineTo(ToScreen(viewport, points[i]));
+                }
+
+                figure.EndFigure(false);
+            }
+
+            context.DrawGeometry(null, halo, line);
+
+            surface.PushTransform(viewport.WorldToScreen);
+            session.Renderer.RenderConnector(connector, document, surface, theme);
+            surface.PopTransform();
+        }
+    }
+
+    private static void DrawTargetOutline(DrawingContext context, DiagramSession session, DiagramTheme theme)
+    {
+        if (session.Interaction.TargetShapeId is not { } id
+            || session.Editor.Document.Shapes.FirstOrDefault(shape => shape.Id == id) is not { } shape)
+        {
+            return;
+        }
+
+        StreamGeometry outline = new();
+
+        using (StreamGeometryContext figure = outline.Open())
+        {
+            IReadOnlyList<Point2D> corners = ShapeBounds.WorldCorners(shape);
+            figure.BeginFigure(ToScreen(session.Viewport, corners[0]), isFilled: false);
+
+            for (int i = 1; i < corners.Count; i++)
+            {
+                figure.LineTo(ToScreen(session.Viewport, corners[i]));
+            }
+
+            figure.EndFigure(true);
+        }
+
+        context.DrawGeometry(null, new ImmutablePen(AvaloniaDrawingSurface.BrushOf(theme.Accent), TargetOutlineThickness), outline);
+    }
+
+    private static void DrawConnectionHandles(DrawingContext context, DiagramSession session, DiagramTheme theme)
+    {
+        IReadOnlyList<ConnectionHandle> handles = session.Interaction.VisibleConnectionHandles;
+
+        if (handles.Count == 0)
+        {
+            return;
+        }
+
+        IImmutableBrush fill = AvaloniaDrawingSurface.BrushOf(theme.Accent);
+        ImmutablePen pen = new(AvaloniaDrawingSurface.BrushOf(theme.CanvasBackground), 1);
+
+        foreach (ConnectionHandle handle in handles)
+        {
+            context.DrawEllipse(fill, pen, new Point(handle.Screen.X, handle.Screen.Y), ConnectionHandleRadius, ConnectionHandleRadius);
+        }
+    }
+
+    private static void DrawEndHandles(DrawingContext context, DiagramSession session, DiagramTheme theme)
+    {
+        IReadOnlyList<ConnectorEndHandle> handles = session.Interaction.EndHandles;
+
+        if (handles.Count == 0)
+        {
+            return;
+        }
+
+        IImmutableBrush fill = AvaloniaDrawingSurface.BrushOf(theme.CanvasBackground);
+        ImmutablePen pen = new(AvaloniaDrawingSurface.BrushOf(theme.Accent), 1);
+        double half = HandleSize / 2;
+
+        foreach (ConnectorEndHandle handle in handles)
+        {
+            context.DrawEllipse(fill, pen, new Point(handle.Screen.X, handle.Screen.Y), half, half);
         }
     }
 

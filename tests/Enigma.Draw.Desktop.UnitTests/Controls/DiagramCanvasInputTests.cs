@@ -80,4 +80,37 @@ public sealed class DiagramCanvasInputTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+
+    [Fact]
+    public void ADragFromAConnectionHandle_ToAnotherShape_CreatesAConnector()
+        => fixture.Run(() =>
+        {
+            DiagramSession session = new(
+                new DiagramEditor(DiagramDocument.Empty with
+                {
+                    Shapes = [new GeometricShape { Id = "a", X = 50, Y = 50 }, new GeometricShape { Id = "b", X = 250, Y = 50 }],
+                }),
+                new AvaloniaTextMeasurer());
+            Window window = new() { Content = new DiagramCanvas { Session = session }, Width = 400, Height = 300 };
+            window.Show();
+            window.UpdateLayout();
+
+            // a's right connection handle is 14 pixels right of its anchor (170, 80); b's left anchor is (250, 80).
+            window.MouseMove(new Point(184, 80), RawInputModifiers.None);
+            Assert.Equal(4, session.Interaction.VisibleConnectionHandles.Count);
+            window.MouseDown(new Point(184, 80), MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(new Point(220, 80), RawInputModifiers.LeftMouseButton);
+            window.MouseMove(new Point(252, 81), RawInputModifiers.LeftMouseButton);
+            Assert.Equal("b", session.Interaction.TargetShapeId);
+            window.MouseUp(new Point(252, 81), MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            Connector connector = Assert.Single(session.Editor.Document.Connectors);
+            Assert.Equal(ConnectorEnd.Attached("a", AnchorSide.Right), connector.Source);
+            Assert.Equal(ConnectorEnd.Attached("b", AnchorSide.Left), connector.Target);
+            Assert.Equal([connector.Id], session.Editor.Selection);
+            Assert.Equal(2, session.Interaction.EndHandles.Count);
+
+            window.Close();
+        });
 }

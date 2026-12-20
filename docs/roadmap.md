@@ -23,7 +23,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE05    | Clipboard & context menus            | DONE        | (in FEATURE-E5C5.md)      |
 | FEATURE-F434 | Connectors                           | IN PROGRESS | docs/plan/FEATURE-F434.md |
 | - PHASE01    | Connector geometry & rendering       | DONE        | (in FEATURE-F434.md)      |
-| - PHASE02    | Connect, re-attach & select          | TODO        | (in FEATURE-F434.md)      |
+| - PHASE02    | Connect, re-attach & select          | DONE        | (in FEATURE-F434.md)      |
 | - PHASE03    | Connector kinds, labels & menus      | TODO        | (in FEATURE-F434.md)      |
 | FEATURE-7569 | UML class diagrams                   | TODO        | docs/plan/FEATURE-7569.md |
 | - PHASE01    | Classifier model, layout & rendering | TODO        | (in FEATURE-7569.md)      |

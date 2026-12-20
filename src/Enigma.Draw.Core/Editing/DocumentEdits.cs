@@ -49,7 +49,10 @@ public static class DocumentEdits
     /// Moves shapes by a distance; pinned shapes stay where they are. Positions are rounded to two decimals.
     /// </summary>
     /// <param name="document">The document.</param>
-    /// <param name="ids">The shapes to move; other ids are ignored.</param>
+    /// <param name="ids">
+    /// The shapes to move, and connectors whose free ends move with them; an attached end follows its
+    /// shape, never the connector. Other ids are ignored.
+    /// </param>
     /// <param name="dx">The horizontal distance.</param>
     /// <param name="dy">The vertical distance.</param>
     /// <returns>The edited document.</returns>
@@ -84,7 +87,70 @@ public static class DocumentEdits
             }
         }
 
-        return changed ? document with { Shapes = shapes.ToImmutable() } : document;
+        ImmutableList<Connector>.Builder connectors = document.Connectors.ToBuilder();
+        bool connectorsChanged = false;
+
+        ConnectorEnd Shift(ConnectorEnd end) => end is { ShapeId: null, Point: { } point }
+            ? end with { Point = new Point2D(GeometryRounding.Round(point.X + dx), GeometryRounding.Round(point.Y + dy)) }
+            : end;
+
+        for (int i = 0; i < connectors.Count; i++)
+        {
+            Connector connector = connectors[i];
+
+            if (!ids.Contains(connector.Id))
+            {
+                continue;
+            }
+
+            Connector moved = connector with { Source = Shift(connector.Source), Target = Shift(connector.Target) };
+
+            if (!moved.Equals(connector))
+            {
+                connectors[i] = moved;
+                connectorsChanged = true;
+            }
+        }
+
+        return !changed && !connectorsChanged
+            ? document
+            : document with
+            {
+                Shapes = changed ? shapes.ToImmutable() : document.Shapes,
+                Connectors = connectorsChanged ? connectors.ToImmutable() : document.Connectors,
+            };
+    }
+
+    /// <summary>
+    /// Adds a connector above the others.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="connector">The connector.</param>
+    /// <returns>The edited document.</returns>
+    public static DiagramDocument AddConnector(DiagramDocument document, Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(connector);
+
+        return document with { Connectors = document.Connectors.Add(connector) };
+    }
+
+    /// <summary>
+    /// Replaces the connector with the same id.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="connector">The new version of the connector.</param>
+    /// <returns>The edited document; the same one when there is no such connector or nothing changed.</returns>
+    public static DiagramDocument ReplaceConnector(DiagramDocument document, Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(connector);
+
+        int index = document.Connectors.FindIndex(existing => existing.Id == connector.Id);
+
+        return index < 0 || document.Connectors[index].Equals(connector)
+            ? document
+            : document with { Connectors = document.Connectors.SetItem(index, connector) };
     }
 
     /// <summary>

@@ -80,6 +80,11 @@ public sealed class DiagramEditor
     public IReadOnlyList<Shape> SelectedShapes => [.. Document.Shapes.Where(shape => Selection.Contains(shape.Id))];
 
     /// <summary>
+    /// Gets the selected connectors, in drawing order.
+    /// </summary>
+    public IReadOnlyList<Connector> SelectedConnectors => [.. Document.Connectors.Where(connector => Selection.Contains(connector.Id))];
+
+    /// <summary>
     /// Gets a value indicating whether a preview is under way.
     /// </summary>
     public bool IsPreviewing => _previewBase is not null;
@@ -324,6 +329,59 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
+    /// Adds a connector above the others, as one undo step, and selects it alone.
+    /// </summary>
+    /// <param name="connector">The connector.</param>
+    public void AddConnector(Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+
+        Apply(document => DocumentEdits.AddConnector(document, connector));
+        Select([connector.Id]);
+    }
+
+    /// <summary>
+    /// Moves one end of a connector — onto a shape, or to a free point (rounded) — as one undo step.
+    /// Refused when it would join a shape to itself or names a missing shape.
+    /// </summary>
+    /// <param name="id">The connector's id.</param>
+    /// <param name="source">Whether it is the source end; else the target end.</param>
+    /// <param name="end">The new end.</param>
+    /// <returns><see langword="true"/> when the end changed.</returns>
+    public bool SetConnectorEnd(string id, bool source, ConnectorEnd end)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(end);
+
+        if (end.ShapeId is null)
+        {
+            if (end.Point is not { } point)
+            {
+                return false;
+            }
+
+            end = ConnectorEnd.Free(GeometryRounding.Round(point));
+        }
+
+        return Apply(document =>
+        {
+            if (document.Connectors.FirstOrDefault(connector => connector.Id == id) is not { } connector)
+            {
+                return document;
+            }
+
+            ConnectorEnd other = source ? connector.Target : connector.Source;
+
+            if (end.ShapeId is { } shapeId && (other.ShapeId == shapeId || document.Shapes.All(shape => shape.Id != shapeId)))
+            {
+                return document;
+            }
+
+            return DocumentEdits.ReplaceConnector(document, source ? connector with { Source = end } : connector with { Target = end });
+        });
+    }
+
+    /// <summary>
     /// Deletes the selection, and the connectors attached to its shapes, as one undo step.
     /// </summary>
     /// <returns><see langword="true"/> when anything was deleted.</returns>
@@ -335,7 +393,7 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
-    /// Moves the selected, unpinned shapes as one undo step.
+    /// Moves the selected, unpinned shapes, and the free ends of the selected connectors, as one undo step.
     /// </summary>
     /// <param name="dx">The horizontal distance.</param>
     /// <param name="dy">The vertical distance.</param>

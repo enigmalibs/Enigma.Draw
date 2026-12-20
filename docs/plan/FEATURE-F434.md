@@ -147,7 +147,7 @@ transparent export stays transparent.
 
 ## PHASE02 — Connect, re-attach & select
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-f434-phase02-connect-reattach`
 
 ### Steps

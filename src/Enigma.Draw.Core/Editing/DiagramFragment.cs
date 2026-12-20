@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 
@@ -14,7 +15,8 @@ public static class DiagramFragment
 {
     /// <summary>
     /// The selected shapes, in drawing order, and the connectors that go with them: every connector
-    /// selected or joining two selected shapes, unless one of its ends is on a shape left out.
+    /// selected or joining two selected shapes. An end on a shape left out becomes a free point where
+    /// the connector meets that shape in the full document; a connector with no route there is left out.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="ids">The selection.</param>
@@ -31,10 +33,25 @@ public static class DiagramFragment
         bool Joins(Connector connector) => connector.Source.ShapeId is { } source && shapeIds.Contains(source)
             && connector.Target.ShapeId is { } target && shapeIds.Contains(target);
 
-        ImmutableList<Connector> connectors = [.. document.Connectors
-            .Where(connector => (ids.Contains(connector.Id) || Joins(connector)) && Inside(connector.Source) && Inside(connector.Target))];
+        ImmutableList<Connector>.Builder connectors = ImmutableList.CreateBuilder<Connector>();
 
-        return DiagramDocument.Empty with { Shapes = shapes, Connectors = connectors };
+        foreach (Connector connector in document.Connectors.Where(connector => ids.Contains(connector.Id) || Joins(connector)))
+        {
+            if (Inside(connector.Source) && Inside(connector.Target))
+            {
+                connectors.Add(connector);
+            }
+            else if (ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
+            {
+                connectors.Add(connector with
+                {
+                    Source = Inside(connector.Source) ? connector.Source : ConnectorEnd.Free(GeometryRounding.Round(route.Start)),
+                    Target = Inside(connector.Target) ? connector.Target : ConnectorEnd.Free(GeometryRounding.Round(route.End)),
+                });
+            }
+        }
+
+        return DiagramDocument.Empty with { Shapes = shapes, Connectors = connectors.ToImmutable() };
     }
 
     /// <summary>
