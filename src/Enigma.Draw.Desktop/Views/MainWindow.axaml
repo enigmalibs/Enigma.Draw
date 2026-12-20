@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+        xmlns:views="using:Enigma.Draw.Desktop.Views"
         xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
         xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
         xmlns:infoBar="using:Enigma.Avalonia.Desktop.Controls.InfoBar"
@@ -49,6 +50,18 @@
     </Style>
   </Window.Styles>
 
+  <!-- The window's shortcuts. Ctrl+Tab and Ctrl+Shift+Tab have no menu item; the rest are shown in
+       the menus. -->
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding Workspace.NewCommand}" />
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding Workspace.OpenCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding Workspace.SaveCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding Workspace.SaveAsCommand}" />
+    <KeyBinding Gesture="Ctrl+W" Command="{Binding Workspace.CloseTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Tab" Command="{Binding Workspace.NextTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding Workspace.PreviousTabCommand}" />
+  </Window.KeyBindings>
+
   <Panel>
     <!-- Top to bottom: the menu bar, the content and the status bar. The title bar is the
          platform's own, so the window looks like every other application on the desktop. -->
@@ -56,6 +69,14 @@
       <Border DockPanel.Dock="Top" Classes="menuBar">
         <Menu x:Name="MainMenu">
           <MenuItem Header="_File">
+            <MenuItem Header="_New" Command="{Binding Workspace.NewCommand}" InputGesture="Ctrl+N" />
+            <MenuItem Header="_Open…" Command="{Binding Workspace.OpenCommand}" InputGesture="Ctrl+O" />
+            <Separator />
+            <MenuItem Header="_Save" Command="{Binding Workspace.SaveCommand}" InputGesture="Ctrl+S" />
+            <MenuItem Header="Save _As…" Command="{Binding Workspace.SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+            <Separator />
+            <MenuItem Header="_Close Tab" Command="{Binding Workspace.CloseTabCommand}" InputGesture="Ctrl+W" />
+            <Separator />
             <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" />
           </MenuItem>
           <MenuItem Header="_Settings">
@@ -66,9 +87,15 @@
         </Menu>
       </Border>
 
-      <Border DockPanel.Dock="Bottom" Classes="statusBar" />
+      <Border DockPanel.Dock="Bottom" Classes="statusBar">
+        <TextBlock Text="{Binding StatusBar.Messages.Current}"
+                   TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      </Border>
 
-      <Panel x:Name="ContentArea" />
+      <Panel x:Name="ContentArea">
+        <views:WorkspaceView x:Name="Workspace" DataContext="{Binding Workspace}" />
+      </Panel>
     </DockPanel>
 
     <!-- The three hosts, last so they overlay everything. -->

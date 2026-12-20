@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -7,6 +9,7 @@ using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Draw.Core;
 using Enigma.Draw.Core.Configuration;
+using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Core.Settings;
 using Enigma.Draw.Desktop.Extensions;
 using Enigma.Draw.Desktop.Services;
@@ -55,12 +58,20 @@ public partial class App : Application
             }
 
             MainWindow window = services.GetRequiredService<MainWindow>();
-            window.DataContext = services.GetRequiredService<MainWindowViewModel>();
+            MainWindowViewModel viewModel = services.GetRequiredService<MainWindowViewModel>();
+            window.DataContext = viewModel;
             RegisterHosts(services, window);
 
             desktop.MainWindow = window;
 
-            InstallErrorReporter(services.GetRequiredService<IErrorReporter>(), logger);
+            IErrorReporter errors = services.GetRequiredService<IErrorReporter>();
+            InstallErrorReporter(errors, logger);
+
+            // Posted, so the window is on screen before the first file is read, and any message a
+            // failed read raises has a window to appear in.
+            string[] args = desktop.Args ?? [];
+            string folder = Environment.CurrentDirectory;
+            Dispatcher.UIThread.Post(() => StartAsync(viewModel.Workspace, args, folder).Forget(errors));
             logger.LogInformation("{DisplayName} {Version} started.", AppInfo.DisplayName, AppInfo.Version);
 
             desktop.Exit += (_, _) => OnExit(host, logger);
@@ -133,6 +144,13 @@ public partial class App : Application
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             logger.LogCritical(e.ExceptionObject as Exception, "Unhandled exception; the application is terminating.");
+    }
+
+    // The arguments are looked at on the disk away from the UI thread, before the start runs.
+    private static async Task StartAsync(WorkspaceViewModel workspace, IReadOnlyList<string> args, string folder)
+    {
+        StartupFiles startup = await Task.Run(() => StartupFiles.Parse(args, folder, File.Exists, Directory.Exists));
+        await workspace.StartAsync(startup);
     }
 
     private static void OnExit(IHost host, ILogger<App> logger)

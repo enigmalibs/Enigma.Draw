@@ -2,6 +2,7 @@ using System;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Draw.Core;
 using Enigma.Draw.Core.Configuration;
+using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Core.Settings;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.ViewModels;
@@ -92,11 +93,22 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainWindowViewModel>();
             services.AddSingleton<SettingsMenuViewModel>();
+            services.AddSingleton<WorkspaceViewModel>();
+            services.AddSingleton<StatusBarViewModel>();
 
             services.AddSingleton<IThemeService, ThemeService>();
             services.AddSingleton<IMessageService, MessageService>();
             services.AddSingleton<ISettingsWriter, SettingsWriter>();
             services.AddSingleton<IErrorReporter, ErrorReporter>();
+            services.AddSingleton<IAppShutdown, AppShutdown>();
+            services.AddSingleton<StatusMessages>();
+
+            // The documents: files on disk, the pickers, the unsaved-changes question.
+            services.AddSingleton<IDiagramStore>(_ => new DiagramFileStore());
+            services.AddSingleton<IDocumentFiles, DocumentFiles>();
+            services.AddSingleton<IFilePrompts, FilePrompts>();
+            services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
+            services.AddSingleton<DiagramSessionFactory>();
         }
     }
 }

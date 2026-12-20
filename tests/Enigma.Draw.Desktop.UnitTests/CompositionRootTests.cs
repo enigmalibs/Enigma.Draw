@@ -33,6 +33,14 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(IMessageService))]
     [InlineData(typeof(ISettingsWriter))]
     [InlineData(typeof(IErrorReporter))]
+    [InlineData(typeof(IAppShutdown))]
+    [InlineData(typeof(StatusMessages))]
+    [InlineData(typeof(WorkspaceViewModel))]
+    [InlineData(typeof(StatusBarViewModel))]
+    [InlineData(typeof(IDocumentFiles))]
+    [InlineData(typeof(IFilePrompts))]
+    [InlineData(typeof(IUnsavedChangesPrompt))]
+    [InlineData(typeof(DiagramSessionFactory))]
     public void TheContainer_ResolvesEveryService(Type serviceType)
     {
         using TempFolder folder = new();

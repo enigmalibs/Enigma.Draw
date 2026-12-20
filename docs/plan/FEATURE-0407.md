@@ -1,6 +1,6 @@
 # FEATURE-0407 — App shell, tabs & diagram files
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-0407-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -248,7 +248,7 @@ opens, lists and saves diagram files without drawing them yet.
 
 ## PHASE03 — Document tabs & file commands
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-0407-phase03-tabs-file-commands`
 
 ### Steps
