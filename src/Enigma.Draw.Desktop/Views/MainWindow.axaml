@@ -54,14 +54,19 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
     </Style>
+    <Style Selector="TextBlock.statusItem">
+      <Setter Property="Margin" Value="14,0,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
     <Style Selector="Border.statusBar TextBlock">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </Window.Styles>
 
-  <!-- The window's shortcuts. Ctrl+Tab, Ctrl+Shift+Tab and the keypad's Ctrl+Add / Ctrl+Subtract have
-       no menu item; the rest are shown in the menus. -->
+  <!-- The window's shortcuts. Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Shift+Z and the keypad's Ctrl+Add /
+       Ctrl+Subtract have no menu item; the rest are shown in the menus. Delete has no binding here: the
+       canvas handles it, so a text box keeps its own. -->
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+N" Command="{Binding Workspace.NewCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding Workspace.OpenCommand}" />
@@ -70,6 +75,10 @@
     <KeyBinding Gesture="Ctrl+W" Command="{Binding Workspace.CloseTabCommand}" />
     <KeyBinding Gesture="Ctrl+Tab" Command="{Binding Workspace.NextTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding Workspace.PreviousTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Z" Command="{Binding Edit.UndoCommand}" />
+    <KeyBinding Gesture="Ctrl+Y" Command="{Binding Edit.RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Edit.RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+A" Command="{Binding Edit.SelectAllCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding View.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+Add" Command="{Binding View.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding View.ZoomOutCommand}" />
@@ -96,6 +105,13 @@
             <Separator />
             <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" />
           </MenuItem>
+          <MenuItem Header="_Edit">
+            <MenuItem Header="_Undo" Command="{Binding Edit.UndoCommand}" InputGesture="Ctrl+Z" />
+            <MenuItem Header="_Redo" Command="{Binding Edit.RedoCommand}" InputGesture="Ctrl+Y" />
+            <Separator />
+            <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
+            <MenuItem Header="Select _All" Command="{Binding Edit.SelectAllCommand}" InputGesture="Ctrl+A" />
+          </MenuItem>
           <MenuItem Header="_View">
             <MenuItem Header="Zoom _In" Command="{Binding View.ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
             <MenuItem Header="Zoom _Out" Command="{Binding View.ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
@@ -120,6 +136,10 @@
       <Border DockPanel.Dock="Bottom" Classes="statusBar">
         <DockPanel>
           <!-- The active document's zoom; its menu offers the usual levels. -->
+          <TextBlock x:Name="SelectionStatus"
+                     DockPanel.Dock="Right"
+                     Classes="statusItem"
+                     Text="{Binding StatusBar.SelectionText}" />
           <Button x:Name="ZoomStatus"
                   DockPanel.Dock="Right"
                   Focusable="False"

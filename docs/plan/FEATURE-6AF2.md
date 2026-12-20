@@ -234,7 +234,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE03 — Selection, hit testing & undo
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase03-selection-undo`
 
 ### Steps

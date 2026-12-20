@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
+using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Rendering;
 
@@ -42,6 +45,9 @@ public sealed class DiagramCanvas : Control
 
     /// <summary>The zoom factor of one wheel notch.</summary>
     public const double WheelZoomFactor = 1.1;
+
+    /// <summary>The width of a selected shape's outline, in pixels.</summary>
+    public const double SelectionThickness = 1;
 
     private DiagramSession? _subscribed;
     private bool _attached;
@@ -127,6 +133,8 @@ public sealed class DiagramCanvas : Control
         surface.PushTransform(viewport.WorldToScreen);
         session.Renderer.Render(session.Editor.Document, surface, theme, viewport.VisibleWorld);
         surface.PopTransform();
+
+        DrawSelection(context, session, theme);
     }
 
     /// <inheritdoc />
@@ -272,6 +280,45 @@ public sealed class DiagramCanvas : Control
         }
 
         context.DrawGeometry(AvaloniaDrawingSurface.BrushOf(theme.GridDot), null, dots);
+    }
+
+    // In screen space, so the outline stays one pixel wide at every zoom; never exported.
+    private static void DrawSelection(DrawingContext context, DiagramSession session, DiagramTheme theme)
+    {
+        if (session.Editor.Selection.IsEmpty)
+        {
+            return;
+        }
+
+        Viewport viewport = session.Viewport;
+        ImmutablePen pen = new(AvaloniaDrawingSurface.BrushOf(theme.Accent), SelectionThickness);
+
+        foreach (Shape shape in session.Editor.SelectedShapes)
+        {
+            StreamGeometry outline = new();
+
+            using (StreamGeometryContext figure = outline.Open())
+            {
+                IReadOnlyList<Point2D> corners = ShapeBounds.WorldCorners(shape);
+                figure.BeginFigure(ToScreen(viewport, corners[0]), isFilled: false);
+
+                for (int i = 1; i < corners.Count; i++)
+                {
+                    figure.LineTo(ToScreen(viewport, corners[i]));
+                }
+
+                figure.EndFigure(true);
+            }
+
+            context.DrawGeometry(null, pen, outline);
+        }
+    }
+
+    private static Point ToScreen(Viewport viewport, Point2D world)
+    {
+        Point2D screen = viewport.ToScreen(world);
+
+        return new Point(screen.X, screen.Y);
     }
 
     private void EndPan()

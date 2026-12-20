@@ -98,6 +98,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<WorkspaceViewModel>();
             services.AddSingleton<StatusBarViewModel>();
             services.AddSingleton<ViewCommandsViewModel>();
+            services.AddSingleton<EditCommandsViewModel>();
             services.AddSingleton<ActiveSession>();
 
             services.AddSingleton<IThemeService, ThemeService>();

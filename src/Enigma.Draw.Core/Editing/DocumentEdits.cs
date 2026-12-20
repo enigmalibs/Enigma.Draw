@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using Enigma.Draw.Core.Geometry;
+using Enigma.Draw.Core.Model;
+
+namespace Enigma.Draw.Core.Editing;
+
+/// <summary>
+/// The edits of a document, as pure functions: each returns a new document, or the same instance when
+/// nothing changes, so a no-op adds no undo step.
+/// </summary>
+public static class DocumentEdits
+{
+    /// <summary>
+    /// Adds a shape on top of the others.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="shape">The shape.</param>
+    /// <returns>The edited document.</returns>
+    public static DiagramDocument Add(DiagramDocument document, Shape shape)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(shape);
+
+        return document with { Shapes = document.Shapes.Add(shape) };
+    }
+
+    /// <summary>
+    /// Replaces the shape with the same id, in place.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="shape">The new version of the shape.</param>
+    /// <returns>The edited document; the same one when the id is unknown or the shape is unchanged.</returns>
+    public static DiagramDocument ReplaceShape(DiagramDocument document, Shape shape)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(shape);
+
+        int index = document.Shapes.FindIndex(existing => existing.Id == shape.Id);
+
+        return index < 0 || document.Shapes[index].Equals(shape)
+            ? document
+            : document with { Shapes = document.Shapes.SetItem(index, shape) };
+    }
+
+    /// <summary>
+    /// Moves shapes by a distance; pinned shapes stay where they are. Positions are rounded to two decimals.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="ids">The shapes to move; other ids are ignored.</param>
+    /// <param name="dx">The horizontal distance.</param>
+    /// <param name="dy">The vertical distance.</param>
+    /// <returns>The edited document.</returns>
+    public static DiagramDocument Move(DiagramDocument document, IReadOnlySet<string> ids, double dx, double dy)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(ids);
+
+        if ((dx == 0 && dy == 0) || ids.Count == 0)
+        {
+            return document;
+        }
+
+        ImmutableList<Shape>.Builder shapes = document.Shapes.ToBuilder();
+        bool changed = false;
+
+        for (int i = 0; i < shapes.Count; i++)
+        {
+            Shape shape = shapes[i];
+
+            if (shape.Pinned || !ids.Contains(shape.Id))
+            {
+                continue;
+            }
+
+            Shape moved = shape with { X = GeometryRounding.Round(shape.X + dx), Y = GeometryRounding.Round(shape.Y + dy) };
+
+            if (!moved.Equals(shape))
+            {
+                shapes[i] = moved;
+                changed = true;
+            }
+        }
+
+        return changed ? document with { Shapes = shapes.ToImmutable() } : document;
+    }
+
+    /// <summary>
+    /// Deletes shapes and connectors, and every connector attached to a deleted shape.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="ids">The ids of the shapes and connectors to delete.</param>
+    /// <returns>The edited document.</returns>
+    public static DiagramDocument Delete(DiagramDocument document, IReadOnlySet<string> ids)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(ids);
+
+        if (ids.Count == 0)
+        {
+            return document;
+        }
+
+        HashSet<string> deletedShapes = [.. document.Shapes.Where(shape => ids.Contains(shape.Id)).Select(shape => shape.Id)];
+
+        ImmutableList<Shape> shapes = deletedShapes.Count == 0
+            ? document.Shapes
+            : document.Shapes.RemoveAll(shape => deletedShapes.Contains(shape.Id));
+
+        ImmutableList<Connector> connectors = document.Connectors.RemoveAll(connector =>
+            ids.Contains(connector.Id)
+            || (connector.Source.ShapeId is { } source && deletedShapes.Contains(source))
+            || (connector.Target.ShapeId is { } target && deletedShapes.Contains(target)));
+
+        return shapes.Count == document.Shapes.Count && connectors.Count == document.Connectors.Count
+            ? document
+            : document with { Shapes = shapes, Connectors = connectors };
+    }
+}

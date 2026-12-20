@@ -37,6 +37,7 @@ public sealed class StatusBarViewModel : ObservableObject
         _active.StateChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ZoomText));
+            OnPropertyChanged(nameof(SelectionText));
             OnPropertyChanged(nameof(HasSession));
             MenuChoice.Refresh(ZoomPresets);
         };
@@ -57,6 +58,13 @@ public sealed class StatusBarViewModel : ObservableObject
     /// </summary>
     public string ZoomText => _active.Current is { } session
         ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(session.Viewport.Zoom * 100):0} %")
+        : string.Empty;
+
+    /// <summary>
+    /// Gets how many elements are selected, e.g. <c>3 selected</c>; empty for none.
+    /// </summary>
+    public string SelectionText => _active.Current?.Editor.Selection.Count is > 0 and var count
+        ? string.Create(CultureInfo.InvariantCulture, $"{count} selected")
         : string.Empty;
 
     /// <summary>
