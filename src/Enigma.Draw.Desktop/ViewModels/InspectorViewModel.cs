@@ -53,9 +53,11 @@ public sealed class InspectorViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="InspectorViewModel"/> class.
     /// </summary>
     /// <param name="active">The active tab's session.</param>
-    public InspectorViewModel(ActiveSession active)
+    /// <param name="arrange">The Arrange commands, for the Arrange section.</param>
+    public InspectorViewModel(ActiveSession active, ArrangeCommandsViewModel arrange)
     {
         _active = active ?? throw new ArgumentNullException(nameof(active));
+        Arrange = arrange ?? throw new ArgumentNullException(nameof(arrange));
 
         Colors = [.. Enum.GetValues<ShapeColor>().Select(color =>
             new ColorSwatchViewModel(color, new RelayCommand(() => Editor?.SetColor(color))))];
@@ -76,6 +78,18 @@ public sealed class InspectorViewModel : ObservableObject
 
     /// <summary>Gets what is selected, e.g. <c>Rectangle</c>, <c>3 shapes</c> or <c>No selection</c>.</summary>
     public string Heading { get; private set => SetProperty(ref field, value); } = "No selection";
+
+    /// <summary>Gets the Arrange commands.</summary>
+    public ArrangeCommandsViewModel Arrange { get; }
+
+    /// <summary>Gets a value indicating whether shapes are selected, so the Pinned box shows.</summary>
+    public bool HasShapes { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets a value indicating whether every selected shape is pinned.</summary>
+    public bool IsPinned { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets a value indicating whether the single shape's geometry can be edited: it is not pinned.</summary>
+    public bool IsGeometryEditable { get; private set => SetProperty(ref field, value); }
 
     /// <summary>Gets the palette colours.</summary>
     public IReadOnlyList<ColorSwatchViewModel> Colors { get; }
@@ -187,7 +201,12 @@ public sealed class InspectorViewModel : ObservableObject
             int count = editor?.Selection.Count ?? 0;
             Shape? single = SingleShape;
 
+            IReadOnlyList<Shape> shapes = editor?.SelectedShapes ?? [];
+
             HasSelection = count > 0;
+            HasShapes = shapes.Count > 0;
+            IsPinned = shapes.Count > 0 && shapes.All(shape => shape.Pinned);
+            IsGeometryEditable = single is { Pinned: false };
             IsSingleShape = single is not null;
             IsMultipleShapes = count > 1;
             Heading = HeadingFor(editor, single, count);

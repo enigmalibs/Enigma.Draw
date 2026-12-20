@@ -26,7 +26,7 @@ public sealed class InspectorViewTests(HeadlessAvaloniaFixture fixture)
                 new DiagramEditor(DiagramDocument.Empty with { Shapes = [new GeometricShape { Id = "a", X = 10, Y = 10 }] }),
                 new AvaloniaTextMeasurer());
             ActiveSession active = new() { Current = session };
-            InspectorView inspector = new() { DataContext = new InspectorViewModel(active) };
+            InspectorView inspector = new() { DataContext = new InspectorViewModel(active, new ArrangeCommandsViewModel(active)) };
             DiagramCanvas canvas = new() { Session = session };
             DockPanel root = new();
             DockPanel.SetDock(inspector, Dock.Right);

@@ -13,6 +13,8 @@ using Enigma.Draw.Core.Interaction;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Rendering;
+using Enigma.Icons.Avalonia;
+using Enigma.Icons.Phosphor;
 
 namespace Enigma.Draw.Desktop.Controls;
 
@@ -52,6 +54,17 @@ public sealed class DiagramCanvas : Control
 
     /// <summary>The width of a selected shape's outline, in pixels.</summary>
     public const double SelectionThickness = 1;
+
+    /// <summary>The size of the pin badge drawn by a selected pinned shape, in pixels.</summary>
+    public const double PinBadgeSize = 12;
+
+    // Phosphor artwork is drawn on a 256-unit grid.
+    private const double IconGrid = 256;
+
+    private static readonly Lazy<Geometry> PinGlyph = new(() =>
+        PhosphorIconSet.Instance.GetGlyph(PhosphorIcon.PushPin, PhosphorWeight.Fill).ToGeometry());
+
+    private static readonly ImmutableDashStyle PinnedDash = new([4, 3], 0);
 
     /// <summary>The side of a resize handle, in pixels.</summary>
     public const double HandleSize = 8;
@@ -498,7 +511,9 @@ public sealed class DiagramCanvas : Control
         }
 
         Viewport viewport = session.Viewport;
-        ImmutablePen pen = new(AvaloniaDrawingSurface.BrushOf(theme.Accent), SelectionThickness);
+        IImmutableBrush accent = AvaloniaDrawingSurface.BrushOf(theme.Accent);
+        ImmutablePen pen = new(accent, SelectionThickness);
+        ImmutablePen pinnedPen = new(accent, SelectionThickness, PinnedDash);
 
         foreach (Shape shape in session.Editor.SelectedShapes)
         {
@@ -517,7 +532,25 @@ public sealed class DiagramCanvas : Control
                 figure.EndFigure(true);
             }
 
-            context.DrawGeometry(null, pen, outline);
+            context.DrawGeometry(null, shape.Pinned ? pinnedPen : pen, outline);
+
+            if (shape.Pinned)
+            {
+                DrawPinBadge(context, viewport, shape, accent);
+            }
+        }
+    }
+
+    // Just outside the top-right corner of the shape's box, so it never covers the shape.
+    private static void DrawPinBadge(DrawingContext context, Viewport viewport, Shape shape, IBrush accent)
+    {
+        Rect2D box = ShapeBounds.WorldAabb(shape);
+        Point corner = ToScreen(viewport, new Point2D(box.Right, box.Top));
+        double scale = PinBadgeSize / IconGrid;
+
+        using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(corner.X + 2, corner.Y - PinBadgeSize - 2)))
+        {
+            context.DrawGeometry(accent, null, PinGlyph.Value);
         }
     }
 

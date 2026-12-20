@@ -17,7 +17,7 @@ public sealed class InspectorViewModelTests
 
     public InspectorViewModelTests()
     {
-        _inspector = new InspectorViewModel(_active);
+        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active));
         DiagramSession session = new(
             new DiagramEditor(DiagramDocument.Empty with
             {
@@ -144,5 +144,20 @@ public sealed class InspectorViewModelTests
         Assert.Equal("Changed", ((GeometricShape)R).Text);
         Assert.Equal(30, ((GeometricShape)R).CornerRadius);
         Assert.Equal(30, _inspector.CornerRadius);
+    }
+
+    [Fact]
+    public void APinnedShape_HasItsGeometryLocked()
+    {
+        _editor.Select(["r"]);
+        Assert.True(_inspector.IsGeometryEditable);
+        Assert.False(_inspector.IsPinned);
+
+        _inspector.Arrange.TogglePinCommand.Execute(null);
+
+        Assert.True(_inspector.IsPinned);
+        Assert.False(_inspector.IsGeometryEditable);
+        _inspector.Width = 300;
+        Assert.Equal(120, R.Width);
     }
 }

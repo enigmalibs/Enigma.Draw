@@ -3,6 +3,7 @@
              xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
              xmlns:controls="using:Enigma.Draw.Desktop.Controls"
              xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.Draw.Desktop.Views.InspectorView"
              x:DataType="vm:InspectorViewModel"
              Width="260">
@@ -29,6 +30,16 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector="Button.arrange">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,2,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="editors|DoubleEditor">
       <Setter Property="Margin" Value="0,0,0,6" />
@@ -67,6 +78,51 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
+          <StackPanel x:Name="ArrangeSection" IsVisible="{Binding IsMultipleShapes}">
+            <TextBlock Classes="section" Text="Arrange" />
+            <WrapPanel Orientation="Horizontal">
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignLeftCommand}"
+                      ToolTip.Tip="Align left" AutomationProperties.Name="Align left">
+                <ei:Icon Kind="AlignLeft" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignCenterCommand}"
+                      ToolTip.Tip="Align centre" AutomationProperties.Name="Align centre">
+                <ei:Icon Kind="AlignCenterHorizontal" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignRightCommand}"
+                      ToolTip.Tip="Align right" AutomationProperties.Name="Align right">
+                <ei:Icon Kind="AlignRight" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignTopCommand}"
+                      ToolTip.Tip="Align top" AutomationProperties.Name="Align top">
+                <ei:Icon Kind="AlignTop" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignMiddleCommand}"
+                      ToolTip.Tip="Align middle" AutomationProperties.Name="Align middle">
+                <ei:Icon Kind="AlignCenterVertical" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignBottomCommand}"
+                      ToolTip.Tip="Align bottom" AutomationProperties.Name="Align bottom">
+                <ei:Icon Kind="AlignBottom" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.DistributeHorizontallyCommand}"
+                      ToolTip.Tip="Distribute horizontally" AutomationProperties.Name="Distribute horizontally">
+                <ei:Icon Kind="ArrowsOutLineHorizontal" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.DistributeVerticallyCommand}"
+                      ToolTip.Tip="Distribute vertically" AutomationProperties.Name="Distribute vertically">
+                <ei:Icon Kind="ArrowsOutLineVertical" Size="18" />
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+
+          <CheckBox x:Name="PinnedBox"
+                    Margin="0,10,0,0"
+                    Content="Pinned"
+                    IsVisible="{Binding HasShapes}"
+                    IsChecked="{Binding IsPinned, Mode=OneWay}"
+                    Command="{Binding Arrange.TogglePinCommand}" />
+
           <StackPanel IsVisible="{Binding ShowText}">
             <TextBlock Classes="section" Text="Text" />
             <editors:MultiLineTextEditor x:Name="TextField"
@@ -74,7 +130,7 @@
                                          Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
           </StackPanel>
 
-          <StackPanel IsVisible="{Binding IsSingleShape}">
+          <StackPanel x:Name="GeometrySection" IsVisible="{Binding IsSingleShape}" IsEnabled="{Binding IsGeometryEditable}">
             <TextBlock Classes="section" Text="Geometry" />
             <Grid ColumnDefinitions="*,8,*">
               <editors:DoubleEditor x:Name="XField" Grid.Column="0" Title="X" Unit="px"

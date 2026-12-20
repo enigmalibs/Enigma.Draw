@@ -2,6 +2,7 @@ using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
@@ -183,6 +184,42 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
                 // The first shape, a blue rounded rectangle at (40, 40), 140 × 70; sampled clear of its text.
                 Assert.Equal(Argb(DiagramTheme.Light.Resolve(ShapeColor.Blue).Fill), frame.At(canvas, new Point(60, 50)));
             }
+
+            window.Close();
+        });
+
+    [Fact]
+    public void ASelectedPinnedShape_DrawsItsPinBadge()
+        => fixture.Run(() =>
+        {
+            DiagramSession session = SessionOf(DiagramDocument.Empty with { Shapes = [RedBox with { Pinned = true }] });
+            (Window window, DiagramCanvas canvas) = Show(session, ThemeVariant.Light);
+            canvas.ShowGrid = false;
+            uint background = Argb(DiagramTheme.Light.CanvasBackground);
+
+            int BadgePixels()
+            {
+                using RenderedFrame frame = RenderedFrame.Capture(window);
+                int count = 0;
+
+                // The badge sits just outside the box's top-right corner, (220, 100).
+                for (int x = 222; x < 222 + (int)DiagramCanvas.PinBadgeSize; x++)
+                {
+                    for (int y = 100 - 2 - (int)DiagramCanvas.PinBadgeSize; y < 98; y++)
+                    {
+                        count += frame.At(canvas, new Point(x, y)) != background ? 1 : 0;
+                    }
+                }
+
+                return count;
+            }
+
+            Assert.Equal(0, BadgePixels());
+
+            session.Editor.Select(["red"]);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(BadgePixels() > 10);
 
             window.Close();
         });

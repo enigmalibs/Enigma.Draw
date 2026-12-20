@@ -344,6 +344,71 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
+    /// Lines up the selected shapes, as one undo step (see <see cref="ArrangeOperations.Align"/>).
+    /// </summary>
+    /// <param name="alignment">What to line up.</param>
+    /// <returns><see langword="true"/> when anything moved.</returns>
+    public bool Align(Alignment alignment)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => ArrangeOperations.Align(document, selection, alignment));
+    }
+
+    /// <summary>
+    /// Spaces the selected shapes evenly, as one undo step (see <see cref="ArrangeOperations.Distribute"/>).
+    /// </summary>
+    /// <param name="axis">The direction.</param>
+    /// <returns><see langword="true"/> when anything moved.</returns>
+    public bool Distribute(DistributeAxis axis)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => ArrangeOperations.Distribute(document, selection, axis));
+    }
+
+    /// <summary>
+    /// Draws the selected shapes above all others, as one undo step.
+    /// </summary>
+    /// <returns><see langword="true"/> when the order changed.</returns>
+    public bool BringToFront()
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => ArrangeOperations.BringToFront(document, selection));
+    }
+
+    /// <summary>
+    /// Draws the selected shapes below all others, as one undo step.
+    /// </summary>
+    /// <returns><see langword="true"/> when the order changed.</returns>
+    public bool SendToBack()
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => ArrangeOperations.SendToBack(document, selection));
+    }
+
+    /// <summary>
+    /// Pins every selected shape when any is unpinned, else unpins them all, as one undo step.
+    /// </summary>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool TogglePinned()
+    {
+        ImmutableHashSet<string> selection = Selection;
+        IReadOnlyList<Shape> shapes = SelectedShapes;
+
+        if (shapes.Count == 0)
+        {
+            return false;
+        }
+
+        bool pin = shapes.Any(shape => !shape.Pinned);
+
+        return Apply(document => ArrangeOperations.SetPinned(document, selection, pin));
+    }
+
+    /// <summary>
     /// Gives every selected shape and connector a palette colour, as one undo step.
     /// </summary>
     /// <param name="color">The colour.</param>
@@ -367,7 +432,7 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
-    /// Changes one shape, as one undo step. The result is rounded and its rotation normalized; it is
+    /// Changes one unpinned shape, as one undo step. The result is rounded and its rotation normalized; it is
     /// refused — nothing changes — when a side is below <see cref="Shape.MinSize"/> or a value is not finite.
     /// </summary>
     /// <param name="id">The shape's id.</param>
@@ -380,7 +445,7 @@ public sealed class DiagramEditor
 
         return Apply(document =>
         {
-            if (document.Shapes.FirstOrDefault(shape => shape.Id == id) is not { } shape)
+            if (document.Shapes.FirstOrDefault(shape => shape.Id == id) is not { Pinned: false } shape)
             {
                 return document;
             }
@@ -426,7 +491,7 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
-    /// Sets the corner radius of every selected rectangle, clamped to half its shorter side, as one undo step.
+    /// Sets the corner radius of every selected, unpinned rectangle, clamped to half its shorter side, as one undo step.
     /// </summary>
     /// <param name="radius">The radius.</param>
     /// <returns><see langword="true"/> when anything changed.</returns>
@@ -445,7 +510,7 @@ public sealed class DiagramEditor
 
             foreach (Shape shape in document.Shapes)
             {
-                if (selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle } rectangle)
+                if (selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle, Pinned: false } rectangle)
                 {
                     double clamped = GeometryRounding.Round(Math.Clamp(radius, 0, Math.Min(rectangle.Width, rectangle.Height) / 2));
                     result = DocumentEdits.ReplaceShape(result, rectangle with { CornerRadius = clamped });

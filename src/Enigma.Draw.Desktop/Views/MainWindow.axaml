@@ -79,6 +79,9 @@
     <KeyBinding Gesture="Ctrl+Y" Command="{Binding Edit.RedoCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Edit.RedoCommand}" />
     <KeyBinding Gesture="Ctrl+A" Command="{Binding Edit.SelectAllCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding Arrange.BringToFrontCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+B" Command="{Binding Arrange.SendToBackCommand}" />
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding Arrange.TogglePinCommand}" />
     <KeyBinding Gesture="Ctrl+R" Command="{Binding Arrange.RotateClockwiseCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+R" Command="{Binding Arrange.ResetRotationCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding View.ZoomInCommand}" />
@@ -138,6 +141,25 @@
                       Command="{Binding View.ToggleGridCommand}" />
           </MenuItem>
           <MenuItem Header="_Arrange">
+            <MenuItem Header="_Align">
+              <MenuItem Header="_Left" Command="{Binding Arrange.AlignLeftCommand}" />
+              <MenuItem Header="_Centre" Command="{Binding Arrange.AlignCenterCommand}" />
+              <MenuItem Header="_Right" Command="{Binding Arrange.AlignRightCommand}" />
+              <Separator />
+              <MenuItem Header="_Top" Command="{Binding Arrange.AlignTopCommand}" />
+              <MenuItem Header="_Middle" Command="{Binding Arrange.AlignMiddleCommand}" />
+              <MenuItem Header="_Bottom" Command="{Binding Arrange.AlignBottomCommand}" />
+            </MenuItem>
+            <MenuItem Header="_Distribute">
+              <MenuItem Header="_Horizontally" Command="{Binding Arrange.DistributeHorizontallyCommand}" />
+              <MenuItem Header="_Vertically" Command="{Binding Arrange.DistributeVerticallyCommand}" />
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="Bring to _Front" Command="{Binding Arrange.BringToFrontCommand}" InputGesture="Ctrl+Shift+F" />
+            <MenuItem Header="Send to _Back" Command="{Binding Arrange.SendToBackCommand}" InputGesture="Ctrl+Shift+B" />
+            <Separator />
+            <MenuItem x:Name="PinItem" Header="{Binding Arrange.PinHeader}" Command="{Binding Arrange.TogglePinCommand}" InputGesture="Ctrl+L" />
+            <Separator />
             <MenuItem Header="Rotate 90° _Clockwise" Command="{Binding Arrange.RotateClockwiseCommand}" InputGesture="Ctrl+R" />
             <MenuItem Header="Rotate 90° Counter-c_lockwise" Command="{Binding Arrange.RotateCounterClockwiseCommand}" />
             <MenuItem Header="_Reset Rotation" Command="{Binding Arrange.ResetRotationCommand}" InputGesture="Ctrl+Shift+R" />
