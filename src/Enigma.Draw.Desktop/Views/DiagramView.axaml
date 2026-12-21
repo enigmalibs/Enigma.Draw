@@ -27,6 +27,9 @@
       <MenuItem Header="D_uplicate" Command="{Binding Edit.DuplicateCommand}" InputGesture="Ctrl+D" />
       <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
       <Separator />
+      <MenuItem Header="Add _Attribute" Command="{Binding Uml.AddAttributeCommand}" IsVisible="{Binding Uml.CanAddMembers}" />
+      <MenuItem Header="Add O_peration" Command="{Binding Uml.AddOperationCommand}" IsVisible="{Binding Uml.CanAddMembers}" />
+      <MenuItem Header="Add _Literal" Command="{Binding Uml.AddLiteralCommand}" IsVisible="{Binding Uml.IsEnumerationSelected}" />
       <MenuItem Header="_Edit Text" Command="{Binding Edit.EditTextCommand}" InputGesture="F2" />
       <MenuItem Header="C_olour" Tag="Colour" />
       <Separator />

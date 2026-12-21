@@ -9,6 +9,54 @@
              x:DataType="vm:InspectorViewModel"
              Width="260">
 
+  <UserControl.Resources>
+    <!-- One attribute or operation: its visibility and signature, then its flags and the row buttons. -->
+    <DataTemplate x:Key="UmlMemberRow" x:DataType="vm:UmlMemberRowViewModel">
+      <Border Classes="umlRow">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="52,4,*">
+            <ComboBox Grid.Column="0"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Visibilities}"
+                      SelectedItem="{Binding Visibility}"
+                      AutomationProperties.Name="Visibility">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:UmlVisibilityChoice">
+                  <TextBlock MinWidth="12" Text="{Binding Symbol}" ToolTip.Tip="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox Grid.Column="2"
+                     Text="{Binding Signature, UpdateSourceTrigger=LostFocus}"
+                     AutomationProperties.Name="Signature" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,4,Auto,*,Auto,Auto,Auto">
+            <ToggleButton Grid.Column="0" Classes="row" IsChecked="{Binding IsStatic}"
+                          ToolTip.Tip="Static" AutomationProperties.Name="Static">
+              <TextBlock Text="S" TextDecorations="Underline" />
+            </ToggleButton>
+            <ToggleButton Grid.Column="2" Classes="row" IsChecked="{Binding IsAbstract}" IsVisible="{Binding IsOperation}"
+                          ToolTip.Tip="Abstract" AutomationProperties.Name="Abstract">
+              <TextBlock Text="A" FontStyle="Italic" />
+            </ToggleButton>
+            <Button Grid.Column="4" Classes="row" Command="{Binding MoveUpCommand}"
+                    ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
+              <ei:Icon Kind="CaretUp" Size="14" />
+            </Button>
+            <Button Grid.Column="5" Classes="row" Command="{Binding MoveDownCommand}"
+                    ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
+              <ei:Icon Kind="CaretDown" Size="14" />
+            </Button>
+            <Button Grid.Column="6" Classes="row" Command="{Binding RemoveCommand}"
+                    ToolTip.Tip="Remove" AutomationProperties.Name="Remove">
+              <ei:Icon Kind="Trash" Size="14" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <UserControl.Styles>
     <Style Selector="TextBlock.heading">
       <Setter Property="FontSize" Value="15" />
@@ -47,6 +95,23 @@
     </Style>
     <Style Selector="editors|DoubleEditor">
       <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Button.row, ToggleButton.row">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.umlRow">
+      <Setter Property="Padding" Value="0,0,0,6" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
     </Style>
   </UserControl.Styles>
 
@@ -139,6 +204,62 @@
                       ItemsSource="{Binding IconWeights}"
                       SelectedItem="{Binding IconWeight}"
                       AutomationProperties.Name="Icon weight" />
+          </StackPanel>
+
+          <StackPanel x:Name="UmlSection" IsVisible="{Binding Uml.IsVisible}">
+            <TextBlock Classes="section" Text="UML" />
+            <ComboBox x:Name="UmlKindBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Uml.Kinds}"
+                      SelectedItem="{Binding Uml.Kind}"
+                      AutomationProperties.Name="Classifier kind" />
+            <CheckBox x:Name="UmlAbstractBox"
+                      Margin="0,6,0,0"
+                      Content="Abstract"
+                      IsVisible="{Binding Uml.CanBeAbstract}"
+                      IsChecked="{Binding Uml.IsAbstract}" />
+            <editors:TextEditor x:Name="UmlNameField"
+                                Margin="0,6,0,6"
+                                Title="Name"
+                                Text="{Binding Uml.Name, UpdateSourceTrigger=LostFocus}" />
+
+            <StackPanel IsVisible="{Binding Uml.HasMembers}">
+              <TextBlock Classes="section" Text="Attributes" />
+              <ItemsControl x:Name="UmlAttributes" ItemsSource="{Binding Uml.Attributes}" ItemTemplate="{StaticResource UmlMemberRow}" />
+              <Button x:Name="AddAttributeButton" Content="Add attribute" Command="{Binding Uml.AddAttributeCommand}" />
+
+              <TextBlock Classes="section" Text="Operations" />
+              <ItemsControl x:Name="UmlOperations" ItemsSource="{Binding Uml.Operations}" ItemTemplate="{StaticResource UmlMemberRow}" />
+              <Button x:Name="AddOperationButton" Content="Add operation" Command="{Binding Uml.AddOperationCommand}" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding Uml.IsEnumeration}">
+              <TextBlock Classes="section" Text="Literals" />
+              <ItemsControl x:Name="UmlLiterals" ItemsSource="{Binding Uml.Literals}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:UmlLiteralRowViewModel">
+                    <Grid Margin="0,0,0,4" ColumnDefinitions="*,4,Auto,Auto,Auto">
+                      <TextBox Grid.Column="0"
+                               Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                               AutomationProperties.Name="Literal" />
+                      <Button Grid.Column="2" Classes="row" Command="{Binding MoveUpCommand}"
+                              ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
+                        <ei:Icon Kind="CaretUp" Size="14" />
+                      </Button>
+                      <Button Grid.Column="3" Classes="row" Command="{Binding MoveDownCommand}"
+                              ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
+                        <ei:Icon Kind="CaretDown" Size="14" />
+                      </Button>
+                      <Button Grid.Column="4" Classes="row" Command="{Binding RemoveCommand}"
+                              ToolTip.Tip="Remove" AutomationProperties.Name="Remove">
+                        <ei:Icon Kind="Trash" Size="14" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button x:Name="AddLiteralButton" Content="Add literal" Command="{Binding Uml.AddLiteralCommand}" />
+            </StackPanel>
           </StackPanel>
 
           <StackPanel x:Name="ConnectorSection" IsVisible="{Binding IsConnectorSelection}">

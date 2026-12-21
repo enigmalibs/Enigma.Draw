@@ -38,6 +38,7 @@ public sealed class MainWindowViewModel : ObservableObject
         PaletteViewModel palette,
         InspectorViewModel inspector,
         ConnectorCommandsViewModel connectors,
+        UmlCommandsViewModel uml,
         SettingsMenuViewModel settings,
         IAppShutdown shutdown)
     {
@@ -49,6 +50,7 @@ public sealed class MainWindowViewModel : ObservableObject
         Palette = palette ?? throw new ArgumentNullException(nameof(palette));
         Inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         Connectors = connectors ?? throw new ArgumentNullException(nameof(connectors));
+        Uml = uml ?? throw new ArgumentNullException(nameof(uml));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
@@ -103,6 +105,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the commands of the connector menu.
     /// </summary>
     public ConnectorCommandsViewModel Connectors { get; }
+
+    /// <summary>
+    /// Gets the UML commands of the shape menu.
+    /// </summary>
+    public UmlCommandsViewModel Uml { get; }
 
     /// <summary>
     /// Gets the Settings menu.

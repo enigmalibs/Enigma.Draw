@@ -64,7 +64,7 @@ public sealed class ContextMenuTests(HeadlessAvaloniaFixture fixture)
             Assert.False(view.ShapeMenu.IsOpen);
 
             MenuItem addShape = view.CanvasMenu.Items.OfType<MenuItem>().Single(item => item.Tag as string == "AddShape");
-            Assert.Equal(["Standard", "Flowchart"], addShape.Items.OfType<MenuItem>().Select(item => item.Header as string));
+            Assert.Equal(["Standard", "Flowchart", "UML"], addShape.Items.OfType<MenuItem>().Select(item => item.Header as string));
             MenuItem rectangle = addShape.Items.OfType<MenuItem>().First().Items.OfType<MenuItem>().First();
             rectangle.Command!.Execute(null);
 

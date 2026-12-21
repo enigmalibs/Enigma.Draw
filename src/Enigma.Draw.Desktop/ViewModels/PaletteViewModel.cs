@@ -128,6 +128,7 @@ public sealed class PaletteViewModel : ObservableObject
         [
             Category("Standard", ShapeCategory.Standard, new PaletteIconButtonViewModel(AddIconCommand)),
             Category("Flowchart", ShapeCategory.Flowchart),
+            Category("UML", ShapeCategory.Uml),
         ];
 
         SelectRoutingCommand = new RelayCommand<ConnectorRouting>(routing => SelectRouting(routing), _ => _active.Current is not null);
@@ -178,7 +179,8 @@ public sealed class PaletteViewModel : ObservableObject
     public IReadOnlyList<PaletteCategoryViewModel> Categories { get; }
 
     /// <summary>
-    /// Adds a palette entry to the active document, in the middle of its view.
+    /// Adds a palette entry to the active document, in the middle of its view. A classifier opens with
+    /// its name being edited.
     /// </summary>
     /// <param name="template">The entry.</param>
     /// <returns>The shape added, or <see langword="null"/> without a document.</returns>
@@ -187,7 +189,7 @@ public sealed class PaletteViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(template);
 
         return _active.Current is { } session
-            ? session.Editor.AddFromTemplate(template, session.Viewport.VisibleWorld.Center)
+            ? NameNew(session, session.Editor.AddFromTemplate(template, session.Viewport.VisibleWorld.Center))
             : null;
     }
 
@@ -202,7 +204,7 @@ public sealed class PaletteViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(template);
 
         return _active.Current is { } session
-            ? session.Editor.AddFromTemplate(template, session.Interaction.LastContextPoint ?? session.Viewport.VisibleWorld.Center)
+            ? NameNew(session, session.Editor.AddFromTemplate(template, session.Interaction.LastContextPoint ?? session.Viewport.VisibleWorld.Center))
             : null;
     }
 
@@ -261,6 +263,17 @@ public sealed class PaletteViewModel : ObservableObject
                 new IconShape { Id = string.Empty, Icon = choice.Name, Weight = choice.Weight, Width = IconSize, Height = IconSize },
                 session.Viewport.VisibleWorld.Center)
             : null;
+    }
+
+    // A new classifier opens with its name being typed.
+    private static Shape NameNew(DiagramSession session, Shape shape)
+    {
+        if (shape is UmlClassifierShape)
+        {
+            session.Interaction.RequestTextEdit();
+        }
+
+        return shape;
     }
 
     private PaletteCategoryViewModel Category(string name, ShapeCategory category, PaletteIconButtonViewModel? iconButton = null)

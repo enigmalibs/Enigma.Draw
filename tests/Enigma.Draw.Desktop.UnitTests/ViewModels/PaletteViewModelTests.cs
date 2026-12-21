@@ -18,11 +18,12 @@ public sealed class PaletteViewModelTests
     public PaletteViewModelTests() => _palette = new PaletteViewModel(_active, new FakeIconPicker());
 
     [Fact]
-    public void TheCategories_AreStandardThenFlowchart_WithEveryEntry()
+    public void TheCategories_AreStandardFlowchartAndUml_WithEveryEntry()
     {
-        Assert.Equal(["Standard", "Flowchart"], _palette.Categories.Select(category => category.Name));
+        Assert.Equal(["Standard", "Flowchart", "UML"], _palette.Categories.Select(category => category.Name));
         Assert.Equal(9, _palette.Categories[0].Items.Count);
         Assert.Equal(10, _palette.Categories[1].Items.Count);
+        Assert.Equal(5, _palette.Categories[2].Items.Count);
         Assert.Equal("Decision", _palette.Categories[1].Items[2].DisplayName);
     }
 

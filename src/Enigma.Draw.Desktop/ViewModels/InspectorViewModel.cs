@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Uml;
 using Enigma.Draw.Desktop.Services;
 
 namespace Enigma.Draw.Desktop.ViewModels;
@@ -65,6 +66,7 @@ public sealed class InspectorViewModel : ObservableObject
         _iconPicker = iconPicker ?? throw new ArgumentNullException(nameof(iconPicker));
         ChangeIconCommand = new AsyncRelayCommand(ChangeIconAsync);
         ReverseCommand = new RelayCommand(() => Editor?.ReverseConnectors(), () => Editor?.SelectedConnectors.Count > 0);
+        Uml = new UmlInspectorViewModel(_active);
 
         Colors = [.. Enum.GetValues<ShapeColor>().Select(color =>
             new ColorSwatchViewModel(color, new RelayCommand(() => Editor?.SetColor(color))))];
@@ -88,6 +90,9 @@ public sealed class InspectorViewModel : ObservableObject
 
     /// <summary>Gets the Arrange commands.</summary>
     public ArrangeCommandsViewModel Arrange { get; }
+
+    /// <summary>Gets the UML section, shown for a single selected classifier.</summary>
+    public UmlInspectorViewModel Uml { get; }
 
     /// <summary>Gets a value indicating whether shapes are selected, so the Pinned box shows.</summary>
     public bool HasShapes { get; private set => SetProperty(ref field, value); }
@@ -415,6 +420,10 @@ public sealed class InspectorViewModel : ObservableObject
         GeometricShape { Kind: ShapeKind.PredefinedProcess } => "Predefined process",
         GeometricShape geometric => geometric.Kind.ToString(),
         IconShape => "Icon",
+        UmlClassifierShape { Kind: UmlClassifierKind.Interface } => "Interface",
+        UmlClassifierShape { Kind: UmlClassifierKind.Enumeration } => "Enumeration",
+        UmlClassifierShape { IsAbstract: true } => "Abstract class",
+        UmlClassifierShape => "Class",
         _ => "Shape",
     };
 

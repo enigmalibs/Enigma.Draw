@@ -503,6 +503,26 @@ public sealed class InteractionController
         return false;
     }
 
+    /// <summary>
+    /// Asks to type a new row into the selected classifier: an attribute or an operation, or a literal
+    /// of an enumeration.
+    /// </summary>
+    /// <param name="part"><see cref="TextEditPart.UmlAttribute"/>, <see cref="TextEditPart.UmlOperation"/> or <see cref="TextEditPart.UmlLiteral"/>.</param>
+    /// <returns><see langword="true"/> when exactly one classifier is selected and has that compartment.</returns>
+    public bool RequestNewRow(TextEditPart part)
+    {
+        if (Editor is not { Selection.Count: 1 } || Editor.SelectedShapes is not [UmlClassifierShape classifier]
+            || (part == TextEditPart.UmlLiteral) != (classifier.Kind == UmlClassifierKind.Enumeration)
+            || part is not (TextEditPart.UmlAttribute or TextEditPart.UmlOperation or TextEditPart.UmlLiteral))
+        {
+            return false;
+        }
+
+        TextEditRequested?.Invoke(this, new TextEditTarget(classifier.Id, part, -1, IsNew: true));
+
+        return true;
+    }
+
     private void Start(Gesture gesture, PointerInput input)
     {
         _gesture = gesture;

@@ -28,8 +28,8 @@ public sealed class PaletteViewTests(HeadlessAvaloniaFixture fixture)
 
             Button[] buttons = [.. view.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("paletteItem"))];
 
-            Assert.Equal(20, buttons.Length);
-            Assert.Equal(19, buttons.Count(button => button.Content is ShapeThumbnail));
+            Assert.Equal(25, buttons.Length);
+            Assert.Equal(24, buttons.Count(button => button.Content is ShapeThumbnail));
             Assert.Single(buttons, button => button.Name == "IconButton");
             Assert.All(buttons, button => Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(button) as string)));
 

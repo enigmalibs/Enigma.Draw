@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Uml;
 
 namespace Enigma.Draw.Core.Editing;
 
@@ -59,6 +61,11 @@ public static class ShapeCatalog
         Geometric("flow-preparation", ShapeCategory.Flowchart, "Preparation", ShapeKind.Hexagon, 120, 60),
         Geometric("flow-manual", ShapeCategory.Flowchart, "Manual operation", ShapeKind.Trapezoid, 120, 60),
         Geometric("flow-connector", ShapeCategory.Flowchart, "Connector", ShapeKind.Ellipse, 40, 40),
+        Classifier("uml-class", "Class", new UmlClassifierShape { Id = string.Empty, Name = "ClassName" }),
+        Classifier("uml-abstract-class", "Abstract class", new UmlClassifierShape { Id = string.Empty, IsAbstract = true, Name = "AbstractClass" }),
+        Classifier("uml-interface", "Interface", new UmlClassifierShape { Id = string.Empty, Kind = UmlClassifierKind.Interface, Name = "InterfaceName" }),
+        Classifier("uml-enumeration", "Enumeration", new UmlClassifierShape { Id = string.Empty, Kind = UmlClassifierKind.Enumeration, Name = "EnumName" }),
+        Geometric("uml-note", ShapeCategory.Uml, "Note", ShapeKind.Note, 140, 80),
     ];
 
     /// <summary>
@@ -96,6 +103,10 @@ public static class ShapeCatalog
             Y = GeometryRounding.Round(center.Y - (prototype.Height / 2)),
         };
     }
+
+    // 160 wide, as tall as its empty compartments: the editor sizes it again with the real font.
+    private static ShapeTemplate Classifier(string key, string name, UmlClassifierShape prototype)
+        => new(key, ShapeCategory.Uml, name, UmlClassifierLayout.Normalize(prototype with { Width = 160 }, ApproximateTextMeasurer.Instance));
 
     private static ShapeTemplate Geometric(
         string key,

@@ -23,11 +23,11 @@ public sealed class ShapeCatalogTests
         });
 
     [Fact]
-    public void EveryKindButNote_IsOffered()
+    public void EveryKind_IsOffered()
     {
         ShapeKind[] offered = [.. ShapeCatalog.All.Select(template => template.Prototype).OfType<GeometricShape>().Select(shape => shape.Kind).Distinct()];
 
-        Assert.Equal(Enum.GetValues<ShapeKind>().Where(kind => kind != ShapeKind.Note).Order(), offered.Order());
+        Assert.Equal(Enum.GetValues<ShapeKind>().Order(), offered.Order());
     }
 
     [Fact]
@@ -35,6 +35,7 @@ public sealed class ShapeCatalogTests
     {
         Assert.Equal(9, ShapeCatalog.ByCategory(ShapeCategory.Standard).Count);
         Assert.Equal(10, ShapeCatalog.ByCategory(ShapeCategory.Flowchart).Count);
+        Assert.Equal(5, ShapeCatalog.ByCategory(ShapeCategory.Uml).Count);
         Assert.Equal("flow-decision", ShapeCatalog.ByCategory(ShapeCategory.Flowchart)[2].Key);
     }
 
