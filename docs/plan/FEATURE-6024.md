@@ -1,6 +1,6 @@
 # FEATURE-6024 — Release 1.0.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-6024-release-1-0-0`
 **Run:** feature/2026-12-21-icons-packaging-release

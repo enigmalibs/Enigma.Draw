@@ -62,4 +62,4 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE02    | Linux installer                          | DONE   | (in FEATURE-BA25.md)      |
 | - PHASE03    | Vendor the Enigma.Msi worker             | DONE   | (in FEATURE-BA25.md)      |
 | - PHASE04    | Windows MSI build script                 | DONE   | (in FEATURE-BA25.md)      |
-| FEATURE-6024 | Release 1.0.0                            | TODO   | docs/plan/FEATURE-6024.md |
+| FEATURE-6024 | Release 1.0.0                            | DONE   | docs/plan/FEATURE-6024.md |
