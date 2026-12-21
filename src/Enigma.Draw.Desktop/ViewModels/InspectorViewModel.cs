@@ -242,7 +242,10 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Gets a value indicating whether the single shape has a text.</summary>
     public bool ShowText { get; private set => SetProperty(ref field, value); }
 
-    /// <summary>Gets a value indicating whether the font fields show: the selection is geometric shapes only.</summary>
+    /// <summary>
+    /// Gets a value indicating whether the font fields show: the selection is shapes only, each a
+    /// geometric shape or a UML classifier.
+    /// </summary>
     public bool ShowFont { get; private set => SetProperty(ref field, value); }
 
     /// <summary>
@@ -263,7 +266,7 @@ public sealed class InspectorViewModel : ObservableObject
                 return;
             }
 
-            // Hidden fields — a selection that is not geometric shapes only — change nothing.
+            // Hidden fields — a selection holding anything without a text font — change nothing.
             if (value is { } size && ShowFont && Editor is { } editor)
             {
                 editor.SetFontSize(size);
@@ -440,10 +443,12 @@ public sealed class InspectorViewModel : ObservableObject
             Rotation = Common(geometry.Select(shape => shape.Rotation));
             ShowText = single is GeometricShape;
             Text = (single as GeometricShape)?.Text;
-            IReadOnlyList<GeometricShape> texts = geometry.All(shape => shape is GeometricShape) ? [.. geometry.OfType<GeometricShape>()] : [];
-            ShowFont = texts.Count > 0;
-            FontSize = Common(texts.Select(shape => shape.FontSize));
-            FontFamily = texts.Select(shape => shape.FontFamily).Distinct().ToList() is [var family] ? FontFamilyChoice.Of(family) : null;
+            IReadOnlyList<(double Size, string? Family)> fonts = geometry.All(shape => shape is GeometricShape or UmlClassifierShape)
+                ? [.. geometry.Select(FontOf)]
+                : [];
+            ShowFont = fonts.Count > 0;
+            FontSize = Common(fonts.Select(font => font.Size));
+            FontFamily = fonts.Select(font => font.Family).Distinct().ToList() is [var family] ? FontFamilyChoice.Of(family) : null;
             IReadOnlyList<GeometricShape> rectangles = [.. geometry.OfType<GeometricShape>().Where(shape => shape.Kind == ShapeKind.Rectangle)];
             ShowCornerRadius = rectangles.Count > 0;
             ShowIcon = single is IconShape;
@@ -461,6 +466,14 @@ public sealed class InspectorViewModel : ObservableObject
             _refreshing = false;
         }
     }
+
+    // The text font of a shape that has one: a geometric shape's or a classifier's.
+    private static (double Size, string? Family) FontOf(Shape shape) => shape switch
+    {
+        UmlClassifierShape classifier => (classifier.FontSize, classifier.FontFamily),
+        GeometricShape geometric => (geometric.FontSize, geometric.FontFamily),
+        _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "Only geometric shapes and classifiers have a text font."),
+    };
 
     // The value every item has; null when there is none or they differ.
     private static double? Common(IEnumerable<double> values)

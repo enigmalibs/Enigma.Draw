@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 
 namespace Enigma.Draw.Core.Connectors;
 
@@ -46,6 +48,51 @@ public static class ConnectorGeometry
             (AnchorSide.Right, _) => new(w, h / 2),
             _ => throw new ArgumentOutOfRangeException(nameof(side), side, "A side must be resolved before its anchor is."),
         };
+
+        return ShapeBounds.LocalToWorld(shape).Transform(local);
+    }
+
+    /// <summary>
+    /// The anchor at a point along one side of a shape, in world units: where a line across the shape
+    /// at that position — vertical for the top and bottom, horizontal for the left and right — first
+    /// meets the outline coming in from that side. So an end on the top of an ellipse sits on the
+    /// ellipse, and one on the left of a triangle on its slanted edge. A shape that is not a geometric
+    /// shape is its box; where the line misses the outline, the end sits on the box's side.
+    /// </summary>
+    /// <param name="shape">The shape.</param>
+    /// <param name="side">The side; not <see cref="AnchorSide.Auto"/>.</param>
+    /// <param name="position">
+    /// Where along the side, from 0 to 1 in the shape's own frame (clamped), or <see langword="null"/>
+    /// for the side's usual anchor (<see cref="AnchorPoint(Shape, AnchorSide)"/>).
+    /// </param>
+    /// <returns>The point.</returns>
+    public static Point2D AnchorPoint(Shape shape, AnchorSide side, double? position)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+
+        if (position is not { } p || !double.IsFinite(p))
+        {
+            return AnchorPoint(shape, side);
+        }
+
+        p = Math.Clamp(p, 0, 1);
+        double w = shape.Width;
+        double h = shape.Height;
+        bool across = side is AnchorSide.Top or AnchorSide.Bottom;
+        bool fromStart = side is AnchorSide.Top or AnchorSide.Left;
+
+        if (side is not (AnchorSide.Top or AnchorSide.Bottom or AnchorSide.Left or AnchorSide.Right))
+        {
+            throw new ArgumentOutOfRangeException(nameof(side), side, "A side must be resolved before its anchor is.");
+        }
+
+        // Along the top and bottom the line is x = p·w and the outline's y is wanted; along the left
+        // and right, y = p·h and its x.
+        double at = across ? p * w : p * h;
+        double fallback = fromStart ? 0 : (across ? h : w);
+        double? met = shape is GeometricShape geometric ? FirstCrossing(ShapeGeometry.Outline(geometric), across, at, fromStart) : null;
+        double depth = met ?? fallback;
+        Point2D local = across ? new(at, depth) : new(depth, at);
 
         return ShapeBounds.LocalToWorld(shape).Transform(local);
     }
@@ -157,8 +204,51 @@ public static class ConnectorGeometry
             return (end.Point!.Value, null);
         }
 
-        AnchorSide side = end.Side == AnchorSide.Auto ? ResolveSide(shape, otherReference) : end.Side;
+        // A position holds only on a side the end is fixed to.
+        (AnchorSide side, double? position) = end.Side == AnchorSide.Auto
+            ? (ResolveSide(shape, otherReference), null)
+            : (end.Side, end.Position);
 
-        return (AnchorPoint(shape, side), OutwardDirection(shape, side));
+        return (AnchorPoint(shape, side, position), OutwardDirection(shape, side));
+    }
+
+    // Where the line (x = at when across, else y = at) crosses the outline: the smallest crossing when
+    // coming from the start (top or left), else the largest; null when it never does.
+    private static double? FirstCrossing(PathData outline, bool across, double at, bool fromStart)
+    {
+        double? best = null;
+
+        void Consider(double value)
+        {
+            if (best is not { } current || (fromStart ? value < current : value > current))
+            {
+                best = value;
+            }
+        }
+
+        foreach (IReadOnlyList<Point2D> figure in outline.Flatten())
+        {
+            for (int i = 1; i < figure.Count; i++)
+            {
+                (double a1, double b1) = across ? (figure[i - 1].X, figure[i - 1].Y) : (figure[i - 1].Y, figure[i - 1].X);
+                (double a2, double b2) = across ? (figure[i].X, figure[i].Y) : (figure[i].Y, figure[i].X);
+
+                if (a1 == a2)
+                {
+                    // Along the line itself: both ends are on it.
+                    if (Math.Abs(a1 - at) < 1e-9)
+                    {
+                        Consider(b1);
+                        Consider(b2);
+                    }
+                }
+                else if ((a1 - at) * (a2 - at) <= 0)
+                {
+                    Consider(b1 + ((b2 - b1) * (at - a1) / (a2 - a1)));
+                }
+            }
+        }
+
+        return best;
     }
 }

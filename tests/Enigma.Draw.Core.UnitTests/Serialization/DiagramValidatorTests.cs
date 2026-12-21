@@ -162,4 +162,39 @@ public sealed class DiagramValidatorTests
 
         Assert.Equal(expected, ((GeometricShape)normalized.Shapes[0]).FontFamily);
     }
+
+    [Theory]
+    [InlineData(AnchorSide.Top, 0.25, 0.25)]
+    [InlineData(AnchorSide.Top, -1, 0d)]
+    [InlineData(AnchorSide.Left, 4, 1d)]
+    [InlineData(AnchorSide.Bottom, double.NaN, null)]
+    [InlineData(AnchorSide.Right, double.PositiveInfinity, null)]
+    [InlineData(AnchorSide.Auto, 0.5, null)]
+    public void AnEndsPosition_IsClamped_AndDroppedWhereItCannotHold(AnchorSide side, double position, double? expected)
+    {
+        DiagramDocument document = With(Box("a"), Box("b")) with
+        {
+            Connectors = [new Connector { Id = "c", Source = ConnectorEnd.Attached("a", side, position), Target = ConnectorEnd.Attached("b") }],
+        };
+
+        Connector connector = Assert.Single(DiagramValidator.Normalize(document).Connectors);
+
+        Assert.Equal(expected, connector.Source.Position);
+        Assert.Equal(side, connector.Source.Side);
+    }
+
+    [Fact]
+    public void AFreeEnd_LosesItsPosition_AndAValidOneIsKeptAsIs()
+    {
+        ConnectorEnd positioned = ConnectorEnd.Attached("a", AnchorSide.Top, 0.4);
+        DiagramDocument document = With(Box("a")) with
+        {
+            Connectors = [new Connector { Id = "c", Source = positioned, Target = new ConnectorEnd { Point = new Point2D(500, 500), Position = 0.3 } }],
+        };
+
+        Connector connector = Assert.Single(DiagramValidator.Normalize(document).Connectors);
+
+        Assert.Same(positioned, connector.Source);
+        Assert.Null(connector.Target.Position);
+    }
 }

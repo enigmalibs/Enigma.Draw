@@ -36,4 +36,21 @@ public sealed class DiagramThemeTests
     [Fact]
     public void AnUnknownColour_IsTheDefault()
         => Assert.Equal(DiagramTheme.Light.Resolve(ShapeColor.Default), DiagramTheme.Light.Resolve((ShapeColor)99));
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void ThePreviewVariant_DrawsDefaultsInTheTextColour_AndKeepsTheRest(DiagramThemeKind kind)
+    {
+        DiagramTheme theme = DiagramTheme.For(kind);
+        DiagramTheme icons = theme.ForIcons();
+
+        Assert.Equal(theme.Text, icons.Resolve(ShapeColor.Default).Stroke);
+        Assert.Equal(theme.Resolve(ShapeColor.Default).Fill, icons.Resolve(ShapeColor.Default).Fill);
+        Assert.Equal(theme.Text, icons.ConnectorStroke);
+        Assert.Equal(theme.Text, icons.ConnectorColor(ShapeColor.Default));
+        Assert.Equal(theme.Resolve(ShapeColor.Blue), icons.Resolve(ShapeColor.Blue));
+        Assert.Equal((theme.Kind, theme.CanvasBackground, theme.Text, theme.Accent), (icons.Kind, icons.CanvasBackground, icons.Text, icons.Accent));
+        Assert.Same(icons, theme.ForIcons());
+        Assert.NotEqual(theme.Text, theme.Resolve(ShapeColor.Default).Stroke);
+    }
 }

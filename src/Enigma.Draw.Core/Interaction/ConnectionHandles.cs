@@ -23,7 +23,8 @@ public readonly record struct ConnectionHandle(AnchorSide Side, Point2D Screen);
 public readonly record struct ConnectorEndHandle(bool IsSource, Point2D Screen);
 
 /// <summary>
-/// The connection handles of a shape, and the side a dragged connector end snaps to.
+/// The connection handles of a shape, the side a new connector snaps to, and the point of a side a
+/// dragged connector end attaches at.
 /// </summary>
 public static class ConnectionHandles
 {
@@ -35,6 +36,18 @@ public static class ConnectionHandles
 
     /// <summary>How close, in screen pixels, a press must land to a handle to take it.</summary>
     public const double HitRadius = 7;
+
+    /// <summary>
+    /// How close, in screen pixels, a dragged connector end must come to a shape's side to attach at
+    /// that point of it.
+    /// </summary>
+    public const double FaceDistance = 12;
+
+    /// <summary>
+    /// How close, in screen pixels, to the middle of a side a dragged end snaps to the side's usual
+    /// anchor (no position).
+    /// </summary>
+    public const double MiddleSnapDistance = 6;
 
     private static readonly AnchorSide[] Sides = [AnchorSide.Top, AnchorSide.Right, AnchorSide.Bottom, AnchorSide.Left];
 
@@ -83,8 +96,51 @@ public static class ConnectionHandles
     }
 
     /// <summary>
-    /// The side a connector end dropped on a shape attaches to: the side whose anchor is within
-    /// <see cref="SnapDistance"/> of the point, else <see cref="AnchorSide.Auto"/>.
+    /// Where along a shape's sides a dragged connector end attaches: for each side, the point of the
+    /// outline level with the pointer (<see cref="ConnectorGeometry.AnchorPoint(Shape, AnchorSide, double?)"/>
+    /// at the pointer's position along the side); the nearest within <see cref="FaceDistance"/> wins.
+    /// Its position is rounded to 4 decimals, or none within <see cref="MiddleSnapDistance"/> of the
+    /// side's usual anchor. Distances are on screen, so they hold at every zoom and rotation.
+    /// </summary>
+    /// <param name="shape">The shape.</param>
+    /// <param name="viewport">The view.</param>
+    /// <param name="screen">The pointer, in screen coordinates.</param>
+    /// <returns>The side and position, or <see langword="null"/> when no side is close enough.</returns>
+    public static (AnchorSide Side, double? Position)? SideAt(Shape shape, Viewport viewport, Point2D screen)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+        ArgumentNullException.ThrowIfNull(viewport);
+
+        Point2D local = ShapeBounds.WorldToLocal(shape, viewport.ToWorld(screen));
+        (AnchorSide Side, double Position)? best = null;
+        double bestDistance = FaceDistance;
+
+        foreach (AnchorSide side in Sides)
+        {
+            double along = side is AnchorSide.Top or AnchorSide.Bottom ? local.X / shape.Width : local.Y / shape.Height;
+            double position = double.IsFinite(along) ? Math.Clamp(along, 0, 1) : 0.5;
+            double distance = (viewport.ToScreen(ConnectorGeometry.AnchorPoint(shape, side, position)) - screen).Length;
+
+            if (distance <= bestDistance)
+            {
+                best = (side, position);
+                bestDistance = distance;
+            }
+        }
+
+        if (best is not { } found)
+        {
+            return null;
+        }
+
+        bool atMiddle = (viewport.ToScreen(ConnectorGeometry.AnchorPoint(shape, found.Side)) - screen).Length <= MiddleSnapDistance;
+
+        return (found.Side, atMiddle ? null : Math.Round(found.Position, 4));
+    }
+
+    /// <summary>
+    /// The side a connector end dropped on a shape attaches to while a connector is drawn: the side
+    /// whose anchor is within <see cref="SnapDistance"/> of the point, else <see cref="AnchorSide.Auto"/>.
     /// </summary>
     /// <param name="shape">The shape.</param>
     /// <param name="viewport">The view.</param>

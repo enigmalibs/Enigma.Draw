@@ -119,4 +119,25 @@ public sealed class DiagramRendererTests
 
         Assert.True(big > small, $"{big} lines at 40 should be more than {small} at 13.");
     }
+
+    [Fact]
+    public void TheStrokeThickness_ReachesEveryLine()
+    {
+        DiagramRenderer thick = new(ApproximateTextMeasurer.Instance) { StrokeThickness = 3 };
+        DiagramDocument document = With(
+            new GeometricShape { Id = "a", Kind = ShapeKind.Cylinder },
+            new UmlClassifierShape { Id = "u", X = 300 }) with
+        {
+            Connectors = [new Connector { Id = "c", Kind = ConnectorKind.Arrow, Source = ConnectorEnd.Free(new Point2D(0, 200)), Target = ConnectorEnd.Free(new Point2D(100, 200)) }],
+        };
+        RecordingSurface surface = new();
+
+        thick.Render(document, surface, DiagramTheme.Light);
+
+        double[] widths = [.. surface.Calls.OfType<RecordingSurface.PathCall>().Where(path => path.Stroke is not null).Select(path => path.Stroke!.Value.Thickness)];
+        Assert.Equal(3, Renderer.StrokeThickness * 2);
+        Assert.Contains(1.5, widths);
+        Assert.All(widths, width => Assert.True(width is 3 or 1.5, $"Unexpected width {width}."));
+        Assert.True(widths.Count(width => width == 3) >= 4, "Outline, cylinder lid, classifier box, connector line and cap.");
+    }
 }

@@ -125,10 +125,11 @@ public static class TextEditing
     }
 
     /// <summary>
-    /// The size of the text an editor edits, at 100 %.
+    /// The size of the text an editor edits, at 100 %, before an element's own font: a shape's and a
+    /// classifier's own sizes are in <see cref="FontOf"/>.
     /// </summary>
     /// <param name="part">The part.</param>
-    /// <returns>Its font size, in world units.</returns>
+    /// <returns>Its default font size, in world units.</returns>
     public static double FontSizeOf(TextEditPart part) => part switch
     {
         TextEditPart.ConnectorLabel => DiagramRenderer.ConnectorLabelFontSize,
@@ -138,8 +139,8 @@ public static class TextEditing
     };
 
     /// <summary>
-    /// How the text an editor edits is set, at 100 %: a shape's text in its own size and family, the
-    /// other parts in their fixed sizes and the default font.
+    /// How the text an editor edits is set, at 100 %: a shape's text and a classifier's rows in their
+    /// own size and family, a connector label in its fixed size and the default font.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="target">The text.</param>
@@ -149,9 +150,13 @@ public static class TextEditing
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(target);
 
-        return target.Part == TextEditPart.ShapeText && Find(document, target) is GeometricShape shape
-            ? DiagramRenderer.TextStyleOf(shape)
-            : new TextStyle(FontSizeOf(target.Part));
+        return (target.Part, Find(document, target)) switch
+        {
+            (TextEditPart.ShapeText, GeometricShape shape) => DiagramRenderer.TextStyleOf(shape),
+            (TextEditPart.UmlName, UmlClassifierShape classifier) => UmlClassifierLayout.NameStyle(classifier),
+            (TextEditPart.UmlAttribute or TextEditPart.UmlOperation or TextEditPart.UmlLiteral, UmlClassifierShape classifier) => UmlClassifierLayout.MemberStyle(classifier),
+            _ => new TextStyle(FontSizeOf(target.Part)),
+        };
     }
 
     /// <summary>
@@ -243,48 +248,39 @@ public static class TextEditing
         }
     }
 
+    // The compartment the row is typed in decides what it is: an operation gets a parameter list when
+    // it has none, and a row edited in place is never moved to the other compartment.
     private static TextEditTarget? CommitMember(DiagramEditor editor, UmlClassifierShape classifier, TextEditTarget target, string trimmed, CommitReason reason)
     {
         string id = classifier.Id;
-        bool fromOperations = target.Part == TextEditPart.UmlOperation;
+        bool isOperation = target.Part == TextEditPart.UmlOperation;
 
         if (trimmed.Length == 0)
         {
             if (!target.IsNew)
             {
-                editor.UpdateClassifier(id, shape => Remove(shape, fromOperations, target.Index));
+                editor.UpdateClassifier(id, shape => Remove(shape, isOperation, target.Index));
             }
 
             return null;
         }
 
-        UmlMember member = UmlMemberText.Parse(trimmed);
-        bool toOperations = UmlMemberText.IsOperation(member.Signature);
+        UmlMember parsed = UmlMemberText.Parse(trimmed);
+        UmlMember member = isOperation ? UmlMemberText.AsOperation(parsed) : parsed;
 
         editor.UpdateClassifier(id, shape =>
         {
-            ImmutableList<UmlMember> source = fromOperations ? shape.Operations : shape.Attributes;
+            ImmutableList<UmlMember> list = isOperation ? shape.Operations : shape.Attributes;
+            ImmutableList<UmlMember> next = !target.IsNew && Has(list, target.Index) ? list.SetItem(target.Index, member) : list.Add(member);
 
-            if (!target.IsNew && Has(source, target.Index) && fromOperations == toOperations)
-            {
-                return fromOperations
-                    ? shape with { Operations = shape.Operations.SetItem(target.Index, member) }
-                    : shape with { Attributes = shape.Attributes.SetItem(target.Index, member) };
-            }
-
-            UmlClassifierShape without = target.IsNew ? shape : Remove(shape, fromOperations, target.Index);
-
-            return toOperations
-                ? without with { Operations = without.Operations.Add(member) }
-                : without with { Attributes = without.Attributes.Add(member) };
+            return isOperation ? shape with { Operations = next } : shape with { Attributes = next };
         });
 
-        TextEditPart destination = toOperations ? TextEditPart.UmlOperation : TextEditPart.UmlAttribute;
-        TextEditPart other = toOperations ? TextEditPart.UmlAttribute : TextEditPart.UmlOperation;
+        TextEditPart other = isOperation ? TextEditPart.UmlAttribute : TextEditPart.UmlOperation;
 
         return reason switch
         {
-            CommitReason.Enter => new TextEditTarget(id, destination, -1, IsNew: true),
+            CommitReason.Enter => new TextEditTarget(id, target.Part, -1, IsNew: true),
             CommitReason.Tab => new TextEditTarget(id, other, -1, IsNew: true),
             _ => null,
         };
@@ -315,7 +311,7 @@ public static class TextEditing
         {
             Rect2D compartment = layout.Compartments.FirstOrDefault(candidate => candidate.Part == part).Bounds;
             int rows = layout.Rows.Count(row => row.Part == part);
-            local = new Rect2D(0, compartment.Y + UmlClassifierLayout.CompartmentPaddingY + (rows * UmlClassifierLayout.LineHeight), compartment.Width, UmlClassifierLayout.LineHeight);
+            local = new Rect2D(0, compartment.Y + layout.CompartmentPaddingY + (rows * layout.LineHeight), compartment.Width, layout.LineHeight);
         }
         else
         {

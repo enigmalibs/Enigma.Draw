@@ -136,18 +136,18 @@ public sealed class UmlInspectorViewModelTests
     }
 
     [Fact]
-    public void AParameterList_MovesTheMember()
+    public void AMember_StaysInItsCompartment_AndAnOperationKeepsAParameterList()
     {
         _uml.Attributes[1].Signature = "Total(): decimal";
 
-        Assert.Equal(["id: int"], C.Attributes.Select(member => member.Signature));
-        Assert.Equal(["Save(): void", "Total(): decimal"], C.Operations.Select(member => member.Signature));
-        Assert.Equal(2, _uml.Operations.Count);
+        Assert.Equal(["id: int", "Total(): decimal"], C.Attributes.Select(member => member.Signature));
+        Assert.Equal(["Save(): void"], C.Operations.Select(member => member.Signature));
+        Assert.Single(_uml.Operations);
         AssertOneStep();
 
         _uml.Operations[0].Signature = "saved: bool";
-        Assert.Equal(["id: int", "total: decimal", "saved: bool"], C.Attributes.Select(member => member.Signature));
-        Assert.Empty(C.Operations);
+        Assert.Equal(["saved(): bool"], C.Operations.Select(member => member.Signature));
+        Assert.Equal(["id: int", "total: decimal"], C.Attributes.Select(member => member.Signature));
     }
 
     [Fact]

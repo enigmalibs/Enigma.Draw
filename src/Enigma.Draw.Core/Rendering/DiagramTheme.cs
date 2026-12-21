@@ -30,6 +30,7 @@ public readonly record struct ShapeStyle(ColorValue Fill, ColorValue Stroke, Col
 public sealed class DiagramTheme
 {
     private readonly IReadOnlyDictionary<ShapeColor, ShapeStyle> _styles;
+    private DiagramTheme? _icons;
 
     private DiagramTheme(
         DiagramThemeKind kind,
@@ -53,6 +54,21 @@ public sealed class DiagramTheme
             styles[color] = new ShapeStyle(ColorValue.Parse(fill), ColorValue.Parse(stroke), Text);
         }
 
+        _styles = styles;
+    }
+
+    // A copy whose default outline and default connector are drawn in another colour.
+    private DiagramTheme(DiagramTheme source, ColorValue ink)
+    {
+        Kind = source.Kind;
+        CanvasBackground = source.CanvasBackground;
+        GridDot = source.GridDot;
+        Text = source.Text;
+        ConnectorStroke = ink;
+        Accent = source.Accent;
+
+        Dictionary<ShapeColor, ShapeStyle> styles = new(source._styles);
+        styles[ShapeColor.Default] = styles[ShapeColor.Default] with { Stroke = ink };
         _styles = styles;
     }
 
@@ -140,6 +156,14 @@ public sealed class DiagramTheme
     /// <param name="kind">The kind.</param>
     /// <returns>The theme.</returns>
     public static DiagramTheme For(DiagramThemeKind kind) => kind == DiagramThemeKind.Dark ? Dark : Light;
+
+    /// <summary>
+    /// The variant small previews — the palette's shapes and connectors — are drawn in: the default
+    /// outline and the default connector take the text colour, so they read like the other icons
+    /// instead of a gray that looks disabled. The other colours are unchanged.
+    /// </summary>
+    /// <returns>The preview variant of this theme; the same instance on every call.</returns>
+    public DiagramTheme ForIcons() => _icons ??= new DiagramTheme(this, Text);
 
     /// <summary>
     /// The colours of a palette entry; an unknown entry is drawn as <see cref="ShapeColor.Default"/>.

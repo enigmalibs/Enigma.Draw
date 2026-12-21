@@ -149,5 +149,31 @@ public sealed class InspectorViewTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
-}
 
+    [Fact]
+    public void AClassifier_ShowsTheFontFields_WithoutTheTextBox()
+        => fixture.Run(() =>
+        {
+            DiagramSession session = new(
+                new DiagramEditor(DiagramDocument.Empty with { Shapes = [new UmlClassifierShape { Id = "u", FontSize = 16 }] }),
+                new AvaloniaTextMeasurer());
+            ActiveSession active = new() { Current = session };
+            InspectorView inspector = new() { DataContext = new InspectorViewModel(active, new ArrangeCommandsViewModel(active), new FakeIconPicker(), new FakeFontCatalog("DejaVu Sans")) };
+            Window window = new() { Content = inspector, Width = 300, Height = 900 };
+            window.Show();
+            session.Editor.Select(["u"]);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(inspector.FindControl<StackPanel>("TextSection")!.IsEffectivelyVisible);
+            Assert.False(inspector.FindControl<MultiLineTextEditor>("TextField")!.IsEffectivelyVisible);
+            Assert.Equal(16, inspector.FindControl<DoubleEditor>("FontSizeField")!.Value);
+
+            inspector.FindControl<ComboBox>("FontFamilyBox")!.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("DejaVu Sans", ((UmlClassifierShape)session.Editor.Document.Shapes[0]).FontFamily);
+
+            window.Close();
+        });
+}

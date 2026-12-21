@@ -134,6 +134,40 @@ public sealed class ContextMenuTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void TheShapeMenu_OffersTheConnectionPoints_EnabledOnceAConnectorMeetsTheShape()
+    {
+        using TempFolder folder = new();
+
+        fixture.Run(() =>
+        {
+            using IHost host = CompositionRootTests.BuildHost(folder);
+            (MainWindow window, MainWindowViewModel viewModel, DiagramView view, DiagramCanvas canvas) = Open(host);
+            viewModel.Palette.Categories[0].Items[0].AddHereCommand.Execute(null);
+            Core.Editing.DiagramEditor editor = SessionOf(view).Editor;
+            Shape shape = editor.Document.Shapes.Single();
+            Core.Geometry.Point2D centre = SessionOf(view).Viewport.ToScreen(shape.Center);
+
+            RightClick(window, canvas, new Point(centre.X, centre.Y));
+
+            MenuItem points = view.ShapeMenu.Items.OfType<MenuItem>().Single(item => item.Tag as string == "ConnectionPoints");
+            MenuItem[] entries = [.. points.Items.OfType<MenuItem>()];
+            Assert.Equal(["_Distribute Evenly", "_Regroup in the Middle", "_Automatic"], entries.Select(entry => entry.Header as string));
+            Assert.All(entries, entry => Assert.False(entry.Command!.CanExecute(null)));
+            view.ShapeMenu.Close();
+
+            editor.AddConnector(new Connector { Id = "c", Source = ConnectorEnd.Attached(shape.Id), Target = ConnectorEnd.Free(new Core.Geometry.Point2D(shape.X + 400, shape.Y)) });
+            editor.Select([shape.Id]);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.All(entries, entry => Assert.True(entry.Command!.CanExecute(null)));
+            entries[0].Command!.Execute(null);
+            Assert.Equal(AnchorSide.Right, editor.Document.Connectors.Single().Source.Side);
+
+            window.Close();
+        });
+    }
+
+    [Fact]
     public void ARightClickOnAConnector_OpensTheConnectorMenu()
     {
         using TempFolder folder = new();

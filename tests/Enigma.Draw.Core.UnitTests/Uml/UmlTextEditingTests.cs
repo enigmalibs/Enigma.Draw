@@ -35,8 +35,8 @@ public sealed class UmlTextEditingTests
         TextEditTarget? next = Commit(new TextEditTarget("c", TextEditPart.UmlName), "Order");
         Assert.Equal(New(TextEditPart.UmlAttribute), next);
 
-        next = Commit(next!, "- id: int");
-        Assert.Equal(New(TextEditPart.UmlAttribute), next);
+        next = Commit(next!, "- id: int", CommitReason.Tab);
+        Assert.Equal(New(TextEditPart.UmlOperation), next);
 
         next = Commit(next!, "+ Total(): decimal");
         Assert.Equal(New(TextEditPart.UmlOperation), next);
@@ -66,15 +66,49 @@ public sealed class UmlTextEditingTests
     }
 
     [Fact]
-    public void AnAttributeEditedIntoAnOperation_MovesToTheOperations()
+    public void AnAttributeEditedWithAParameterList_StaysAnAttribute()
     {
         _session = SessionWith(new UmlClassifierShape { Id = "c", Attributes = [Member("a: int"), Member("b: int")] });
 
         TextEditTarget? next = Commit(new TextEditTarget("c", TextEditPart.UmlAttribute, 0), "+ Run(): void");
 
-        Assert.Equal([Member("b: int")], C.Attributes);
-        Assert.Equal([Member("+ Run(): void")], C.Operations);
+        Assert.Equal([Member("+ Run(): void"), Member("b: int")], C.Attributes);
+        Assert.Empty(C.Operations);
+        Assert.Equal(New(TextEditPart.UmlAttribute), next);
+    }
+
+    [Theory]
+    [InlineData("+ Save", "+ Save()")]
+    [InlineData("count: int", "count(): int")]
+    [InlineData("# Load(path: string): bool", "# Load(path: string): bool")]
+    public void TheOperationsPlus_AddsAnOperation_WhateverIsTyped(string typed, string expected)
+    {
+        TextEditTarget? next = Commit(New(TextEditPart.UmlOperation), typed);
+
+        Assert.Equal([Member(expected)], C.Operations);
+        Assert.Empty(C.Attributes);
         Assert.Equal(New(TextEditPart.UmlOperation), next);
+    }
+
+    [Fact]
+    public void TheAttributesPlus_AddsAnAttribute_EvenWithAParameterList()
+    {
+        TextEditTarget? next = Commit(New(TextEditPart.UmlAttribute), "callback()");
+
+        Assert.Equal([Member("callback()")], C.Attributes);
+        Assert.Empty(C.Operations);
+        Assert.Equal(New(TextEditPart.UmlAttribute), next);
+    }
+
+    [Fact]
+    public void AnOperationEditedWithoutAParameterList_StaysAnOperation()
+    {
+        _session = SessionWith(new UmlClassifierShape { Id = "c", Operations = [Member("Go()"), Member("Stop()")] });
+
+        Commit(new TextEditTarget("c", TextEditPart.UmlOperation, 1), "Halt: void");
+
+        Assert.Equal([Member("Go()"), Member("Halt(): void")], C.Operations);
+        Assert.Empty(C.Attributes);
     }
 
     [Fact]

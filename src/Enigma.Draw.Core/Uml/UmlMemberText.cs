@@ -97,6 +97,29 @@ public static class UmlMemberText
     }
 
     /// <summary>
+    /// A member as an operation: unchanged when its signature has a parameter list, else with an empty
+    /// one after its name — before the type when there is one (<c>count: int</c> → <c>count(): int</c>),
+    /// else at the end (<c>Save</c> → <c>Save()</c>). An empty signature stays empty.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <returns>The member with a parameter list.</returns>
+    public static UmlMember AsOperation(UmlMember member)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        string signature = member.Signature;
+
+        if (signature.Length == 0 || IsOperation(signature))
+        {
+            return member;
+        }
+
+        int colon = signature.IndexOf(':', StringComparison.Ordinal);
+
+        return member with { Signature = colon < 0 ? signature + "()" : signature[..colon].TrimEnd() + "()" + signature[colon..] };
+    }
+
+    /// <summary>
     /// Whether a signature is an operation's: it has a parameter list.
     /// </summary>
     /// <param name="signature">The signature.</param>

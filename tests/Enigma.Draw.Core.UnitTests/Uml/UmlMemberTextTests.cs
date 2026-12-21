@@ -50,4 +50,17 @@ public sealed class UmlMemberTextTests
     [InlineData("name: string", false)]
     public void IsOperation_LooksForAParameterList(string signature, bool expected)
         => Assert.Equal(expected, UmlMemberText.IsOperation(signature));
+
+    [Theory]
+    [InlineData("Save", "Save()")]
+    [InlineData("count: int", "count(): int")]
+    [InlineData("name : string", "name(): string")]
+    [InlineData("Run(x: int): void", "Run(x: int): void")]
+    [InlineData("", "")]
+    public void AsOperation_AddsAParameterListAfterTheName(string signature, string expected)
+    {
+        UmlMember member = new() { Visibility = UmlVisibility.Public, Signature = signature, IsStatic = true };
+
+        Assert.Equal(member with { Signature = expected }, UmlMemberText.AsOperation(member));
+    }
 }

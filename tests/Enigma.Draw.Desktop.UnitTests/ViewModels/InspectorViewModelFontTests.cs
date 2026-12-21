@@ -10,7 +10,8 @@ using Xunit;
 namespace Enigma.Draw.Desktop.UnitTests.ViewModels;
 
 /// <summary>
-/// The font fields: shown for geometric shapes, a shared value or none, and a value set goes to all.
+/// The font fields: shown for geometric shapes and classifiers, a shared value or none, and a value
+/// set goes to all.
 /// </summary>
 public sealed class InspectorViewModelFontTests
 {
@@ -120,18 +121,49 @@ public sealed class InspectorViewModelFontTests
         Assert.False(_editor.CanUndo);
     }
 
-    [Theory]
-    [InlineData("i")]
-    [InlineData("u")]
-    public void AnIconOrAClassifier_InTheSelection_HidesTheFontFields(string other)
+    [Fact]
+    public void AnIcon_InTheSelection_HidesTheFontFields()
     {
-        _editor.Select(["a", other]);
+        _editor.Select(["a", "i"]);
 
         Assert.False(_inspector.ShowFont);
         Assert.Null(_inspector.FontSize);
 
         _inspector.FontSize = 40;
         Assert.Equal(13, Shape("a").FontSize);
+    }
+
+    [Fact]
+    public void AClassifier_ShowsTheFontFields_AndTakesTheFont()
+    {
+        _editor.Select(["u"]);
+
+        Assert.True(_inspector.ShowFont);
+        Assert.False(_inspector.ShowText);
+        Assert.Equal(UmlClassifierShape.DefaultFontSize, _inspector.FontSize);
+        Assert.Equal(FontFamilyChoice.Default, _inspector.FontFamily);
+
+        _inspector.FontSize = 18;
+        _inspector.FontFamily = _inspector.FontFamilies[2];
+
+        UmlClassifierShape classifier = (UmlClassifierShape)_editor.Document.Shapes.Single(shape => shape.Id == "u");
+        Assert.Equal((18d, "DejaVu Serif"), (classifier.FontSize, classifier.FontFamily));
+    }
+
+    [Fact]
+    public void AClassifierWithAGeometricShape_ShowsTheirCommonValues()
+    {
+        _editor.Select(["a", "u"]);
+
+        Assert.True(_inspector.ShowFont);
+        Assert.Null(_inspector.FontSize);
+        Assert.Equal(FontFamilyChoice.Default, _inspector.FontFamily);
+
+        _inspector.FontSize = 16;
+
+        Assert.Equal(16, Shape("a").FontSize);
+        Assert.Equal(16, ((UmlClassifierShape)_editor.Document.Shapes.Single(shape => shape.Id == "u")).FontSize);
+        Assert.Equal(16, _inspector.FontSize);
     }
 
     [Fact]

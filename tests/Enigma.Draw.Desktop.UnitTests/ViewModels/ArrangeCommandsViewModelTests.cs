@@ -151,4 +151,32 @@ public sealed class ArrangeCommandsViewModelTests
         Assert.Equal("Pin", _arrange.PinHeader);
         Assert.True(editor.Document.Shapes.Single(shape => shape.Id == "x").Pinned);
     }
+
+    [Fact]
+    public void TheConnectionPointCommands_NeedAConnectorOnASelectedShape_AndArrangeItsEnds()
+    {
+        DiagramSession session = new(
+            new DiagramEditor(DiagramDocument.Empty with
+            {
+                Shapes = [new GeometricShape { Id = "a" }, new GeometricShape { Id = "b", X = 300 }, new GeometricShape { Id = "lone", Y = 400 }],
+                Connectors = [new Connector { Id = "ab", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") }],
+            }),
+            ApproximateTextMeasurer.Instance);
+        _active.Current = session;
+        DiagramEditor editor = session.Editor;
+
+        editor.Select(["lone"]);
+        Assert.False(_arrange.DistributeConnectionPointsCommand.CanExecute(null));
+
+        editor.Select(["a"]);
+        Assert.True(_arrange.DistributeConnectionPointsCommand.CanExecute(null));
+        Assert.True(_arrange.RegroupConnectionPointsCommand.CanExecute(null));
+        Assert.True(_arrange.ResetConnectionPointsCommand.CanExecute(null));
+
+        _arrange.RegroupConnectionPointsCommand.Execute(null);
+        Assert.Equal(ConnectorEnd.Attached("a", AnchorSide.Right), editor.Document.Connectors[0].Source);
+
+        _arrange.ResetConnectionPointsCommand.Execute(null);
+        Assert.Equal(ConnectorEnd.Attached("a"), editor.Document.Connectors[0].Source);
+    }
 }

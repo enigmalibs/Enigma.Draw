@@ -140,7 +140,8 @@ public static class DiagramValidator
         return icon == shape.Icon && weight == shape.Weight ? shape : shape with { Icon = icon, Weight = weight };
     }
 
-    // A hand-edited file may hold nulls or undefined values; only a class can be abstract.
+    // A hand-edited file may hold nulls or undefined values; only a class can be abstract. The font
+    // follows the geometric shapes' rules.
     private static UmlClassifierShape NormalizeClassifier(UmlClassifierShape shape)
     {
         UmlClassifierKind kind = Enum.IsDefined(shape.Kind) ? shape.Kind : UmlClassifierKind.Class;
@@ -151,11 +152,26 @@ public static class DiagramValidator
         ImmutableList<string> literals = shape.Literals is null ? []
             : shape.Literals.Contains(null!) ? [.. shape.Literals.Where(literal => literal is not null)]
             : shape.Literals;
+        double fontSize = double.IsFinite(shape.FontSize)
+            ? Math.Clamp(shape.FontSize, GeometricShape.MinFontSize, GeometricShape.MaxFontSize)
+            : UmlClassifierShape.DefaultFontSize;
+        string? family = string.IsNullOrWhiteSpace(shape.FontFamily) ? null : shape.FontFamily.Trim();
 
         return kind == shape.Kind && isAbstract == shape.IsAbstract && ReferenceEquals(name, shape.Name)
             && ReferenceEquals(attributes, shape.Attributes) && ReferenceEquals(operations, shape.Operations) && ReferenceEquals(literals, shape.Literals)
+            && fontSize == shape.FontSize && family == shape.FontFamily
                 ? shape
-                : shape with { Kind = kind, IsAbstract = isAbstract, Name = name, Attributes = attributes, Operations = operations, Literals = literals };
+                : shape with
+                {
+                    Kind = kind,
+                    IsAbstract = isAbstract,
+                    Name = name,
+                    Attributes = attributes,
+                    Operations = operations,
+                    Literals = literals,
+                    FontSize = fontSize,
+                    FontFamily = family,
+                };
     }
 
     private static ImmutableList<UmlMember> NormalizeMembers(ImmutableList<UmlMember>? members)
@@ -223,14 +239,22 @@ public static class DiagramValidator
 
         if (end.ShapeId is not null && shapeIds.Contains(end.ShapeId))
         {
-            return end;
+            double? position = NormalizePosition(end);
+
+            return position == end.Position ? end : end with { Position = position };
         }
 
         if (end.Point is { } point && double.IsFinite(point.X) && double.IsFinite(point.Y))
         {
-            return end.ShapeId is null ? end : end with { ShapeId = null };
+            return end.ShapeId is null && end.Position is null ? end : end with { ShapeId = null, Position = null };
         }
 
         return null;
     }
+
+    // A position along a fixed side, from 0 to 1; none on an automatic side or when it is not a number.
+    private static double? NormalizePosition(ConnectorEnd end)
+        => end.Side != AnchorSide.Auto && end.Position is { } position && double.IsFinite(position)
+            ? Math.Clamp(position, 0, 1)
+            : null;
 }

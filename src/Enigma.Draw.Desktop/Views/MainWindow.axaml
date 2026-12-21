@@ -3,6 +3,7 @@
         xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
         xmlns:views="using:Enigma.Draw.Desktop.Views"
         xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
+        xmlns:app="using:Enigma.Draw.Desktop.Controls"
         xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
         xmlns:infoBar="using:Enigma.Avalonia.Desktop.Controls.InfoBar"
         x:Class="Enigma.Draw.Desktop.Views.MainWindow"
@@ -30,6 +31,24 @@
   </Window.Resources>
 
   <Window.Styles>
+    <!-- A side panel's draggable border: a transparent strip straddling the panel's inner edge, mostly
+         over the canvas so the panel keeps its scroll bar, with an accent line while it is hovered or
+         dragged. -->
+    <Style Selector="app|PanelResizer">
+      <Setter Property="Width" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="ZIndex" Value="1" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Border x:Name="PART_Line" Width="2" HorizontalAlignment="Center" Background="Transparent" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="app|PanelResizer:pointerover /template/ Border#PART_Line, app|PanelResizer:pressed /template/ Border#PART_Line">
+      <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
+    </Style>
     <!-- The menu bar: separated from the content by the same hairline as the status bar. -->
     <Style Selector="Border.menuBar">
       <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
@@ -175,6 +194,11 @@
               <MenuItem Header="_Horizontally" Command="{Binding Arrange.DistributeHorizontallyCommand}" />
               <MenuItem Header="_Vertically" Command="{Binding Arrange.DistributeVerticallyCommand}" />
             </MenuItem>
+            <MenuItem x:Name="ConnectionPointsItem" Header="Connection Po_ints">
+              <MenuItem Header="_Distribute Evenly" Command="{Binding Arrange.DistributeConnectionPointsCommand}" />
+              <MenuItem Header="_Regroup in the Middle" Command="{Binding Arrange.RegroupConnectionPointsCommand}" />
+              <MenuItem Header="_Automatic" Command="{Binding Arrange.ResetConnectionPointsCommand}" />
+            </MenuItem>
             <Separator />
             <MenuItem Header="Bring to _Front" Command="{Binding Arrange.BringToFrontCommand}" InputGesture="Ctrl+Shift+F" />
             <MenuItem Header="Send to _Back" Command="{Binding Arrange.SendToBackCommand}" InputGesture="Ctrl+Shift+B" />
@@ -240,16 +264,38 @@
         </DockPanel>
       </Border>
 
+      <!-- Each side panel's width follows the settings; the strip over its inner edge resizes it and
+           saves the width when it is let go. -->
       <Grid x:Name="ContentArea" ColumnDefinitions="Auto,*,Auto">
         <views:PaletteView x:Name="Palette"
                            Grid.Column="0"
                            DataContext="{Binding Palette}"
+                           Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.PaletteWidth}"
                            IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowPalette}" />
         <views:WorkspaceView x:Name="Workspace" Grid.Column="1" DataContext="{Binding Workspace}" />
         <views:InspectorView x:Name="Inspector"
                              Grid.Column="2"
                              DataContext="{Binding Inspector}"
+                             Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.InspectorWidth}"
                              IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowInspector}" />
+        <app:PanelResizer x:Name="PaletteResizer"
+                          Grid.Column="0"
+                          HorizontalAlignment="Right"
+                          Margin="0,0,-4,0"
+                          Edge="Right"
+                          PanelWidth="{Binding View.PaletteWidth}"
+                          CompletedCommand="{Binding View.SavePanelWidthsCommand}"
+                          IsVisible="{Binding View.ShowPalette}"
+                          AutomationProperties.Name="Resize the shapes panel" />
+        <app:PanelResizer x:Name="InspectorResizer"
+                          Grid.Column="2"
+                          HorizontalAlignment="Left"
+                          Margin="-4,0,0,0"
+                          Edge="Left"
+                          PanelWidth="{Binding View.InspectorWidth}"
+                          CompletedCommand="{Binding View.SavePanelWidthsCommand}"
+                          IsVisible="{Binding View.ShowInspector}"
+                          AutomationProperties.Name="Resize the inspector panel" />
       </Grid>
     </DockPanel>
 

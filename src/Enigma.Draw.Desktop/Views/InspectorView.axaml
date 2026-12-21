@@ -299,8 +299,8 @@
                     Command="{Binding ReverseCommand}" />
           </StackPanel>
 
-          <!-- Geometric shapes: the text of a single one, and the font of one or several ("Mixed" when
-               they differ). -->
+          <!-- Geometric shapes and UML classifiers: the text of a single geometric shape, and the font of
+               one or several ("Mixed" when they differ). -->
           <StackPanel x:Name="TextSection" IsVisible="{Binding ShowFont}">
             <TextBlock Classes="section" Text="Text" />
             <editors:MultiLineTextEditor x:Name="TextField"
