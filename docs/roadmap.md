@@ -42,4 +42,4 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-30F3 | Font size & family for shape text      | DONE   | docs/plan/FEATURE-30F3.md |
 | - PHASE01    | Font model, rendering & file format    | DONE   | (in FEATURE-30F3.md)      |
 | - PHASE02    | Font fields in the inspector           | DONE   | (in FEATURE-30F3.md)      |
-| FEATURE-55C8 | Marquee prefers shapes over connectors | TODO   | docs/plan/FEATURE-55C8.md |
+| FEATURE-55C8 | Marquee prefers shapes over connectors | DONE   | docs/plan/FEATURE-55C8.md |

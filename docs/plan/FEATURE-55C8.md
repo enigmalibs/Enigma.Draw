@@ -1,6 +1,6 @@
 # FEATURE-55C8 — Marquee prefers shapes over connectors
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-55c8-marquee-prefers-shapes`
 **Run:** feature/2026-12-21-creation-modes-fonts-selection

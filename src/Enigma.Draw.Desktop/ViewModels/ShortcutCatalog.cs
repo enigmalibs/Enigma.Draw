@@ -71,7 +71,7 @@ public static class ShortcutCatalog
         [
             new("Click a palette shape, then the canvas", "Place the shape where you click"),
             new("Click / Shift+click", "Select / add to or remove from the selection"),
-            new("Drag on empty canvas", "Select the shapes in the rectangle"),
+            new("Drag on empty canvas", "Select the shapes in the rectangle, or its connectors when it holds no shape"),
             new("Drag", "Move the selection"),
             new("Shift while dragging", "Move along one axis"),
             new("Arrows / Shift+arrows / Ctrl+arrows", "Move by 1 / 10 / 50"),

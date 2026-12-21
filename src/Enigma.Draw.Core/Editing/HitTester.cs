@@ -121,6 +121,22 @@ public static class HitTester
         return ids;
     }
 
+    /// <summary>
+    /// What a rubber band selects: the shapes it touches when there is at least one, else the
+    /// connectors it touches.
+    /// </summary>
+    /// <param name="document">The diagram.</param>
+    /// <param name="world">The band, in world units.</param>
+    /// <returns>Their ids.</returns>
+    public static IReadOnlyList<string> MarqueeSelection(DiagramDocument document, Rect2D world)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        IReadOnlyList<string> shapes = ShapesIn(document, world);
+
+        return shapes.Count > 0 ? shapes : ElementsIn(document, world);
+    }
+
     private static bool Crosses(IReadOnlyList<Point2D> points, Rect2D area)
     {
         if (points.Any(area.Contains))

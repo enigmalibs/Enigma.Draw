@@ -495,7 +495,8 @@ public sealed class InteractionController
 
             case Gesture.Marquee when MarqueeScreen is { } band:
                 Rect2D world = Rect2D.FromPoints(Viewport.ToWorld(band.TopLeft), Viewport.ToWorld(band.BottomRight));
-                IReadOnlyList<string> inside = HitTester.ElementsIn(Editor.Document, world);
+                // Shapes win over connectors; a band holding no shape takes the connectors.
+                IReadOnlyList<string> inside = HitTester.MarqueeSelection(Editor.Document, world);
                 Editor.Select(_marqueeAdds ? _gestureSelection.Union(inside) : inside);
                 break;
 
