@@ -7,7 +7,8 @@ namespace Enigma.Draw.Core.Rendering;
 /// <param name="Bold">Whether it is bold.</param>
 /// <param name="Italic">Whether it is italic.</param>
 /// <param name="Underline">Whether it is underlined.</param>
-public readonly record struct TextStyle(double FontSize, bool Bold = false, bool Italic = false, bool Underline = false);
+/// <param name="FontFamily">The font family's name; <see langword="null"/> for the default font.</param>
+public readonly record struct TextStyle(double FontSize, bool Bold = false, bool Italic = false, bool Underline = false, string? FontFamily = null);
 
 /// <summary>
 /// The measured size of one line of text.

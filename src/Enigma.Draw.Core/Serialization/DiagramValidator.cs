@@ -120,8 +120,13 @@ public static class DiagramValidator
             ? Math.Clamp(shape.CornerRadius, 0, Math.Min(shape.Width, shape.Height) / 2)
             : 0;
 
-        return radius != shape.CornerRadius || shape.Text is null
-            ? shape with { CornerRadius = radius, Text = shape.Text ?? string.Empty }
+        double fontSize = double.IsFinite(shape.FontSize)
+            ? Math.Clamp(shape.FontSize, GeometricShape.MinFontSize, GeometricShape.MaxFontSize)
+            : GeometricShape.DefaultFontSize;
+        string? family = string.IsNullOrWhiteSpace(shape.FontFamily) ? null : shape.FontFamily.Trim();
+
+        return radius != shape.CornerRadius || shape.Text is null || fontSize != shape.FontSize || family != shape.FontFamily
+            ? shape with { CornerRadius = radius, Text = shape.Text ?? string.Empty, FontSize = fontSize, FontFamily = family }
             : shape;
     }
 

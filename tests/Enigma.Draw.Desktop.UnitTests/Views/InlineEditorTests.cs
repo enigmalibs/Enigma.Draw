@@ -97,4 +97,27 @@ public sealed class InlineEditorTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+
+    [Fact]
+    public void TheEditor_SetsTheTextInTheShapesSizeAndFamily_ThenBackInTheDefaultFont()
+        => fixture.Run(() =>
+        {
+            (Window window, DiagramView view, DiagramSession session) = Show();
+            global::Avalonia.Media.FontFamily themeFont = Editor(view).FontFamily;
+            session.Editor.UpdateShape("a", shape => ((GeometricShape)shape) with { FontSize = 20, FontFamily = "DejaVu Serif" });
+
+            DoubleClick(window, new Point(100, 70));
+
+            Assert.Equal(20, Editor(view).FontSize);
+            Assert.Equal("DejaVu Serif", Editor(view).FontFamily.Name);
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            session.Editor.UpdateShape("a", shape => ((GeometricShape)shape) with { FontSize = 13, FontFamily = null });
+            DoubleClick(window, new Point(100, 70));
+
+            Assert.Equal(13, Editor(view).FontSize);
+            Assert.Equal(themeFont, Editor(view).FontFamily);
+
+            window.Close();
+        });
 }

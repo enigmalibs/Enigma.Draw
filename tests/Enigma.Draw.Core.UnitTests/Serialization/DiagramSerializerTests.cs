@@ -107,4 +107,39 @@ public sealed class DiagramSerializerTests
         Assert.Equal(3, document.Shapes.Count);
         Assert.Equal(3, document.Connectors.Count);
     }
+
+    [Fact]
+    public void AShapesFont_RoundTrips_AndTheDefaultFamilyIsLeftOut()
+    {
+        DiagramDocument document = DiagramDocument.Empty with
+        {
+            Shapes = [new GeometricShape { Id = "a", FontSize = 24, FontFamily = "DejaVu Serif" }, new GeometricShape { Id = "b" }],
+        };
+
+        string json = DiagramSerializer.Serialize(document);
+        DiagramDocument read = DiagramSerializer.Deserialize(json);
+
+        Assert.Contains("\"fontSize\": 24,", json, StringComparison.Ordinal);
+        Assert.Contains("\"fontFamily\": \"DejaVu Serif\"", json, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(json, "fontFamily"));
+        GeometricShape a = Assert.IsType<GeometricShape>(read.Shapes[0]);
+        Assert.Equal(24, a.FontSize);
+        Assert.Equal("DejaVu Serif", a.FontFamily);
+        GeometricShape b = Assert.IsType<GeometricShape>(read.Shapes[1]);
+        Assert.Equal(GeometricShape.DefaultFontSize, b.FontSize);
+        Assert.Null(b.FontFamily);
+    }
+
+    [Fact]
+    public void AShapeWithoutFontProperties_TakesTheDefaults()
+    {
+        const string Json = """
+            { "format": "enigma-draw", "version": 1, "shapes": [ { "type": "shape", "id": "a", "text": "Hi" } ] }
+            """;
+
+        GeometricShape shape = Assert.IsType<GeometricShape>(Assert.Single(DiagramSerializer.Deserialize(Json).Shapes));
+
+        Assert.Equal(13, shape.FontSize);
+        Assert.Null(shape.FontFamily);
+    }
 }

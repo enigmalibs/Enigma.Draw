@@ -136,4 +136,30 @@ public sealed class DiagramValidatorTests
         Assert.Empty(normalized.Shapes);
         Assert.Empty(normalized.Connectors);
     }
+
+    [Theory]
+    [InlineData(2, 4)]
+    [InlineData(13, 13)]
+    [InlineData(24.5, 24.5)]
+    [InlineData(1000, 400)]
+    [InlineData(double.NaN, 13)]
+    [InlineData(double.PositiveInfinity, 13)]
+    public void AFontSize_IsClampedToItsRange(double size, double expected)
+    {
+        DiagramDocument normalized = DiagramValidator.Normalize(With(Box("a") with { FontSize = size }));
+
+        Assert.Equal(expected, ((GeometricShape)normalized.Shapes[0]).FontSize);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("  DejaVu Serif ", "DejaVu Serif")]
+    public void AFontFamily_IsTrimmed_AndABlankOneIsTheDefault(string? family, string? expected)
+    {
+        DiagramDocument normalized = DiagramValidator.Normalize(With(Box("a") with { FontFamily = family }));
+
+        Assert.Equal(expected, ((GeometricShape)normalized.Shapes[0]).FontFamily);
+    }
 }

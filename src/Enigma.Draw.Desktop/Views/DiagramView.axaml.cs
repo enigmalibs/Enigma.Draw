@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -12,7 +13,9 @@ using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Interaction;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Controls;
+using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.ViewModels;
 using LayoutCanvas = Avalonia.Controls.Canvas;
 
@@ -96,7 +99,18 @@ public partial class DiagramView : UserControl
         InlineEditor.HorizontalContentAlignment = leftAligned ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         InlineEditor.PlaceholderText = PlaceholderOf(target.Part);
         AutomationProperties.SetName(InlineEditor, NameOf(target.Part));
-        InlineEditor.FontSize = TextEditing.FontSizeOf(target.Part) * viewport.Zoom;
+        TextStyle font = TextEditing.FontOf(session.Editor.Document, target);
+        InlineEditor.FontSize = font.FontSize * viewport.Zoom;
+
+        if (font.FontFamily is null)
+        {
+            InlineEditor.ClearValue(TemplatedControl.FontFamilyProperty);
+        }
+        else
+        {
+            InlineEditor.FontFamily = AvaloniaTextMeasurer.FamilyOf(font.FontFamily);
+        }
+
         InlineEditor.Width = width;
         InlineEditor.Height = height;
         LayoutCanvas.SetLeft(InlineEditor, world.Width * viewport.Zoom >= MinEditorWidth ? topLeft.X : centre.X - (width / 2));

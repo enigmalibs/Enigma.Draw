@@ -1,6 +1,6 @@
 # FEATURE-30F3 — Font size & family for shape text
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-30f3-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-creation-modes-fonts-selection
@@ -37,7 +37,7 @@ for one shape or for several at once.
 
 ## PHASE01 — Font model, rendering & file format
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-30f3-phase01-font-model-rendering`
 
 ### Steps

@@ -56,6 +56,8 @@ Properties common to every shape:
 | `kind`         | string | `"rectangle"` | The outline, one of the [shape kinds](#shape-kinds). |
 | `cornerRadius` | number | `0`           | Corner radius of a `rectangle`; at most half its shorter side. |
 | `text`         | string | `""`          | The centred, wrapped text; `\n` breaks a line. |
+| `fontSize`     | number | `13`          | Size of the text, in world units (pixels at 100 %); clamped to 4–400 on load. |
+| `fontFamily`   | string | absent        | Name of the font family the text is set in; absent for the default font (Inter). A family missing on the machine falls back to the default font. |
 
 ### IconShape
 
@@ -194,7 +196,8 @@ labelled arrow, and a dashed red arrow ending at a free point:
       "pinned": false,
       "kind": "rectangle",
       "cornerRadius": 12,
-      "text": "Load the file"
+      "text": "Load the file",
+      "fontSize": 13
     },
     {
       "type": "shape",
@@ -208,7 +211,8 @@ labelled arrow, and a dashed red arrow ending at a free point:
       "pinned": false,
       "kind": "diamond",
       "cornerRadius": 0,
-      "text": "Valid?"
+      "text": "Valid?",
+      "fontSize": 13
     },
     {
       "type": "shape",
@@ -222,7 +226,8 @@ labelled arrow, and a dashed red arrow ending at a free point:
       "pinned": true,
       "kind": "terminator",
       "cornerRadius": 0,
-      "text": "Done"
+      "text": "Done",
+      "fontSize": 13
     }
   ],
   "connectors": [

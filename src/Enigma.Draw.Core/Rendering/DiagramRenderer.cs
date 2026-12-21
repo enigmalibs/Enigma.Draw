@@ -19,7 +19,7 @@ public sealed class DiagramRenderer
     /// <summary>
     /// The size of the text on a shape.
     /// </summary>
-    public const double ShapeFontSize = 13;
+    public const double ShapeFontSize = GeometricShape.DefaultFontSize;
 
     /// <summary>
     /// The width of a shape's outline.
@@ -40,7 +40,6 @@ public sealed class DiagramRenderer
     /// <summary>How far an end label sits from the line, to the left of the direction of travel.</summary>
     public const double EndLabelOffset = 12;
 
-    private static readonly TextStyle ShapeText = new(ShapeFontSize);
     // The space around a middle label's background.
     private const double LabelPadding = 3;
 
@@ -386,12 +385,24 @@ public sealed class DiagramRenderer
                 }
             }
 
-            DrawCentredText(surface, geometric.Text, new Rect2D(0, 0, geometric.Width, geometric.Height), ShapeText, textColor);
+            DrawCentredText(surface, geometric.Text, new Rect2D(0, 0, geometric.Width, geometric.Height), TextStyleOf(geometric), textColor);
         }
         finally
         {
             surface.PopTransform();
         }
+    }
+
+    /// <summary>
+    /// How a geometric shape's text is set: its size and font family.
+    /// </summary>
+    /// <param name="shape">The shape.</param>
+    /// <returns>The style.</returns>
+    public static TextStyle TextStyleOf(GeometricShape shape)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+
+        return new TextStyle(shape.FontSize, FontFamily: shape.FontFamily);
     }
 
     /// <summary>
