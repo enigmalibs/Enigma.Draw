@@ -812,9 +812,10 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
-    /// Sets the font size of every selected geometric shape's text, pinned ones included, as one undo
-    /// step. The size is clamped to [<see cref="GeometricShape.MinFontSize"/>, <see cref="GeometricShape.MaxFontSize"/>]
-    /// and rounded; one that is not finite is refused.
+    /// Sets the font size of every selected geometric shape's text and every selected UML classifier,
+    /// pinned ones included, as one undo step; a classifier re-sizes to its content. The size is clamped
+    /// to [<see cref="GeometricShape.MinFontSize"/>, <see cref="GeometricShape.MaxFontSize"/>] and rounded;
+    /// one that is not finite is refused.
     /// </summary>
     /// <param name="size">The size, in world units.</param>
     /// <returns><see langword="true"/> when anything changed.</returns>
@@ -827,12 +828,12 @@ public sealed class DiagramEditor
 
         double clamped = GeometryRounding.Round(Math.Clamp(size, GeometricShape.MinFontSize, GeometricShape.MaxFontSize));
 
-        return RestyleSelectedText(shape => shape with { FontSize = clamped });
+        return RestyleSelectedText(shape => shape with { FontSize = clamped }, classifier => classifier with { FontSize = clamped });
     }
 
     /// <summary>
-    /// Sets the font family of every selected geometric shape's text, pinned ones included, as one
-    /// undo step.
+    /// Sets the font family of every selected geometric shape's text and every selected UML classifier,
+    /// pinned ones included, as one undo step.
     /// </summary>
     /// <param name="family">The family's name; <see langword="null"/> or blank for the default font.</param>
     /// <returns><see langword="true"/> when anything changed.</returns>
@@ -840,11 +841,12 @@ public sealed class DiagramEditor
     {
         string? name = string.IsNullOrWhiteSpace(family) ? null : family.Trim();
 
-        return RestyleSelectedText(shape => shape with { FontFamily = name });
+        return RestyleSelectedText(shape => shape with { FontFamily = name }, classifier => classifier with { FontFamily = name });
     }
 
-    // Changes the text style of the selected geometric shapes; a font is not a place, so pinned shapes change too.
-    private bool RestyleSelectedText(Func<GeometricShape, GeometricShape> restyle)
+    // Changes the text style of the selected geometric shapes and classifiers; a font is not a place, so
+    // pinned shapes change too. Apply re-sizes the classifiers to their content.
+    private bool RestyleSelectedText(Func<GeometricShape, GeometricShape> restyle, Func<UmlClassifierShape, UmlClassifierShape> restyleClassifier)
     {
         ImmutableHashSet<string> selection = Selection;
 
@@ -854,9 +856,21 @@ public sealed class DiagramEditor
 
             foreach (Shape shape in document.Shapes)
             {
-                if (selection.Contains(shape.Id) && shape is GeometricShape geometric)
+                if (!selection.Contains(shape.Id))
                 {
-                    result = DocumentEdits.ReplaceShape(result, restyle(geometric));
+                    continue;
+                }
+
+                Shape? restyled = shape switch
+                {
+                    GeometricShape geometric => restyle(geometric),
+                    UmlClassifierShape classifier => restyleClassifier(classifier),
+                    _ => null,
+                };
+
+                if (restyled is not null)
+                {
+                    result = DocumentEdits.ReplaceShape(result, restyled);
                 }
             }
 

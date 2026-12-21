@@ -71,7 +71,7 @@ and the lines **between compartments are thinner** than the outline.
 
 ## PHASE02 — Classifier font fields in inspector
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-aefa-phase02-classifier-font-fields`
 
 ### Steps

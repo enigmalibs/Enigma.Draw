@@ -1,6 +1,7 @@
 using System.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 using Xunit;
 
 namespace Enigma.Draw.Core.UnitTests.Editing;
@@ -78,5 +79,28 @@ public sealed class DiagramEditorFontTests
         Assert.False(_editor.SetFontSize(20));
         Assert.False(_editor.SetFontFamily("DejaVu Serif"));
         Assert.False(_editor.CanUndo);
+    }
+
+    [Fact]
+    public void AClassifier_TakesTheFont_AndGrowsToFit_AsOneUndoStep()
+    {
+        DiagramEditor editor = new(
+            DiagramDocument.Empty with { Shapes = [new UmlClassifierShape { Id = "c" }, new GeometricShape { Id = "g" }] },
+            measurer: ApproximateTextMeasurer.Instance);
+        editor.Select(["c", "g"]);
+        UmlClassifierShape before = (UmlClassifierShape)editor.Document.Shapes[0];
+
+        Assert.True(editor.SetFontSize(24));
+        Assert.True(editor.SetFontFamily("DejaVu Serif"));
+
+        UmlClassifierShape after = (UmlClassifierShape)editor.Document.Shapes[0];
+        Assert.Equal((24d, "DejaVu Serif"), (after.FontSize, after.FontFamily));
+        Assert.Equal(2 * before.Height, after.Height);
+        Assert.Equal((24d, "DejaVu Serif"), (((GeometricShape)editor.Document.Shapes[1]).FontSize, ((GeometricShape)editor.Document.Shapes[1]).FontFamily));
+
+        editor.Undo();
+        editor.Undo();
+        Assert.Equal(before, editor.Document.Shapes[0]);
+        Assert.False(editor.CanUndo);
     }
 }

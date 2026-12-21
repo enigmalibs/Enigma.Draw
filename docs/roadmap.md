@@ -45,7 +45,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-55C8 | Marquee prefers shapes over connectors   | DONE        | docs/plan/FEATURE-55C8.md |
 | FEATURE-AEFA | UML fonts, add buttons & separators      | IN PROGRESS | docs/plan/FEATURE-AEFA.md |
 | - PHASE01    | Classifier font model & layout           | DONE        | (in FEATURE-AEFA.md)      |
-| - PHASE02    | Classifier font fields in inspector      | TODO        | (in FEATURE-AEFA.md)      |
+| - PHASE02    | Classifier font fields in inspector      | DONE        | (in FEATURE-AEFA.md)      |
 | - PHASE03    | Each + adds to its own compartment       | TODO        | (in FEATURE-AEFA.md)      |
 | - PHASE04    | Thinner compartment separators           | TODO        | (in FEATURE-AEFA.md)      |
 | FEATURE-3876 | Resizable panels & clearer palette icons | TODO        | docs/plan/FEATURE-3876.md |
