@@ -11,7 +11,7 @@ namespace Enigma.Draw.Desktop.Controls;
 
 /// <summary>
 /// A sample of a connector kind, drawn left to right across the control, for the palette, the
-/// inspector and the menus.
+/// inspector and the menus — in the preview colours, with lines as wide as a shape thumbnail's.
 /// </summary>
 public sealed class ConnectorThumbnail : Control
 {
@@ -77,7 +77,7 @@ public sealed class ConnectorThumbnail : Control
 
         AvaloniaDrawingSurface surface = new(context);
         surface.PushTransform(Matrix2D.CreateScale(scale, scale) * Matrix2D.CreateTranslation(Padding, Bounds.Height / 2));
-        ShapeThumbnail.Renderer.RenderConnector(sample, DiagramDocument.Empty, surface, DiagramThemes.From(ActualThemeVariant));
+        ShapeThumbnail.RendererFor(scale).RenderConnector(sample, DiagramDocument.Empty, surface, DiagramThemes.From(ActualThemeVariant).ForIcons());
         surface.PopTransform();
     }
 }

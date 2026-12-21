@@ -27,8 +27,8 @@ public sealed class DiagramRenderer
     public const double ShapeStrokeThickness = 1.5;
 
     /// <summary>
-    /// The width of the lines between a UML classifier's compartments: half its outline's, so the box
-    /// reads as one shape.
+    /// The width of the lines between a UML classifier's compartments at the default stroke: half its
+    /// outline's, so the box reads as one shape. They stay at half of <see cref="StrokeThickness"/>.
     /// </summary>
     public const double UmlSeparatorThickness = ShapeStrokeThickness / 2;
 
@@ -60,6 +60,13 @@ public sealed class DiagramRenderer
     /// <param name="measurer">Measures text.</param>
     public DiagramRenderer(ITextMeasurer measurer)
         => _measurer = measurer ?? throw new ArgumentNullException(nameof(measurer));
+
+    /// <summary>
+    /// Gets the width of every line drawn — outlines, details, connectors and their ends — in world
+    /// units; <see cref="ShapeStrokeThickness"/> unless a small preview keeps its lines a constant width
+    /// on screen.
+    /// </summary>
+    public double StrokeThickness { get; init; } = ShapeStrokeThickness;
 
     /// <summary>
     /// Draws a diagram: its shapes in list order.
@@ -122,7 +129,7 @@ public sealed class DiagramRenderer
         return icon.Color == ShapeColor.Default ? theme.Text : theme.Resolve(icon.Color).Stroke;
     }
 
-    private static void RenderIcon(IconShape icon, IDrawingSurface surface, DiagramTheme theme)
+    private void RenderIcon(IconShape icon, IDrawingSurface surface, DiagramTheme theme)
     {
         ColorValue color = IconColor(icon, theme);
         string weight = (int)icon.Weight is >= 0 and < 6 ? WeightNames[(int)icon.Weight] : "regular";
@@ -134,7 +141,7 @@ public sealed class DiagramRenderer
             surface.DrawPath(
                 new PathBuilder().Polygon(new(0, 0), new(icon.Width, 0), new(icon.Width, icon.Height), new(0, icon.Height)).Build(),
                 null,
-                new Stroke(color, ShapeStrokeThickness, StrokeDash.Dashed));
+                new Stroke(color, StrokeThickness, StrokeDash.Dashed));
             surface.PopTransform();
             return;
         }
@@ -166,8 +173,8 @@ public sealed class DiagramRenderer
     {
         ShapeStyle style = theme.Resolve(classifier.Color);
         UmlLayout layout = UmlClassifierLayout.Compute(classifier, _measurer);
-        Stroke stroke = new(style.Stroke, ShapeStrokeThickness);
-        Stroke separator = new(style.Stroke, UmlSeparatorThickness);
+        Stroke stroke = new(style.Stroke, StrokeThickness);
+        Stroke separator = new(style.Stroke, StrokeThickness / 2);
         double width = classifier.Width;
 
         surface.PushTransform(ShapeBounds.LocalToWorld(classifier));
@@ -225,7 +232,7 @@ public sealed class DiagramRenderer
     {
         ColorValue color = highlight ?? theme.ConnectorColor(connector.Color);
         ConnectorAppearance appearance = ConnectorAppearance.For(connector.Kind);
-        Stroke solid = new(color, ShapeStrokeThickness);
+        Stroke solid = new(color, StrokeThickness);
 
         // Each cap sits at its end, along the direction of travel into it; the line stops at its base.
         Point2D intoEnd = route.TangentAt(1);
@@ -240,7 +247,7 @@ public sealed class DiagramRenderer
             ? line.CubicTo(route.Control1 + startShift, route.Control2 + endShift, route.End + endShift).Build()
             : line.LineTo(route.End + endShift).Build();
 
-        surface.DrawPath(path, null, new Stroke(color, ShapeStrokeThickness, appearance.Dash));
+        surface.DrawPath(path, null, new Stroke(color, StrokeThickness, appearance.Dash));
 
         if (sourceCap is not null)
         {
@@ -384,11 +391,11 @@ public sealed class DiagramRenderer
             }
             else
             {
-                surface.DrawPath(ShapeGeometry.Outline(geometric), style.Fill, new Stroke(style.Stroke, ShapeStrokeThickness));
+                surface.DrawPath(ShapeGeometry.Outline(geometric), style.Fill, new Stroke(style.Stroke, StrokeThickness));
 
                 if (ShapeGeometry.Details(geometric) is { } details)
                 {
-                    surface.DrawPath(details, null, new Stroke(style.Stroke, ShapeStrokeThickness));
+                    surface.DrawPath(details, null, new Stroke(style.Stroke, StrokeThickness));
                 }
             }
 

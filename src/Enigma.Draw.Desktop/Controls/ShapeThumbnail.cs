@@ -11,8 +11,9 @@ using Enigma.Draw.Desktop.Rendering;
 namespace Enigma.Draw.Desktop.Controls;
 
 /// <summary>
-/// A shape drawn small, scaled uniformly into the control, in the current theme's colours. A text
-/// shape is shown as a "T".
+/// A shape drawn small, scaled uniformly into the control, in the current theme's preview colours
+/// (<see cref="DiagramTheme.ForIcons"/>) with lines <see cref="IconStrokeThickness"/> wide whatever the
+/// scale, so it reads like an icon. A text shape is shown as a "T".
 /// </summary>
 public sealed class ShapeThumbnail : Control
 {
@@ -25,10 +26,16 @@ public sealed class ShapeThumbnail : Control
     /// <summary>The room kept free around the shape, in pixels.</summary>
     public const double Padding = 4;
 
+    /// <summary>The width of a preview's lines on screen, in pixels, for shapes and connectors alike.</summary>
+    public const double IconStrokeThickness = 1.25;
+
     /// <summary>
-    /// Gets the renderer every palette thumbnail draws with.
+    /// A renderer whose lines are <see cref="IconStrokeThickness"/> wide on screen once scaled.
     /// </summary>
-    internal static DiagramRenderer Renderer { get; } = new(ApproximateTextMeasurer.Instance);
+    /// <param name="scale">How much the preview is scaled.</param>
+    /// <returns>The renderer.</returns>
+    internal static DiagramRenderer RendererFor(double scale)
+        => new(ApproximateTextMeasurer.Instance) { StrokeThickness = scale > 0 ? IconStrokeThickness / scale : DiagramRenderer.ShapeStrokeThickness };
 
     static ShapeThumbnail() => AffectsRender<ShapeThumbnail>(ShapeProperty);
 
@@ -54,7 +61,7 @@ public sealed class ShapeThumbnail : Control
             return;
         }
 
-        DiagramTheme theme = DiagramThemes.From(ActualThemeVariant);
+        DiagramTheme theme = DiagramThemes.From(ActualThemeVariant).ForIcons();
         double width = Math.Max(0, Bounds.Width - (2 * Padding));
         double height = Math.Max(0, Bounds.Height - (2 * Padding));
 
@@ -75,7 +82,7 @@ public sealed class ShapeThumbnail : Control
 
         AvaloniaDrawingSurface surface = new(context);
         surface.PushTransform(Matrix2D.CreateScale(scale, scale) * Matrix2D.CreateTranslation(offsetX, offsetY));
-        Renderer.RenderShape(placed, surface, theme);
+        RendererFor(scale).RenderShape(placed, surface, theme);
         surface.PopTransform();
     }
 }

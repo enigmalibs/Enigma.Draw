@@ -1,6 +1,6 @@
 # FEATURE-3876 — Resizable panels & clearer palette icons
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-3876-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-uml-panels-connector-ends
@@ -65,7 +65,7 @@ contrast** instead of a thin gray that looks disabled.
 
 ## PHASE02 — Palette icons in full contrast
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3876-phase02-palette-icon-contrast`
 
 ### Steps
