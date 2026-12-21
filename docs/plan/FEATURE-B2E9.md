@@ -110,7 +110,7 @@ Make creating things on the canvas a deliberate, placed gesture:
 
 ## PHASE02 — Connector creation mode
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-b2e9-phase02-connector-creation-mode`
 
 ### Steps

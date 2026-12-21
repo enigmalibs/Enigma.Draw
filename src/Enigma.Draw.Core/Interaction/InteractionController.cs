@@ -121,10 +121,16 @@ public sealed class InteractionController
     }
 
     /// <summary>
+    /// Gets the kind of connector a drag from one shape to another draws; <see langword="null"/> when
+    /// no connector is being drawn this way.
+    /// </summary>
+    public ConnectorKind? ConnectorTool { get; private set; }
+
+    /// <summary>
     /// Gets a value indicating whether a creation mode is armed: the next click or drag on the canvas
     /// creates something instead of selecting.
     /// </summary>
-    public bool IsToolArmed => PlacementPrototype is not null;
+    public bool IsToolArmed => PlacementPrototype is not null || ConnectorTool is not null;
 
     private enum Gesture
     {
@@ -177,8 +183,8 @@ public sealed class InteractionController
     public Connector? PreviewConnector { get; private set; }
 
     /// <summary>
-    /// Gets the shape a dragged connector end would attach to if released now; <see langword="null"/>
-    /// when there is none.
+    /// Gets the shape a dragged connector end would attach to if released now, or, while the connector
+    /// tool is armed, the shape a drag would start from; <see langword="null"/> when there is none.
     /// </summary>
     public string? TargetShapeId { get; private set; }
 
@@ -244,6 +250,21 @@ public sealed class InteractionController
             if (input.Button == PointerButton.Left)
             {
                 Place(prototype, input.Screen);
+            }
+            else if (input.Button == PointerButton.Right)
+            {
+                CancelTool();
+            }
+
+            return;
+        }
+
+        if (ConnectorTool is not null)
+        {
+            // A drag from a shape draws the connector; a press elsewhere does nothing.
+            if (input.Button == PointerButton.Left && HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(input.Screen)) is { } source)
+            {
+                StartConnecting(source, AnchorSide.Auto, input);
             }
             else if (input.Button == PointerButton.Right)
             {
@@ -358,8 +379,17 @@ public sealed class InteractionController
             case Gesture.None when IsToolArmed:
                 UpdateCursor(input.Screen);
 
-                // The ghost follows the pointer.
-                RaiseOverlayChanged();
+                if (ConnectorTool is not null)
+                {
+                    // The shape a drag would start from is outlined.
+                    SetTargetShape(HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(input.Screen))?.Id);
+                }
+                else
+                {
+                    // The ghost follows the pointer.
+                    RaiseOverlayChanged();
+                }
+
                 break;
 
             case Gesture.PressedOnShape:
@@ -508,11 +538,44 @@ public sealed class InteractionController
             return;
         }
 
+        ConnectorTool = null;
+        SetTargetShape(null);
         PlacementPrototype = prototype;
 
         // A classifier is drawn at the size the editor will give it.
         _ghostPrototype = prototype is UmlClassifierShape classifier ? UmlClassifierLayout.Normalize(classifier, _session.Measurer) : prototype;
         SetHovered(null);
+        ToolChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCursor();
+        RaiseOverlayChanged();
+    }
+
+    /// <summary>
+    /// Arms the connector tool: a drag from one shape to another draws a connector of a kind, with the
+    /// active routing, as one undo step, and ends the mode. The kind becomes the session's active kind,
+    /// the one connection handles draw. Arming the kind already armed ends the mode instead. Ignored
+    /// during a gesture.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    public void BeginConnectorTool(ConnectorKind kind)
+    {
+        if (_gesture != Gesture.None)
+        {
+            return;
+        }
+
+        if (ConnectorTool == kind)
+        {
+            CancelTool();
+            return;
+        }
+
+        PlacementPrototype = null;
+        _ghostPrototype = null;
+        ConnectorTool = kind;
+        _session.ActiveConnectorKind = kind;
+        SetHovered(null);
+        SetTargetShape(_pointerOver ? HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(_lastScreen))?.Id : null);
         ToolChanged?.Invoke(this, EventArgs.Empty);
         RefreshCursor();
         RaiseOverlayChanged();
@@ -530,6 +593,12 @@ public sealed class InteractionController
 
         PlacementPrototype = null;
         _ghostPrototype = null;
+        ConnectorTool = null;
+
+        if (_gesture == Gesture.None)
+        {
+            SetTargetShape(null);
+        }
         ToolChanged?.Invoke(this, EventArgs.Empty);
         RefreshCursor();
         RaiseOverlayChanged();
@@ -900,9 +969,10 @@ public sealed class InteractionController
         {
             SetHovered(null);
 
-            // The ghost is drawn only over the canvas.
+            // The ghost and the outline are drawn only while the pointer is over the canvas.
             if (IsToolArmed)
             {
+                SetTargetShape(null);
                 RaiseOverlayChanged();
             }
         }
@@ -992,7 +1062,7 @@ public sealed class InteractionController
         PreviewConnector = new Connector
         {
             Id = PreviewId,
-            Kind = _session.ActiveConnectorKind,
+            Kind = ConnectorTool ?? _session.ActiveConnectorKind,
             Routing = _session.ActiveRouting,
             Source = ConnectorEnd.Attached(source, _connectSide),
             Target = end,
@@ -1010,6 +1080,9 @@ public sealed class InteractionController
         }
 
         Editor.AddConnector(preview with { Id = Editor.NewId() });
+
+        // The connector tool draws one connector; a failed drag leaves it armed.
+        CancelTool();
     }
 
     private void StartEndDrag(ConnectorEndHandle handle, PointerInput input)
@@ -1057,6 +1130,15 @@ public sealed class InteractionController
         if (PastThreshold(screen) && _endConnectorId is { } id && DraggedEnd(screen, Editor.Document) is { } end)
         {
             Editor.SetConnectorEnd(id, _endIsSource, end);
+        }
+    }
+
+    private void SetTargetShape(string? id)
+    {
+        if (TargetShapeId != id)
+        {
+            TargetShapeId = id;
+            RaiseOverlayChanged();
         }
     }
 

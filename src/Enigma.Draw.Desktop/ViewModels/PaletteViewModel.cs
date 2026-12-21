@@ -108,11 +108,11 @@ public sealed class ConnectorItemViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="ConnectorItemViewModel"/> class.
     /// </summary>
     /// <param name="template">The kind.</param>
-    /// <param name="selectCommand">Makes it the active kind.</param>
-    public ConnectorItemViewModel(ConnectorTemplate template, ICommand selectCommand)
+    /// <param name="startCommand">Arms the drawing of a connector of this kind.</param>
+    public ConnectorItemViewModel(ConnectorTemplate template, ICommand startCommand)
     {
         Template = template ?? throw new ArgumentNullException(nameof(template));
-        SelectCommand = selectCommand ?? throw new ArgumentNullException(nameof(selectCommand));
+        StartCommand = startCommand ?? throw new ArgumentNullException(nameof(startCommand));
     }
 
     /// <summary>
@@ -131,12 +131,13 @@ public sealed class ConnectorItemViewModel : ObservableObject
     public string DisplayName => Template.DisplayName;
 
     /// <summary>
-    /// Gets the command that makes it the active kind, and gives it to the selected connectors.
+    /// Gets the command that arms the drawing of a connector of this kind: the next drag from one shape
+    /// to another connects them. Run again while armed, it gives up.
     /// </summary>
-    public ICommand SelectCommand { get; }
+    public ICommand StartCommand { get; }
 
     /// <summary>
-    /// Gets a value indicating whether it is the kind the next connector is drawn with.
+    /// Gets a value indicating whether a connector of this kind is being drawn: its mode is armed.
     /// </summary>
     public bool IsActive { get; internal set => SetProperty(ref field, value); }
 }
@@ -270,22 +271,22 @@ public sealed class PaletteViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Makes a kind the one the next connector is drawn with, and gives it to the selected connectors.
+    /// Arms the drawing of a connector of a kind on the active document: the next drag from one shape
+    /// to another connects them. The kind is also the one a shape's connection handles draw from then
+    /// on. Arming the kind already armed gives up instead. The selected connectors are left as they are.
     /// </summary>
     /// <param name="kind">The kind.</param>
-    public void SelectConnectorKind(ConnectorKind kind)
+    /// <returns><see langword="false"/> without a document.</returns>
+    public bool BeginConnector(ConnectorKind kind)
     {
         if (_active.Current is not { } session)
         {
-            return;
+            return false;
         }
 
-        session.ActiveConnectorKind = kind;
+        session.Interaction.BeginConnectorTool(kind);
 
-        if (session.Editor.SelectedConnectors.Count > 0)
-        {
-            session.Editor.SetConnectorKind(kind);
-        }
+        return true;
     }
 
     /// <summary>
@@ -371,10 +372,10 @@ public sealed class PaletteViewModel : ObservableObject
             name,
             [.. ConnectorCatalog.ByFamily(family).Select(template =>
             {
-                RelayCommand select = new(() => SelectConnectorKind(template.Kind), () => _active.Current is not null);
-                _commands.Add(select);
+                RelayCommand start = new(() => BeginConnector(template.Kind), () => _active.Current is not null);
+                _commands.Add(start);
 
-                return new ConnectorItemViewModel(template, select);
+                return new ConnectorItemViewModel(template, start);
             })]);
 
     // The active kind and routing, and the mode armed, belong to each document: follow the one shown.
@@ -400,7 +401,11 @@ public sealed class PaletteViewModel : ObservableObject
 
     private void OnActiveConnectorChanged(object? sender, EventArgs e) => RefreshConnectors();
 
-    private void OnToolChanged(object? sender, EventArgs e) => RefreshPlacing();
+    private void OnToolChanged(object? sender, EventArgs e)
+    {
+        RefreshPlacing();
+        RefreshConnectors();
+    }
 
     // Marks the entry being placed: a catalog entry by its prototype, the icon button for any icon.
     private void RefreshPlacing()
@@ -421,7 +426,7 @@ public sealed class PaletteViewModel : ObservableObject
 
         foreach (ConnectorItemViewModel item in ConnectorGroups.SelectMany(group => group.Items))
         {
-            item.IsActive = session is not null && session.ActiveConnectorKind == item.Kind;
+            item.IsActive = session is not null && session.Interaction.ConnectorTool == item.Kind;
         }
 
         IsBezier = session is { ActiveRouting: ConnectorRouting.Bezier };

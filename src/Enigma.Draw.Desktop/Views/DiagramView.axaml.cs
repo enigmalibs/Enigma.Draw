@@ -180,7 +180,8 @@ public partial class DiagramView : UserControl
         menu.Open(Canvas);
     }
 
-    // The submenus whose entries come from lists: the palette's shapes and the palette colours.
+    // The submenus whose entries come from lists: the palette's shapes and connector kinds, and the
+    // palette colours.
     private void FillMenus(MainWindowViewModel main)
     {
         if (_menusFilled)
@@ -201,6 +202,26 @@ public partial class DiagramView : UserControl
             }
 
             addShape.Items.Add(group);
+        }
+
+        // A kind arms the drawing of a connector, as in the palette.
+        MenuItem addConnector = TaggedItem(CanvasMenu, "AddConnector");
+
+        foreach (ConnectorGroupViewModel connectorGroup in main.Palette.ConnectorGroups)
+        {
+            MenuItem group = new() { Header = connectorGroup.Name };
+
+            foreach (ConnectorItemViewModel item in connectorGroup.Items)
+            {
+                group.Items.Add(new MenuItem
+                {
+                    Header = item.DisplayName,
+                    Command = item.StartCommand,
+                    Icon = new ConnectorThumbnail { Kind = item.Kind, Width = 40, Height = 16 },
+                });
+            }
+
+            addConnector.Items.Add(group);
         }
 
         FillColours(TaggedItem(ShapeMenu, "Colour"), main);

@@ -42,36 +42,58 @@ public sealed class PaletteViewModelConnectorTests
     {
         Assert.DoesNotContain(_palette.ConnectorGroups.SelectMany(group => group.Items), item => item.IsActive);
         Assert.False(_palette.IsBezier || _palette.IsStraight);
-        Assert.False(Item(ConnectorKind.Line).SelectCommand.CanExecute(null));
+        Assert.False(Item(ConnectorKind.Line).StartCommand.CanExecute(null));
         Assert.False(_palette.SelectRoutingCommand.CanExecute(ConnectorRouting.Straight));
+        Assert.False(_palette.BeginConnector(ConnectorKind.Line));
     }
 
     [Fact]
-    public void ChoosingAKind_SetsTheActiveKind_AndIsActiveFollows()
+    public void NothingIsMarked_UntilAKindIsArmed()
     {
         _active.Current = _session;
-        Assert.True(Item(ConnectorKind.Arrow).IsActive);
+
+        Assert.DoesNotContain(_palette.ConnectorGroups.SelectMany(group => group.Items), item => item.IsActive);
         Assert.True(_palette.IsBezier);
-
-        Item(ConnectorKind.Composition).SelectCommand.Execute(null);
-
-        Assert.Equal(ConnectorKind.Composition, _session.ActiveConnectorKind);
-        Assert.True(Item(ConnectorKind.Composition).IsActive);
-        Assert.False(Item(ConnectorKind.Arrow).IsActive);
-        Assert.False(_session.Editor.CanUndo);
     }
 
     [Fact]
-    public void ChoosingAKindOrRouting_ConvertsTheSelectedConnectors()
+    public void ChoosingAKind_ArmsTheConnectorTool_AndOnlyThatKindIsMarked()
+    {
+        _active.Current = _session;
+
+        Item(ConnectorKind.Composition).StartCommand.Execute(null);
+
+        Assert.Equal(ConnectorKind.Composition, _session.Interaction.ConnectorTool);
+        Assert.Equal(ConnectorKind.Composition, _session.ActiveConnectorKind);
+        Assert.Equal([ConnectorKind.Composition], _palette.ConnectorGroups.SelectMany(group => group.Items).Where(item => item.IsActive).Select(item => item.Kind));
+        Assert.False(_session.Editor.CanUndo);
+
+        Item(ConnectorKind.Composition).StartCommand.Execute(null);
+
+        Assert.False(_session.Interaction.IsToolArmed);
+        Assert.False(Item(ConnectorKind.Composition).IsActive);
+    }
+
+    [Fact]
+    public void ChoosingAKind_LeavesTheSelectedConnectorsAsTheyAre()
     {
         _active.Current = _session;
         _session.Editor.Select(["c2"]);
 
-        Item(ConnectorKind.Inheritance).SelectCommand.Execute(null);
+        Item(ConnectorKind.Inheritance).StartCommand.Execute(null);
+
+        Assert.All(_session.Editor.Document.Connectors, connector => Assert.Equal(ConnectorKind.Arrow, connector.Kind));
+    }
+
+    [Fact]
+    public void ChoosingARouting_ConvertsTheSelectedConnectors()
+    {
+        _active.Current = _session;
+        _session.Editor.Select(["c2"]);
+
         _palette.SelectRoutingCommand.Execute(ConnectorRouting.Straight);
 
-        Assert.Equal(ConnectorKind.Arrow, _session.Editor.Document.Connectors[0].Kind);
-        Assert.Equal(ConnectorKind.Inheritance, _session.Editor.Document.Connectors[1].Kind);
+        Assert.Equal(ConnectorRouting.Bezier, _session.Editor.Document.Connectors[0].Routing);
         Assert.Equal(ConnectorRouting.Straight, _session.Editor.Document.Connectors[1].Routing);
         Assert.Equal(ConnectorRouting.Straight, _session.ActiveRouting);
         Assert.True(_palette.IsStraight);
@@ -81,16 +103,18 @@ public sealed class PaletteViewModelConnectorTests
     [Fact]
     public void TheMarks_FollowTheDocumentShown()
     {
-        DiagramSession other = new(new DiagramEditor(DiagramDocument.Empty), ApproximateTextMeasurer.Instance) { ActiveConnectorKind = ConnectorKind.Dependency };
+        DiagramSession other = new(new DiagramEditor(DiagramDocument.Empty), ApproximateTextMeasurer.Instance);
+        other.Interaction.BeginConnectorTool(ConnectorKind.Dependency);
         _active.Current = _session;
 
         _active.Current = other;
         Assert.True(Item(ConnectorKind.Dependency).IsActive);
 
-        _session.ActiveConnectorKind = ConnectorKind.Line;
+        _session.Interaction.BeginConnectorTool(ConnectorKind.Line);
         Assert.False(Item(ConnectorKind.Line).IsActive);
 
-        other.ActiveConnectorKind = ConnectorKind.Line;
+        other.Interaction.BeginConnectorTool(ConnectorKind.Line);
         Assert.True(Item(ConnectorKind.Line).IsActive);
+        Assert.False(Item(ConnectorKind.Dependency).IsActive);
     }
 }

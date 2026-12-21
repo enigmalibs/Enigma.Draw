@@ -96,8 +96,9 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <!-- The kind and routing of the next connector drawn from a shape's handles; a choice also
-             converts the selected connectors. -->
+        <!-- A kind arms the drawing of a connector: the next drag from one shape to another connects
+             them, and the armed kind is marked. The routing is that of every new connector; a choice
+             also converts the selected connectors. -->
         <Expander x:Name="ConnectorsExpander" Classes="paletteCategory" Header="Connectors" IsExpanded="True">
           <StackPanel>
             <ItemsControl x:Name="ConnectorGroupList" ItemsSource="{Binding ConnectorGroups}">
@@ -116,7 +117,7 @@
                           <Button Classes="connectorItem"
                                   Classes.active="{Binding IsActive}"
                                   Focusable="False"
-                                  Command="{Binding SelectCommand}"
+                                  Command="{Binding StartCommand}"
                                   ToolTip.Tip="{Binding DisplayName}"
                                   AutomationProperties.Name="{Binding DisplayName}">
                             <controls:ConnectorThumbnail Kind="{Binding Kind}" Width="40" Height="24" />

@@ -7,11 +7,12 @@
   <UserControl.Resources>
     <!-- Opened by the code-behind on the canvas's context requests, with the window's view model as
          their DataContext: the canvas menu on empty canvas, the shape menu on a shape, the connector
-         menu on a connector. Their Add Shape and Colour submenus are filled from the palette and the
-         inspector the first time they open. -->
+         menu on a connector. Their Add Shape, Add Connector and Colour submenus are filled from the
+         palette and the inspector the first time they open. -->
     <ContextMenu x:Key="CanvasMenu" x:DataType="vm:MainWindowViewModel">
       <MenuItem Header="_Paste" Command="{Binding Edit.PasteHereCommand}" InputGesture="Ctrl+V" />
       <MenuItem Header="Add _Shape" Tag="AddShape" />
+      <MenuItem Header="Add _Connector" Tag="AddConnector" />
       <MenuItem Header="Select _All" Command="{Binding Edit.SelectAllCommand}" InputGesture="Ctrl+A" />
       <Separator />
       <MenuItem Header="Zoom _In" Command="{Binding View.ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
