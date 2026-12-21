@@ -3,6 +3,7 @@ using Avalonia;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Draw.Core.Configuration;
 using Enigma.Draw.Core.Settings;
+using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Enigma.Draw.Desktop.ViewModels;
@@ -52,6 +53,14 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(ClipboardService))]
     [InlineData(typeof(IconPickerViewModel))]
     [InlineData(typeof(System.Func<IconPickerViewModel>))]
+    [InlineData(typeof(UmlCommandsViewModel))]
+    [InlineData(typeof(ExportCommandsViewModel))]
+    [InlineData(typeof(IExportService))]
+    [InlineData(typeof(PngRenderer))]
+    [InlineData(typeof(ShortcutsViewModel))]
+    [InlineData(typeof(System.Func<ShortcutsViewModel>))]
+    [InlineData(typeof(IHelpDialogService))]
+    [InlineData(typeof(IAboutDialogService))]
     public void TheContainer_ResolvesEveryService(Type serviceType)
     {
         using TempFolder folder = new();

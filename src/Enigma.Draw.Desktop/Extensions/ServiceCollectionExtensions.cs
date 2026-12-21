@@ -126,6 +126,10 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IIconPicker, IconPicker>();
             services.AddTransient<IconPickerViewModel>();
             services.AddSingleton<Func<IconPickerViewModel>>(provider => provider.GetRequiredService<IconPickerViewModel>);
+            services.AddTransient<ShortcutsViewModel>();
+            services.AddSingleton<Func<ShortcutsViewModel>>(provider => provider.GetRequiredService<ShortcutsViewModel>);
+            services.AddSingleton<IHelpDialogService, HelpDialogService>();
+            services.AddSingleton<IAboutDialogService, AboutDialogService>();
             services.AddSingleton<DiagramSessionFactory>();
             services.AddSingleton<ITextMeasurer, AvaloniaTextMeasurer>();
         }

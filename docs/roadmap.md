@@ -32,4 +32,4 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-D886 | Export & copy as image               | DONE   | docs/plan/FEATURE-D886.md |
 | - PHASE01    | SVG export & copy as SVG             | DONE   | (in FEATURE-D886.md)      |
 | - PHASE02    | PNG export, copy as image & options  | DONE   | (in FEATURE-D886.md)      |
-| FEATURE-14E0 | Shortcuts reference & About dialog   | TODO   | docs/plan/FEATURE-14E0.md |
+| FEATURE-14E0 | Shortcuts reference & About dialog   | DONE   | docs/plan/FEATURE-14E0.md |

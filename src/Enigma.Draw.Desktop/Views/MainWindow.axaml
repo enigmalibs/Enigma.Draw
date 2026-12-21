@@ -96,6 +96,7 @@
     <KeyBinding Gesture="Ctrl+D0" Command="{Binding View.ResetZoomCommand}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding View.ZoomToFitCommand}" />
     <KeyBinding Gesture="Ctrl+Home" Command="{Binding View.GoToOriginCommand}" />
+    <KeyBinding Gesture="F1" Command="{Binding ShortcutsCommand}" />
   </Window.KeyBindings>
 
   <Panel>
@@ -199,6 +200,11 @@
                         ItemsSource="{Binding Settings.ExportThemeChoices}"
                         ItemContainerTheme="{StaticResource MenuChoiceItem}" />
             </MenuItem>
+          </MenuItem>
+          <MenuItem Header="_Help">
+            <MenuItem x:Name="ShortcutsItem" Header="_Keyboard &amp; Mouse" Command="{Binding ShortcutsCommand}" InputGesture="F1" />
+            <Separator />
+            <MenuItem x:Name="AboutItem" Header="_About Enigma Draw" Command="{Binding AboutCommand}" />
           </MenuItem>
         </Menu>
       </Border>

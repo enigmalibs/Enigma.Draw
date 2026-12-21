@@ -41,7 +41,9 @@ public sealed class MainWindowViewModel : ObservableObject
         UmlCommandsViewModel uml,
         ExportCommandsViewModel export,
         SettingsMenuViewModel settings,
-        IAppShutdown shutdown)
+        IAppShutdown shutdown,
+        IHelpDialogService help,
+        IAboutDialogService about)
     {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         StatusBar = statusBar ?? throw new ArgumentNullException(nameof(statusBar));
@@ -56,6 +58,10 @@ public sealed class MainWindowViewModel : ObservableObject
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
+        ArgumentNullException.ThrowIfNull(help);
+        ArgumentNullException.ThrowIfNull(about);
+        ShortcutsCommand = new AsyncRelayCommand(help.ShowAsync);
+        AboutCommand = new AsyncRelayCommand(about.ShowAsync);
 
         Workspace.PropertyChanged += OnWorkspaceChanged;
         Observe(Workspace.ActiveTab);
@@ -127,6 +133,16 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the command behind <em>File → Exit</em>.
     /// </summary>
     public RelayCommand ExitCommand { get; }
+
+    /// <summary>
+    /// Gets <em>Help → Keyboard &amp; Mouse</em> (<c>F1</c>).
+    /// </summary>
+    public AsyncRelayCommand ShortcutsCommand { get; }
+
+    /// <summary>
+    /// Gets <em>Help → About Enigma Draw</em>.
+    /// </summary>
+    public AsyncRelayCommand AboutCommand { get; }
 
     /// <summary>
     /// Gets a value indicating whether closing the window must first ask about unsaved changes.
