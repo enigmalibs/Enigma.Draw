@@ -72,7 +72,7 @@ the connection points on the sides of the selected shapes, for tidy diagrams.
 
 ## PHASE02 — Drag an end along a shape's side
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-5595-phase02-drag-end-along-side`
 
 ### Steps

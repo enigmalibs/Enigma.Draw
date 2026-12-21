@@ -1069,6 +1069,42 @@ public sealed class InteractionController
             : (ConnectorEnd.Free(GeometryRounding.Round(world)), null, hit is not null);
     }
 
+    // Where a moved connector end lands (not a connector being drawn, which keeps Drop): at the point
+    // of a side of the topmost shape near the pointer; on the automatic side when dropped inside a
+    // shape away from its sides; else free. The connector's other shape refuses it.
+    private (ConnectorEnd End, Shape? Target, bool OnExcluded) PlaceEnd(Point2D screen, string? excluded)
+    {
+        Point2D world = Viewport.ToWorld(screen);
+        double reach = ConnectionHandles.FaceDistance / Viewport.Zoom;
+        IReadOnlyList<Shape> shapes = Editor.Document.Shapes;
+
+        for (int i = shapes.Count - 1; i >= 0; i--)
+        {
+            Shape shape = shapes[i];
+            Point2D local = ShapeBounds.WorldToLocal(shape, world);
+
+            if (local.X < -reach || local.Y < -reach || local.X > shape.Width + reach || local.Y > shape.Height + reach)
+            {
+                continue;
+            }
+
+            bool inside = local.X >= 0 && local.Y >= 0 && local.X <= shape.Width && local.Y <= shape.Height;
+            ConnectorEnd? end = ConnectionHandles.SideAt(shape, Viewport, screen) is { } placed
+                ? ConnectorEnd.Attached(shape.Id, placed.Side, placed.Position)
+                : inside ? ConnectorEnd.Attached(shape.Id) : null;
+
+            // Near the box but far from the outline (an ellipse's corner): look at the shapes below.
+            if (end is null)
+            {
+                continue;
+            }
+
+            return shape.Id == excluded ? (ConnectorEnd.Free(GeometryRounding.Round(world)), null, true) : (end, shape, false);
+        }
+
+        return (ConnectorEnd.Free(GeometryRounding.Round(world)), null, false);
+    }
+
     private void StartConnecting(Shape shape, AnchorSide side, PointerInput input)
     {
         Start(Gesture.Connecting, input);
@@ -1131,7 +1167,7 @@ public sealed class InteractionController
             return null;
         }
 
-        (ConnectorEnd end, Shape? target, bool onOtherShape) = Drop(screen, (_endIsSource ? connector.Target : connector.Source).ShapeId);
+        (ConnectorEnd end, Shape? target, bool onOtherShape) = PlaceEnd(screen, (_endIsSource ? connector.Target : connector.Source).ShapeId);
         TargetShapeId = target?.Id;
 
         return onOtherShape ? null : end;

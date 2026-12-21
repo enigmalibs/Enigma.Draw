@@ -54,5 +54,5 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-B378 | Icon picker sized to the window          | DONE        | docs/plan/FEATURE-B378.md |
 | FEATURE-5595 | Connection points along shape sides      | IN PROGRESS | docs/plan/FEATURE-5595.md |
 | - PHASE01    | End position model & outline geometry    | DONE        | (in FEATURE-5595.md)      |
-| - PHASE02    | Drag an end along a shape's side         | TODO        | (in FEATURE-5595.md)      |
+| - PHASE02    | Drag an end along a shape's side         | DONE        | (in FEATURE-5595.md)      |
 | - PHASE03    | Distribute & regroup connection points   | TODO        | (in FEATURE-5595.md)      |
