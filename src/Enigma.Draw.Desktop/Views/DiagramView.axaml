@@ -21,6 +21,7 @@
       <MenuItem Header="Go to _Origin" Command="{Binding View.GoToOriginCommand}" InputGesture="Ctrl+Home" />
       <Separator />
       <MenuItem Header="_Export" Tag="Export">
+        <MenuItem Header="Diagram as _PNG…" Command="{Binding Export.ExportDiagramPngCommand}" />
         <MenuItem Header="_Diagram as SVG…" Command="{Binding Export.ExportDiagramSvgCommand}" />
       </MenuItem>
     </ContextMenu>
@@ -28,10 +29,12 @@
     <ContextMenu x:Key="ShapeMenu" x:DataType="vm:MainWindowViewModel">
       <MenuItem Header="Cu_t" Command="{Binding Edit.CutCommand}" InputGesture="Ctrl+X" />
       <MenuItem Header="_Copy" Command="{Binding Edit.CopyCommand}" InputGesture="Ctrl+C" />
+      <MenuItem Header="Copy as P_NG" Command="{Binding Export.CopyAsPngCommand}" InputGesture="Ctrl+Shift+C" />
       <MenuItem Header="Copy as S_VG" Command="{Binding Export.CopyAsSvgCommand}" />
       <MenuItem Header="D_uplicate" Command="{Binding Edit.DuplicateCommand}" InputGesture="Ctrl+D" />
       <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
       <MenuItem Header="E_xport Selection" Tag="ExportSelection">
+        <MenuItem Header="As _PNG…" Command="{Binding Export.ExportSelectionPngCommand}" />
         <MenuItem Header="As _SVG…" Command="{Binding Export.ExportSelectionSvgCommand}" />
       </MenuItem>
       <Separator />
@@ -64,8 +67,10 @@
     <!-- Its Kind, Routing and Colour submenus are filled from the connector commands and the
          inspector the first time a menu opens. -->
     <ContextMenu x:Key="ConnectorMenu" x:DataType="vm:MainWindowViewModel">
+      <MenuItem Header="Copy as P_NG" Command="{Binding Export.CopyAsPngCommand}" InputGesture="Ctrl+Shift+C" />
       <MenuItem Header="Copy as S_VG" Command="{Binding Export.CopyAsSvgCommand}" />
       <MenuItem Header="E_xport Selection" Tag="ExportSelection">
+        <MenuItem Header="As _PNG…" Command="{Binding Export.ExportSelectionPngCommand}" />
         <MenuItem Header="As _SVG…" Command="{Binding Export.ExportSelectionSvgCommand}" />
       </MenuItem>
       <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />

@@ -29,15 +29,20 @@ public sealed class ExportCommandsViewModelTests
         Assert.True(_commands.ExportDiagramSvgCommand.CanExecute(null));
         Assert.True(_commands.CopyAsSvgCommand.CanExecute(null));
         Assert.False(_commands.ExportSelectionSvgCommand.CanExecute(null));
+        Assert.False(_commands.ExportSelectionPngCommand.CanExecute(null));
 
         session.Editor.Select(["a"]);
         Assert.True(_commands.ExportSelectionSvgCommand.CanExecute(null));
+        Assert.True(_commands.ExportSelectionPngCommand.CanExecute(null));
 
         await _commands.ExportDiagramSvgCommand.ExecuteAsync(null);
         await _commands.ExportSelectionSvgCommand.ExecuteAsync(null);
         await _commands.CopyAsSvgCommand.ExecuteAsync(null);
+        await _commands.ExportDiagramPngCommand.ExecuteAsync(null);
+        await _commands.ExportSelectionPngCommand.ExecuteAsync(null);
+        await _commands.CopyAsPngCommand.ExecuteAsync(null);
 
-        Assert.Equal(["svg Diagram", "svg Selection", "copy svg"], _export.Calls);
+        Assert.Equal(["svg Diagram", "svg Selection", "copy svg", "png Diagram", "png Selection", "copy png"], _export.Calls);
     }
 
     private sealed class RecordingExport : IExportService
@@ -53,6 +58,18 @@ public sealed class ExportCommandsViewModelTests
         public Task CopySvgAsync()
         {
             Calls.Add("copy svg");
+            return Task.CompletedTask;
+        }
+
+        public Task ExportPngAsync(ExportScope scope)
+        {
+            Calls.Add($"png {scope}");
+            return Task.CompletedTask;
+        }
+
+        public Task CopyPngAsync()
+        {
+            Calls.Add("copy png");
             return Task.CompletedTask;
         }
     }

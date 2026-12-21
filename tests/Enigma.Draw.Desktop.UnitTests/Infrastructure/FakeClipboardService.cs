@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
 using Enigma.Draw.Desktop.Services;
 
 namespace Enigma.Draw.Desktop.UnitTests.Infrastructure;
@@ -35,6 +36,20 @@ internal sealed class FakeClipboardService : IClipboardService
 
         Texts.Add(text);
         Text = text;
+
+        return Task.CompletedTask;
+    }
+
+    public List<Bitmap> Bitmaps { get; } = [];
+
+    public Task SetBitmapAsync(Bitmap bitmap)
+    {
+        if (Throws is { } failure)
+        {
+            return Task.FromException(failure);
+        }
+
+        Bitmaps.Add(bitmap);
 
         return Task.CompletedTask;
     }

@@ -24,12 +24,17 @@ public sealed class ExportCommandsViewModel
         ExportDiagramSvgCommand = new AsyncRelayCommand(() => export.ExportSvgAsync(ExportScope.Diagram), () => _active.Current is not null);
         ExportSelectionSvgCommand = new AsyncRelayCommand(() => export.ExportSvgAsync(ExportScope.Selection), () => _active.Current?.Editor.Selection.Count > 0);
         CopyAsSvgCommand = new AsyncRelayCommand(export.CopySvgAsync, () => _active.Current is not null);
+        ExportDiagramPngCommand = new AsyncRelayCommand(() => export.ExportPngAsync(ExportScope.Diagram), () => _active.Current is not null);
+        ExportSelectionPngCommand = new AsyncRelayCommand(() => export.ExportPngAsync(ExportScope.Selection), () => _active.Current?.Editor.Selection.Count > 0);
+        CopyAsPngCommand = new AsyncRelayCommand(export.CopyPngAsync, () => _active.Current is not null);
 
+        AsyncRelayCommand[] all = [ExportDiagramSvgCommand, ExportSelectionSvgCommand, CopyAsSvgCommand, ExportDiagramPngCommand, ExportSelectionPngCommand, CopyAsPngCommand];
         _active.StateChanged += (_, _) =>
         {
-            ExportDiagramSvgCommand.NotifyCanExecuteChanged();
-            ExportSelectionSvgCommand.NotifyCanExecuteChanged();
-            CopyAsSvgCommand.NotifyCanExecuteChanged();
+            foreach (AsyncRelayCommand command in all)
+            {
+                command.NotifyCanExecuteChanged();
+            }
         };
     }
 
@@ -41,4 +46,13 @@ public sealed class ExportCommandsViewModel
 
     /// <summary>Gets <em>Copy as SVG</em>: the selection, or the whole diagram when nothing is selected.</summary>
     public AsyncRelayCommand CopyAsSvgCommand { get; }
+
+    /// <summary>Gets <em>Export → Diagram as PNG…</em>.</summary>
+    public AsyncRelayCommand ExportDiagramPngCommand { get; }
+
+    /// <summary>Gets <em>Export → Selection as PNG…</em>, enabled with a selection.</summary>
+    public AsyncRelayCommand ExportSelectionPngCommand { get; }
+
+    /// <summary>Gets <em>Copy as PNG</em> (<c>Ctrl+Shift+C</c>): the selection, or the whole diagram when nothing is selected.</summary>
+    public AsyncRelayCommand CopyAsPngCommand { get; }
 }

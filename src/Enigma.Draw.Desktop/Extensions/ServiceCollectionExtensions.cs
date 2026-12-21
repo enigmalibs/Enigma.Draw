@@ -121,6 +121,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IDocumentFiles, DocumentFiles>();
             services.AddSingleton<IFilePrompts, FilePrompts>();
             services.AddSingleton<IExportService, ExportService>();
+            services.AddSingleton<PngRenderer>();
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
             services.AddSingleton<IIconPicker, IconPicker>();
             services.AddTransient<IconPickerViewModel>();

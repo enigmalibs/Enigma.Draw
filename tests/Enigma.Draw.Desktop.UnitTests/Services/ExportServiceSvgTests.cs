@@ -7,6 +7,8 @@ using System.Xml.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Settings;
+using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Xunit;
@@ -24,6 +26,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     private readonly FakeMessageService _messages = new();
     private readonly StatusMessages _status = new();
     private readonly FakeThemeService _theme = new();
+    private readonly TempFolder _settingsFolder = new();
     private readonly ExportService _export;
     private readonly DiagramSession _session = new(
         new DiagramEditor(DiagramDocument.Empty with
@@ -34,12 +37,24 @@ public sealed class ExportServiceSvgTests : IDisposable
 
     public ExportServiceSvgTests()
     {
-        _export = new ExportService(_active, _prompts, _clipboard, _messages, _status, _theme);
+        _export = new ExportService(
+            _active,
+            _prompts,
+            _clipboard,
+            _messages,
+            _status,
+            _theme,
+            SettingsLoader.Load(_settingsFolder.PathOf(AppPaths.SettingsFileName)).Config,
+            new PngRenderer());
         _active.TitleSource = () => "plan.edraw";
         _active.Current = _session;
     }
 
-    public void Dispose() => _folder.Dispose();
+    public void Dispose()
+    {
+        _folder.Dispose();
+        _settingsFolder.Dispose();
+    }
 
     private static string[] Texts(string svg) => [.. XDocument.Parse(svg).Descendants(Svg + "text").Select(text => text.Value)];
 

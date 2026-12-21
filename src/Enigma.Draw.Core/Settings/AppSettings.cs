@@ -31,4 +31,22 @@ public sealed class AppSettings
     /// Gets or sets a value indicating whether the inspector panel is shown.
     /// </summary>
     public bool ShowInspector { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets how many pixels a PNG export has per diagram unit, from 1 to 4.
+    /// </summary>
+    [Range(1, 4)]
+    public int ExportScale { get; set; } = 2;
+
+    /// <summary>
+    /// Gets or sets what an export shows behind the diagram.
+    /// </summary>
+    [EnumDataType(typeof(ExportBackground))]
+    public ExportBackground ExportBackground { get; set; } = ExportBackground.Solid;
+
+    /// <summary>
+    /// Gets or sets the colours an export is drawn in.
+    /// </summary>
+    [EnumDataType(typeof(ExportTheme))]
+    public ExportTheme ExportTheme { get; set; } = ExportTheme.SameAsApp;
 }

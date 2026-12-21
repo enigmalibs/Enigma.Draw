@@ -1,0 +1,133 @@
+using System;
+using System.IO;
+using Avalonia.Media.Imaging;
+using Enigma.Configuration;
+using Enigma.Draw.Core.Editing;
+using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Settings;
+using Enigma.Draw.Desktop.Rendering;
+using Enigma.Draw.Desktop.Services;
+using Enigma.Draw.Desktop.UnitTests.Infrastructure;
+using Xunit;
+
+namespace Enigma.Draw.Desktop.UnitTests.Services;
+
+[Collection(HeadlessCollection.Name)]
+public sealed class ExportServicePngTests(HeadlessAvaloniaFixture fixture) : IDisposable
+{
+    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private readonly TempFolder _folder = new();
+    private readonly FakeFilePrompts _prompts = new();
+    private readonly FakeClipboardService _clipboard = new();
+    private readonly FakeThemeService _theme = new();
+    private readonly StatusMessages _status = new();
+
+    public void Dispose() => _folder.Dispose();
+
+    // One 100 × 50 red box: its export area is 132 × 82.
+    private (ExportService Export, IConfig<AppSettings> Settings, DiagramSession Session) Create(double boxWidth = 100)
+    {
+        ActiveSession active = new();
+        IConfig<AppSettings> settings = SettingsLoader.Load(_folder.PathOf(AppPaths.SettingsFileName)).Config;
+        AvaloniaTextMeasurer measurer = new();
+        DiagramSession session = new(
+            new DiagramEditor(DiagramDocument.Empty with
+            {
+                Shapes = [new GeometricShape { Id = "a", Width = boxWidth, Height = 50, Color = ShapeColor.Red }, new GeometricShape { Id = "b", Y = 200 }],
+            }),
+            measurer);
+        active.TitleSource = () => "plan.edraw";
+        active.Current = session;
+
+        return (new ExportService(active, _prompts, _clipboard, new FakeMessageService(), _status, _theme, settings, new PngRenderer()), settings, session);
+    }
+
+    [Fact]
+    public void ThePng_IsWritten_AtTheScaleOfTheSettings()
+        => fixture.RunAsync(async () =>
+        {
+            (ExportService export, IConfig<AppSettings> settings, DiagramSession session) = Create();
+            settings.Value.ExportScale = 3;
+            session.Editor.Select(["a"]);
+            string path = _folder.PathOf("plan.png");
+            _prompts.ExportPaths.Enqueue(path);
+
+            await export.ExportPngAsync(ExportScope.Selection);
+
+            Assert.Equal(("plan", ".png", "PNG image"), _prompts.LastExport);
+            Assert.Equal(PngSignature, File.ReadAllBytes(path)[..8]);
+            using Bitmap saved = new(path);
+            Assert.Equal((132 * 3, 82 * 3), (saved.PixelSize.Width, saved.PixelSize.Height));
+            Assert.Equal($"Exported {path}", _status.Current);
+        });
+
+    [Fact]
+    public void ACancelledPicker_WritesNothing()
+        => fixture.RunAsync(async () =>
+        {
+            (ExportService export, _, _) = Create();
+
+            await export.ExportPngAsync(ExportScope.Diagram);
+
+            Assert.Empty(Directory.GetFiles(_folder.Root, "*.png"));
+        });
+
+    [Fact]
+    public void ATooLargeDiagram_IsExportedSmaller_AndSaysSo()
+        => fixture.RunAsync(async () =>
+        {
+            (ExportService export, _, DiagramSession session) = Create(boxWidth: 10_000);
+            session.Editor.Select(["a"]);
+            _prompts.ExportPaths.Enqueue(_folder.PathOf("wide.png"));
+
+            await export.ExportPngAsync(ExportScope.Selection);
+
+            Assert.Equal("Exported at 1.63× — the diagram is too large for 2×", _status.Current);
+        });
+
+    [Fact]
+    public void Copy_HandsTheClipboardAnImage_InTheSettingsThemeAndBackground()
+        => fixture.RunAsync(async () =>
+        {
+            (ExportService export, IConfig<AppSettings> settings, DiagramSession session) = Create();
+            session.Editor.Select(["a"]);
+
+            settings.Value.ExportTheme = ExportTheme.Dark;
+            await export.CopyPngAsync();
+
+            using (BitmapPixels pixels = new(_clipboard.Bitmaps[0]))
+            {
+                Assert.Equal((264, 164), (pixels.Size.Width, pixels.Size.Height));
+                Assert.Equal(BitmapPixels.Argb(DiagramTheme.Dark.CanvasBackground), pixels.At(2, 2));
+            }
+
+            Assert.Equal("Copied as PNG", _status.Current);
+
+            settings.Value.ExportBackground = ExportBackground.Transparent;
+            settings.Value.ExportTheme = ExportTheme.SameAsApp;
+            _theme.IsDark = false;
+            await export.CopyPngAsync();
+
+            using BitmapPixels transparent = new(_clipboard.Bitmaps[1]);
+            Assert.Equal(0u, transparent.At(2, 2) >> 24);
+            Assert.Equal(BitmapPixels.Argb(DiagramTheme.Light.Resolve(ShapeColor.Red).Fill), transparent.At(132, 82));
+        });
+
+    [Fact]
+    public void TheSvg_FollowsTheSettingsToo()
+        => fixture.RunAsync(async () =>
+        {
+            (ExportService export, IConfig<AppSettings> settings, _) = Create();
+            settings.Value.ExportBackground = ExportBackground.Transparent;
+
+            await export.CopySvgAsync();
+            Assert.DoesNotContain("<rect", _clipboard.Text, StringComparison.Ordinal);
+
+            settings.Value.ExportBackground = ExportBackground.Solid;
+            settings.Value.ExportTheme = ExportTheme.Dark;
+            await export.CopySvgAsync();
+            Assert.Contains(DiagramTheme.Dark.CanvasBackground.ToRgbHex(), _clipboard.Text, StringComparison.Ordinal);
+        });
+}

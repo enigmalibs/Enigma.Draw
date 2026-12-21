@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Draw.Desktop.Services;
@@ -57,6 +58,24 @@ public sealed class ClipboardService(ILogger<ClipboardService> logger) : IClipbo
         catch (Exception exception) when (exception is ExternalException or InvalidOperationException)
         {
             _logger.LogWarning(exception, "The clipboard could not be read.");
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SetBitmapAsync(Bitmap bitmap)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+
+        IClipboard clipboard = Clipboard;
+
+        try
+        {
+            await clipboard.SetBitmapAsync(bitmap);
+        }
+        catch (Exception exception) when (exception is ExternalException or InvalidOperationException)
+        {
+            _logger.LogWarning(exception, "The clipboard refused an image of {Width} × {Height} pixels.", bitmap.PixelSize.Width, bitmap.PixelSize.Height);
             throw;
         }
     }
