@@ -1,4 +1,5 @@
 using System.Linq;
+using Enigma.Draw.Core.Export;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.UnitTests.Rendering;
@@ -63,4 +64,25 @@ public sealed class UmlRenderingTests
         => Assert.Contains(
             Render(UmlClassifierLayoutTests.Class(0, 0) with { Kind = UmlClassifierKind.Interface }).Calls.OfType<RecordingSurface.TextCall>(),
             text => text.Line.Text == "«interface»" && text.Style.FontSize == 11);
+
+    [Fact]
+    public void TheSeparators_AreHalfAsThickAsTheOutline()
+    {
+        RecordingSurface.PathCall[] paths = [.. Render(UmlClassifierLayoutTests.Class(1, 1)).Calls.OfType<RecordingSurface.PathCall>()];
+
+        Assert.Equal(DiagramRenderer.ShapeStrokeThickness, paths[0].Stroke!.Value.Thickness);
+        Assert.Equal(2, paths.Count(path => path.Fill is null));
+        Assert.All(paths.Where(path => path.Fill is null), path => Assert.Equal(0.75, path.Stroke!.Value.Thickness));
+    }
+
+    [Fact]
+    public void AnExportedClassifier_KeepsItsThinSeparators()
+    {
+        UmlClassifierShape shape = UmlClassifierLayout.Normalize(UmlClassifierLayoutTests.Class(1, 1), ApproximateTextMeasurer.Instance);
+
+        string svg = SvgExporter.Export(DiagramDocument.Empty with { Shapes = [shape] }, DiagramTheme.Light, ApproximateTextMeasurer.Instance, includeBackground: false)!;
+
+        Assert.Contains("stroke-width=\"0.75\"", svg, System.StringComparison.Ordinal);
+        Assert.Contains("stroke-width=\"1.5\"", svg, System.StringComparison.Ordinal);
+    }
 }

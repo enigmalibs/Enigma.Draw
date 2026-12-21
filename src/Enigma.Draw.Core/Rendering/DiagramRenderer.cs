@@ -27,6 +27,12 @@ public sealed class DiagramRenderer
     public const double ShapeStrokeThickness = 1.5;
 
     /// <summary>
+    /// The width of the lines between a UML classifier's compartments: half its outline's, so the box
+    /// reads as one shape.
+    /// </summary>
+    public const double UmlSeparatorThickness = ShapeStrokeThickness / 2;
+
+    /// <summary>
     /// The horizontal room kept free between a shape's text and its sides, on each side.
     /// </summary>
     public const double TextInset = 8;
@@ -155,12 +161,13 @@ public sealed class DiagramRenderer
         }
     }
 
-    // The box, a line across the top of every compartment but the name block, then each row.
+    // The box, a thinner line across the top of every compartment but the name block, then each row.
     private void RenderClassifier(UmlClassifierShape classifier, IDrawingSurface surface, DiagramTheme theme)
     {
         ShapeStyle style = theme.Resolve(classifier.Color);
         UmlLayout layout = UmlClassifierLayout.Compute(classifier, _measurer);
         Stroke stroke = new(style.Stroke, ShapeStrokeThickness);
+        Stroke separator = new(style.Stroke, UmlSeparatorThickness);
         double width = classifier.Width;
 
         surface.PushTransform(ShapeBounds.LocalToWorld(classifier));
@@ -171,7 +178,7 @@ public sealed class DiagramRenderer
 
             foreach (UmlCompartment compartment in layout.Compartments.Skip(1))
             {
-                surface.DrawPath(new PathBuilder().MoveTo(0, compartment.Bounds.Y).LineTo(width, compartment.Bounds.Y).Build(), null, stroke);
+                surface.DrawPath(new PathBuilder().MoveTo(0, compartment.Bounds.Y).LineTo(width, compartment.Bounds.Y).Build(), null, separator);
             }
 
             foreach (UmlRow row in layout.Rows)
