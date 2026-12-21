@@ -385,19 +385,13 @@ public sealed class UmlInspectorViewModel : ObservableObject
                 return shape;
             }
 
+            // The same rule as on the canvas: a member stays in its compartment, and an operation keeps
+            // a parameter list.
             UmlMember member = update(list[index]);
 
-            // The same rule as on the canvas: a parameter list makes an operation.
-            if (UmlMemberText.IsOperation(member.Signature) == isOperation)
-            {
-                return isOperation
-                    ? shape with { Operations = list.SetItem(index, member) }
-                    : shape with { Attributes = list.SetItem(index, member) };
-            }
-
             return isOperation
-                ? shape with { Operations = list.RemoveAt(index), Attributes = shape.Attributes.Add(member) }
-                : shape with { Attributes = list.RemoveAt(index), Operations = shape.Operations.Add(member) };
+                ? shape with { Operations = list.SetItem(index, UmlMemberText.AsOperation(member)) }
+                : shape with { Attributes = list.SetItem(index, member) };
         });
     }
 

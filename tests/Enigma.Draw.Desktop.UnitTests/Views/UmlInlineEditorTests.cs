@@ -77,15 +77,23 @@ public sealed class UmlInlineEditorTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(string.Empty, Editor(view).Text);
             Assert.Equal("+ name: Type", Editor(view).PlaceholderText);
 
-            window.KeyTextInput("+ Save(): void");
+            // The row is typed in the attribute compartment: it is an attribute, and Tab goes on in the
+            // operation compartment.
+            window.KeyTextInput("+ email: string");
             Press(window, Key.Tab, PhysicalKey.Tab);
 
-            Assert.Equal([UmlMemberText.Parse("+ Save(): void")], C(session).Operations);
-            Assert.Equal(new TextEditTarget("c", TextEditPart.UmlAttribute, -1, IsNew: true), view.Editing);
+            Assert.Equal([UmlMemberText.Parse("+ count: long"), UmlMemberText.Parse("+ email: string")], C(session).Attributes);
+            Assert.Equal(new TextEditTarget("c", TextEditPart.UmlOperation, -1, IsNew: true), view.Editing);
+
+            window.KeyTextInput("+ Save");
+            Press(window, Key.Enter, PhysicalKey.Enter);
+
+            Assert.Equal([UmlMemberText.Parse("+ Save()")], C(session).Operations);
+            Assert.Equal(new TextEditTarget("c", TextEditPart.UmlOperation, -1, IsNew: true), view.Editing);
 
             Press(window, Key.Escape, PhysicalKey.Escape);
             Assert.False(Editor(view).IsVisible);
-            Assert.Single(C(session).Attributes);
+            Assert.Equal(2, C(session).Attributes.Count);
 
             window.Close();
         });

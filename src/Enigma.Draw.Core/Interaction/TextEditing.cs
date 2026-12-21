@@ -248,48 +248,39 @@ public static class TextEditing
         }
     }
 
+    // The compartment the row is typed in decides what it is: an operation gets a parameter list when
+    // it has none, and a row edited in place is never moved to the other compartment.
     private static TextEditTarget? CommitMember(DiagramEditor editor, UmlClassifierShape classifier, TextEditTarget target, string trimmed, CommitReason reason)
     {
         string id = classifier.Id;
-        bool fromOperations = target.Part == TextEditPart.UmlOperation;
+        bool isOperation = target.Part == TextEditPart.UmlOperation;
 
         if (trimmed.Length == 0)
         {
             if (!target.IsNew)
             {
-                editor.UpdateClassifier(id, shape => Remove(shape, fromOperations, target.Index));
+                editor.UpdateClassifier(id, shape => Remove(shape, isOperation, target.Index));
             }
 
             return null;
         }
 
-        UmlMember member = UmlMemberText.Parse(trimmed);
-        bool toOperations = UmlMemberText.IsOperation(member.Signature);
+        UmlMember parsed = UmlMemberText.Parse(trimmed);
+        UmlMember member = isOperation ? UmlMemberText.AsOperation(parsed) : parsed;
 
         editor.UpdateClassifier(id, shape =>
         {
-            ImmutableList<UmlMember> source = fromOperations ? shape.Operations : shape.Attributes;
+            ImmutableList<UmlMember> list = isOperation ? shape.Operations : shape.Attributes;
+            ImmutableList<UmlMember> next = !target.IsNew && Has(list, target.Index) ? list.SetItem(target.Index, member) : list.Add(member);
 
-            if (!target.IsNew && Has(source, target.Index) && fromOperations == toOperations)
-            {
-                return fromOperations
-                    ? shape with { Operations = shape.Operations.SetItem(target.Index, member) }
-                    : shape with { Attributes = shape.Attributes.SetItem(target.Index, member) };
-            }
-
-            UmlClassifierShape without = target.IsNew ? shape : Remove(shape, fromOperations, target.Index);
-
-            return toOperations
-                ? without with { Operations = without.Operations.Add(member) }
-                : without with { Attributes = without.Attributes.Add(member) };
+            return isOperation ? shape with { Operations = next } : shape with { Attributes = next };
         });
 
-        TextEditPart destination = toOperations ? TextEditPart.UmlOperation : TextEditPart.UmlAttribute;
-        TextEditPart other = toOperations ? TextEditPart.UmlAttribute : TextEditPart.UmlOperation;
+        TextEditPart other = isOperation ? TextEditPart.UmlAttribute : TextEditPart.UmlOperation;
 
         return reason switch
         {
-            CommitReason.Enter => new TextEditTarget(id, destination, -1, IsNew: true),
+            CommitReason.Enter => new TextEditTarget(id, target.Part, -1, IsNew: true),
             CommitReason.Tab => new TextEditTarget(id, other, -1, IsNew: true),
             _ => null,
         };

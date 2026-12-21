@@ -95,7 +95,7 @@ and the lines **between compartments are thinner** than the outline.
 
 ## PHASE03 — Each + adds to its own compartment
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-aefa-phase03-plus-adds-own-compartment`
 
 ### Steps

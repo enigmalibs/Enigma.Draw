@@ -46,7 +46,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-AEFA | UML fonts, add buttons & separators      | IN PROGRESS | docs/plan/FEATURE-AEFA.md |
 | - PHASE01    | Classifier font model & layout           | DONE        | (in FEATURE-AEFA.md)      |
 | - PHASE02    | Classifier font fields in inspector      | DONE        | (in FEATURE-AEFA.md)      |
-| - PHASE03    | Each + adds to its own compartment       | TODO        | (in FEATURE-AEFA.md)      |
+| - PHASE03    | Each + adds to its own compartment       | DONE        | (in FEATURE-AEFA.md)      |
 | - PHASE04    | Thinner compartment separators           | TODO        | (in FEATURE-AEFA.md)      |
 | FEATURE-3876 | Resizable panels & clearer palette icons | TODO        | docs/plan/FEATURE-3876.md |
 | - PHASE01    | Draggable panel borders                  | TODO        | (in FEATURE-3876.md)      |
