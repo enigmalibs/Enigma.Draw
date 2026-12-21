@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
-             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.Draw.Desktop.Views.AboutView"
              x:DataType="vm:AboutViewModel"
              Width="380">
@@ -29,12 +28,14 @@
   </UserControl.Styles>
 
   <StackPanel Spacing="14">
-    <ei:Icon x:Name="AppIcon"
-             Kind="FlowArrow"
-             Size="72"
-             HorizontalAlignment="Center"
-             Foreground="{DynamicResource EnigmaForegroundBrush}"
-             AutomationProperties.Name="Enigma Draw" />
+    <!-- The PNG rather than app.ico: which frame Skia picks out of an icon is unspecified, and the
+         256-pixel one is the only frame worth showing at this size. -->
+    <Image x:Name="AppIcon"
+           Source="/Assets/app-256.png"
+           Width="96"
+           Height="96"
+           HorizontalAlignment="Center"
+           AutomationProperties.Name="Enigma Draw" />
 
     <StackPanel Spacing="3">
       <TextBlock x:Name="ProductName" Classes="productName" Text="{Binding DisplayName}" />

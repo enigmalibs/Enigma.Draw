@@ -9,8 +9,8 @@ namespace Enigma.Draw.Core.UnitTests;
 /// </summary>
 /// <remarks>
 /// The version properties are asserted for shape rather than for value: what they report is whatever
-/// the csproj said when this build was made, and pinning a literal here would mean editing a test on
-/// every release. The parsing they are built on is covered exactly, in
+/// <c>Directory.Build.props</c> said when this build was made, and pinning a literal here would mean
+/// editing a test on every release. The parsing they are built on is covered exactly, in
 /// <see cref="ProductVersionTests"/>.
 /// </remarks>
 public sealed class AppInfoTests
@@ -28,10 +28,10 @@ public sealed class AppInfoTests
     }
 
     [Fact]
-    public void Version_IsTheOneTheCsprojStamped()
+    public void Version_IsTheOneTheBuildStamped()
     {
-        // Read from Core's own assembly, so it is the <Version> property both csprojs carry rather
-        // than the test runner's — which is what an entry-assembly lookup would have answered.
+        // Read from Core's own assembly, so it is the <Version> Directory.Build.props gives both
+        // projects rather than the test runner's — which is what an entry-assembly lookup would have answered.
         System.Version? assemblyVersion = typeof(AppInfo).Assembly.GetName().Version;
 
         Assert.NotNull(assemblyVersion);

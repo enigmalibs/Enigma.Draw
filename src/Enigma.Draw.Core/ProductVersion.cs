@@ -43,7 +43,7 @@ public readonly record struct ProductVersion(string Version, string? BuildSha)
     /// <remarks>
     /// <para>
     /// The version is everything before the first <c>+</c>, taken verbatim rather than re-parsed:
-    /// a pre-release version such as <c>1.1.0-rc.1</c> is the product's version exactly as the csproj
+    /// a pre-release version such as <c>1.1.0-rc.1</c> is the product's version exactly as the build
     /// states it, and running it through <see cref="System.Version"/> would only lose the suffix.
     /// </para>
     /// <para>

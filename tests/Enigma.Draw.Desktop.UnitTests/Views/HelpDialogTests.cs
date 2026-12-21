@@ -1,9 +1,12 @@
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Enigma.Draw.Core;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Enigma.Draw.Desktop.ViewModels;
 using Enigma.Draw.Desktop.Views;
@@ -75,7 +78,13 @@ public sealed class HelpDialogTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("About Enigma Draw", window.HostDialog.Title);
             AboutView view = Assert.IsType<AboutView>(window.HostDialog.Content);
             Assert.Equal("Enigma Draw", view.FindControl<TextBlock>("ProductName")!.Text);
-            Assert.StartsWith("Version 0.1.0", view.FindControl<SelectableTextBlock>("VersionLine")!.Text, System.StringComparison.Ordinal);
+            Assert.StartsWith($"Version {AppInfo.Version}", view.FindControl<SelectableTextBlock>("VersionLine")!.Text, System.StringComparison.Ordinal);
+
+            // The application's own picture, not a glyph: its largest frame, drawn at 96 px.
+            Image icon = view.FindControl<Image>("AppIcon")!;
+            Bitmap picture = Assert.IsType<Bitmap>(icon.Source);
+            Assert.Equal(new PixelSize(256, 256), picture.PixelSize);
+            Assert.Equal(96, icon.Width);
 
             window.Close();
         });

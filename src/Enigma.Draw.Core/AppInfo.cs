@@ -32,7 +32,7 @@ public static class AppInfo
         FallbackVersion());
 
     /// <summary>
-    /// The product version, as the csproj's <c>&lt;Version&gt;</c> states it. Never empty.
+    /// The product version, as <c>Directory.Build.props</c>' <c>&lt;Version&gt;</c> states it. Never empty.
     /// </summary>
     public static string Version => Product.Version;
 
@@ -56,7 +56,7 @@ public static class AppInfo
     /// <returns>The version in <c>X.Y.Z</c> form, or <see langword="null"/> if there is none.</returns>
     /// <remarks>
     /// Trimmed to three components: the assembly version is always four (<c>1.0.0.0</c>), and the
-    /// fourth is a zero the csproj never wrote and the user has no use for.
+    /// fourth is a zero <c>Directory.Build.props</c> never wrote and the user has no use for.
     /// </remarks>
     private static string? FallbackVersion()
     {

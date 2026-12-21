@@ -36,7 +36,7 @@ public sealed class ProductVersionTests
     public void APreReleaseVersion_IsKeptWhole()
     {
         // Taken verbatim up to the '+', not re-parsed: System.Version would reject this outright, and
-        // the suffix is part of what the csproj said the product is.
+        // the suffix is part of what the build said the product is.
         ProductVersion product = ProductVersion.From("1.1.0-rc.1+abcdef1234", "1.1.0");
 
         Assert.Equal("1.1.0-rc.1", product.Version);
