@@ -75,7 +75,7 @@ command that builds the Windows MSI with a vendored copy of the Enigma.Msi worke
 ## PHASE02 — Linux installer
 
 **Branch:** `feature/feature-ba25-phase02-linux-installer`
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

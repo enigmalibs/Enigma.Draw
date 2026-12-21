@@ -10,7 +10,8 @@
 #   src/Enigma.Draw.Desktop/bin/Release/net10.0/linux-x64/publish/
 #
 # and dotnet's last line names that folder, with the application icon beside the launcher as
-# app.ico.
+# app.ico. To build and install in one step, into the desktop launcher, use install.sh in this same
+# directory instead.
 
 set -euo pipefail
 

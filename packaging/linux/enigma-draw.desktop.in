@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Enigma Draw
+GenericName=Enigma Draw
+Comment=Draw diagrams: shapes, connectors and UML class diagrams
+Exec=@EXEC@ %F
+Icon=enigma-draw
+Terminal=false
+Categories=Graphics;2DGraphics;VectorGraphics;
+Keywords=diagram;flowchart;drawing;shapes;connectors;UML;class diagram;vector;
+StartupNotify=true
+StartupWMClass=Enigma.Draw.Desktop

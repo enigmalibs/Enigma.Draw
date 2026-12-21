@@ -8,8 +8,10 @@ namespace Enigma.Draw.Desktop.UnitTests;
 
 /// <summary>
 /// The application's assembly name is written in places the compiler cannot reach — the project's
-/// directory, the publish scripts, which name its project, and the Windows manifest — and nothing but
-/// this test ties them to the assembly the build really produces.
+/// directory, the Linux installer and uninstaller, which look for the launcher it becomes, the publish
+/// scripts, which name its project, the desktop entry, which matches the window class Avalonia takes
+/// from it, and the Windows manifest — and nothing but this test ties them to the assembly the build
+/// really produces.
 /// </summary>
 public sealed class AssemblyNameConsistencyTests
 {
@@ -19,6 +21,16 @@ public sealed class AssemblyNameConsistencyTests
     [Fact]
     public void TheApplicationIsNamedLikeTheOtherEnigmaDesktopApplications()
         => Assert.Equal("Enigma.Draw.Desktop", AssemblyName);
+
+    [Theory]
+    [InlineData("install.sh")]
+    [InlineData("uninstall.sh")]
+    public void TheInstallerAndTheUninstallerLookForTheLauncherTheBuildProduces(string script)
+    {
+        string[] lines = File.ReadAllLines(Path.Combine(RepositoryRoot.Path, "packaging", "linux", script));
+
+        Assert.Contains($"readonly APP_EXE='{AssemblyName}'", lines);
+    }
 
     [Theory]
     [InlineData("windows", "publish.ps1", "win-x64")]
@@ -34,6 +46,14 @@ public sealed class AssemblyNameConsistencyTests
                 || text.Contains($"src\\{AssemblyName}", StringComparison.Ordinal),
             $"{script} does not name src/{AssemblyName}");
         Assert.Contains($"-c Release -r {runtime} -p:PublishReadyToRun=true", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheLauncherEntryExpectsTheWindowClassOfTheAssembly()
+    {
+        string[] entry = File.ReadAllLines(Path.Combine(RepositoryRoot.Path, "packaging", "linux", "enigma-draw.desktop.in"));
+
+        Assert.Contains($"StartupWMClass={AssemblyName}", entry);
     }
 
     [Fact]
