@@ -13,6 +13,12 @@ public sealed record UmlClassifierShape : Shape
     public const string DefaultName = "Class";
 
     /// <summary>
+    /// The size of a classifier's member rows unless it says otherwise, in world units; the name, the
+    /// keyword, the rows and the paddings scale with it.
+    /// </summary>
+    public const double DefaultFontSize = 12;
+
+    /// <summary>
     /// Gets what it is.
     /// </summary>
     public UmlClassifierKind Kind { get; init; }
@@ -42,4 +48,17 @@ public sealed record UmlClassifierShape : Shape
     /// Gets the literals of an enumeration.
     /// </summary>
     public ImmutableList<string> Literals { get; init; } = [];
+
+    /// <summary>
+    /// Gets the size of the member and literal rows, in world units, from
+    /// <see cref="GeometricShape.MinFontSize"/> to <see cref="GeometricShape.MaxFontSize"/>; the name is
+    /// drawn 13/12 of it and the keyword 11/12, and the whole layout scales with it.
+    /// </summary>
+    public double FontSize { get; init; } = DefaultFontSize;
+
+    /// <summary>
+    /// Gets the name of the font family every text of the classifier is set in; <see langword="null"/>
+    /// for the default font. A family missing on the machine falls back to the default font.
+    /// </summary>
+    public string? FontFamily { get; init; }
 }

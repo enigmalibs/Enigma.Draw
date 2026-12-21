@@ -1,6 +1,6 @@
 # FEATURE-AEFA — UML fonts, add buttons & separators
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-aefa-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-uml-panels-connector-ends
@@ -41,7 +41,7 @@ and the lines **between compartments are thinner** than the outline.
 
 ## PHASE01 — Classifier font model & layout
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-aefa-phase01-classifier-font-model`
 
 ### Steps

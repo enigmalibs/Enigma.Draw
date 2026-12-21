@@ -182,7 +182,7 @@ public sealed class DiagramRenderer
                 }
 
                 TextMetrics metrics = _measurer.Measure(row.Text, row.Style);
-                double x = row.Centered ? (width - metrics.Width) / 2 : UmlClassifierLayout.PaddingX;
+                double x = row.Centered ? (width - metrics.Width) / 2 : layout.PaddingX;
                 double y = row.Bounds.Y + ((row.Bounds.Height - metrics.Height) / 2);
                 surface.DrawText(new TextLine(row.Text, new Point2D(x, y), metrics.Baseline), row.Style, theme.Text);
             }

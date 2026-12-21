@@ -79,6 +79,8 @@ The application keeps its proportions when it is resized.
 | `attributes` | array of [UmlMember](#umlmember) | `[]`      | The attribute compartment of a `class` or an `interface`. |
 | `operations` | array of [UmlMember](#umlmember) | `[]`      | The operation compartment of a `class` or an `interface`. |
 | `literals`   | array of string                  | `[]`      | The literal compartment of an `enumeration`. |
+| `fontSize`   | number                           | `12`      | Size of the member and literal rows, in world units; clamped to 4–400 on load. The name is drawn 13/12 of it, the keyword 11/12, and the rows and spacing scale with it. |
+| `fontFamily` | string                           | absent    | Font family of every text of the classifier; absent for the default font (Inter). A family missing on the machine falls back to the default font. |
 
 A classifier is drawn in UML notation: an `interface` carries `«interface»` above its name, an
 `enumeration` `«enumeration»`; a line separates the compartments; a class or an interface always
