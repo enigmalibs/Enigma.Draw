@@ -108,7 +108,7 @@ command that builds the Windows MSI with a vendored copy of the Enigma.Msi worke
 ## PHASE03 — Vendor the Enigma.Msi worker
 
 **Branch:** `feature/feature-ba25-phase03-vendor-msi-worker`
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

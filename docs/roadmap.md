@@ -60,6 +60,6 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-BA25 | Packaging for Windows and Linux          | IN PROGRESS | docs/plan/FEATURE-BA25.md |
 | - PHASE01    | Publish scripts                          | DONE        | (in FEATURE-BA25.md)      |
 | - PHASE02    | Linux installer                          | DONE        | (in FEATURE-BA25.md)      |
-| - PHASE03    | Vendor the Enigma.Msi worker             | TODO        | (in FEATURE-BA25.md)      |
+| - PHASE03    | Vendor the Enigma.Msi worker             | DONE        | (in FEATURE-BA25.md)      |
 | - PHASE04    | Windows MSI build script                 | TODO        | (in FEATURE-BA25.md)      |
 | FEATURE-6024 | Release 1.0.0                            | TODO        | docs/plan/FEATURE-6024.md |
