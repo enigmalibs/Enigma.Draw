@@ -117,4 +117,41 @@ public sealed class ViewCommandsViewModelTests : System.IDisposable
         Assert.Equal(1.25, first.Viewport.Zoom);
         Assert.Equal(0.8, second.Viewport.Zoom, 9);
     }
+
+    [Fact]
+    public void ThePanelWidths_ComeFromTheSettings_ClampedToTheirRanges()
+    {
+        Assert.Equal((AppSettings.DefaultPaletteWidth, AppSettings.DefaultInspectorWidth), (_view.PaletteWidth, _view.InspectorWidth));
+
+        _settings.Value.PaletteWidth = 5000;
+        _settings.Value.InspectorWidth = double.NaN;
+
+        Assert.Equal(AppSettings.MaxPaletteWidth, _view.PaletteWidth);
+        Assert.Equal(AppSettings.DefaultInspectorWidth, _view.InspectorWidth);
+    }
+
+    [Fact]
+    public void SettingAWidth_ClampsAndNotifies_WithoutSaving()
+    {
+        int notified = 0;
+        _view.PropertyChanged += (_, e) => notified += e.PropertyName is nameof(ViewCommandsViewModel.PaletteWidth) or nameof(ViewCommandsViewModel.InspectorWidth) ? 1 : 0;
+
+        _view.PaletteWidth = 300.4;
+        _view.InspectorWidth = 10;
+        _view.PaletteWidth = 300;
+
+        Assert.Equal((300d, AppSettings.MinInspectorWidth), (_settings.Value.PaletteWidth, _settings.Value.InspectorWidth));
+        Assert.Equal(2, notified);
+        Assert.Equal(0, _writer.Saves);
+    }
+
+    [Fact]
+    public async Task SavingThePanelWidths_WritesTheSettingsOnce()
+    {
+        _view.PaletteWidth = 320;
+
+        await _view.SavePanelWidthsCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _writer.Saves);
+    }
 }

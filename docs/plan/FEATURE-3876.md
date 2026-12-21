@@ -1,6 +1,6 @@
 # FEATURE-3876 — Resizable panels & clearer palette icons
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-3876-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-uml-panels-connector-ends
@@ -36,7 +36,7 @@ contrast** instead of a thin gray that looks disabled.
 
 ## PHASE01 — Draggable panel borders
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-3876-phase01-draggable-panel-borders`
 
 ### Steps

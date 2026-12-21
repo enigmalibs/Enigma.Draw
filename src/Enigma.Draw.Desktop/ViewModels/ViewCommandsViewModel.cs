@@ -11,7 +11,7 @@ using Enigma.Draw.Desktop.Services;
 namespace Enigma.Draw.Desktop.ViewModels;
 
 /// <summary>
-/// The View menu: zoom, origin and the grid.
+/// The View menu: zoom, origin, the grid and the side panels — shown or hidden, and their widths.
 /// </summary>
 public sealed class ViewCommandsViewModel : ObservableObject
 {
@@ -39,6 +39,7 @@ public sealed class ViewCommandsViewModel : ObservableObject
         ToggleGridCommand = new AsyncRelayCommand(() => SetShowGridAsync(!ShowGrid), AsyncRelayCommandOptions.AllowConcurrentExecutions);
         TogglePaletteCommand = new AsyncRelayCommand(() => SetShowPaletteAsync(!ShowPalette), AsyncRelayCommandOptions.AllowConcurrentExecutions);
         ToggleInspectorCommand = new AsyncRelayCommand(() => SetShowInspectorAsync(!ShowInspector), AsyncRelayCommandOptions.AllowConcurrentExecutions);
+        SavePanelWidthsCommand = new AsyncRelayCommand(SavePanelWidthsAsync, AsyncRelayCommandOptions.AllowConcurrentExecutions);
 
         _active.CurrentChanged += (_, _) => RefreshCommands();
     }
@@ -82,7 +83,56 @@ public sealed class ViewCommandsViewModel : ObservableObject
     /// </summary>
     public bool ShowInspector => _settings.Value.ShowInspector;
 
+    /// <summary>
+    /// Gets or sets the width of the shape palette, in pixels, clamped to
+    /// [<see cref="AppSettings.MinPaletteWidth"/>, <see cref="AppSettings.MaxPaletteWidth"/>]. Setting it
+    /// does not save it: <see cref="SavePanelWidthsCommand"/> does, once a drag ends.
+    /// </summary>
+    public double PaletteWidth
+    {
+        get => Clamp(_settings.Value.PaletteWidth, AppSettings.MinPaletteWidth, AppSettings.MaxPaletteWidth, AppSettings.DefaultPaletteWidth);
+        set
+        {
+            double width = Clamp(value, AppSettings.MinPaletteWidth, AppSettings.MaxPaletteWidth, PaletteWidth);
+
+            if (_settings.Value.PaletteWidth != width)
+            {
+                _settings.Value.PaletteWidth = width;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the width of the inspector panel, in pixels, clamped to
+    /// [<see cref="AppSettings.MinInspectorWidth"/>, <see cref="AppSettings.MaxInspectorWidth"/>]. Setting it
+    /// does not save it: <see cref="SavePanelWidthsCommand"/> does, once a drag ends.
+    /// </summary>
+    public double InspectorWidth
+    {
+        get => Clamp(_settings.Value.InspectorWidth, AppSettings.MinInspectorWidth, AppSettings.MaxInspectorWidth, AppSettings.DefaultInspectorWidth);
+        set
+        {
+            double width = Clamp(value, AppSettings.MinInspectorWidth, AppSettings.MaxInspectorWidth, InspectorWidth);
+
+            if (_settings.Value.InspectorWidth != width)
+            {
+                _settings.Value.InspectorWidth = width;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Gets the command that saves the panel widths, run when a panel border is let go.</summary>
+    public AsyncRelayCommand SavePanelWidthsCommand { get; }
+
     private Viewport? Viewport => _active.Current?.Viewport;
+
+    /// <summary>
+    /// Saves the panel widths as they are now.
+    /// </summary>
+    /// <returns>A task that completes once the settings are saved.</returns>
+    public async Task SavePanelWidthsAsync() => await _writer.SaveAsync();
 
     /// <summary>
     /// Shows or hides the grid and saves the setting.
@@ -157,6 +207,10 @@ public sealed class ViewCommandsViewModel : ObservableObject
     }
 
     private bool HasSession() => _active.Current is not null;
+
+    // A width in its range; a value that is not a number falls back.
+    private static double Clamp(double value, double min, double max, double fallback)
+        => double.IsFinite(value) ? Math.Clamp(Math.Round(value), min, max) : fallback;
 
     private void RefreshCommands()
     {
