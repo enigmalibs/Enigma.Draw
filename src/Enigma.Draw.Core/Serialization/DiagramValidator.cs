@@ -239,14 +239,22 @@ public static class DiagramValidator
 
         if (end.ShapeId is not null && shapeIds.Contains(end.ShapeId))
         {
-            return end;
+            double? position = NormalizePosition(end);
+
+            return position == end.Position ? end : end with { Position = position };
         }
 
         if (end.Point is { } point && double.IsFinite(point.X) && double.IsFinite(point.Y))
         {
-            return end.ShapeId is null ? end : end with { ShapeId = null };
+            return end.ShapeId is null && end.Position is null ? end : end with { ShapeId = null, Position = null };
         }
 
         return null;
     }
+
+    // A position along a fixed side, from 0 to 1; none on an automatic side or when it is not a number.
+    private static double? NormalizePosition(ConnectorEnd end)
+        => end.Side != AnchorSide.Auto && end.Position is { } position && double.IsFinite(position)
+            ? Math.Clamp(position, 0, 1)
+            : null;
 }

@@ -1,6 +1,6 @@
 # FEATURE-5595 — Connection points along shape sides
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-5595-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-uml-panels-connector-ends
@@ -40,7 +40,7 @@ the connection points on the sides of the selected shapes, for tidy diagrams.
 
 ## PHASE01 — End position model & outline geometry
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-5595-phase01-end-position-geometry`
 
 ### Steps

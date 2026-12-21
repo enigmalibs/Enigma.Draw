@@ -113,14 +113,17 @@ width — so the values stored are only a starting point.
 
 ### ConnectorEnd
 
-| Property  | Type                    | Default  | Meaning |
-|-----------|-------------------------|----------|---------|
-| `shapeId` | string                  | absent   | The shape the end is attached to. Absent for a free end. |
-| `side`    | string                  | `"auto"` | `auto`, `top`, `right`, `bottom` or `left`: the side of the shape. `auto` faces the other end. |
-| `point`   | object `{ "x", "y" }`   | absent   | Position of a free end; ignored when `shapeId` is set. |
+| Property   | Type                    | Default  | Meaning |
+|------------|-------------------------|----------|---------|
+| `shapeId`  | string                  | absent   | The shape the end is attached to. Absent for a free end. |
+| `side`     | string                  | `"auto"` | `auto`, `top`, `right`, `bottom` or `left`: the side of the shape. `auto` faces the other end. |
+| `position` | number                  | absent   | Where along a fixed `side` the end sits, from 0 to 1: left to right on `top` and `bottom`, top to bottom on `left` and `right`, in the shape's own (unrotated) frame. Clamped to 0–1; dropped on an `auto` side and on a free end. Absent: the side's usual anchor. |
+| `point`    | object `{ "x", "y" }`   | absent   | Position of a free end; ignored when `shapeId` is set. |
 
 The connector's geometry is computed from the shapes it is attached to, so moving a shape never
-changes the connector's record.
+changes the connector's record. A positioned end sits where a line across the shape at that position
+first meets the outline from its side — on the curve of an ellipse, on the slanted edge of a
+triangle — and keeps that place when the shape moves, resizes or turns.
 
 ## Enumerations
 

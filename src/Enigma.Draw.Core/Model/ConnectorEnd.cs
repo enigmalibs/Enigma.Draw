@@ -23,13 +23,23 @@ public sealed record ConnectorEnd
     public Point2D? Point { get; init; }
 
     /// <summary>
+    /// Gets where along its side an attached end sits, from 0 to 1 — left to right along the top and
+    /// bottom, top to bottom along the left and right, in the shape's own frame — or
+    /// <see langword="null"/> for the side's usual anchor. Only meaningful on a fixed
+    /// <see cref="Side"/>: the end then stays at that point of the outline when the shape moves,
+    /// resizes or turns.
+    /// </summary>
+    public double? Position { get; init; }
+
+    /// <summary>
     /// An end attached to a shape.
     /// </summary>
     /// <param name="shapeId">The shape.</param>
     /// <param name="side">The side.</param>
+    /// <param name="position">Where along the side, from 0 to 1, or <see langword="null"/> for its usual anchor.</param>
     /// <returns>The end.</returns>
-    public static ConnectorEnd Attached(string shapeId, AnchorSide side = AnchorSide.Auto)
-        => new() { ShapeId = shapeId, Side = side };
+    public static ConnectorEnd Attached(string shapeId, AnchorSide side = AnchorSide.Auto, double? position = null)
+        => new() { ShapeId = shapeId, Side = side, Position = position };
 
     /// <summary>
     /// A free end.

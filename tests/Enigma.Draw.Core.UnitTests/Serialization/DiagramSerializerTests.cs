@@ -142,4 +142,23 @@ public sealed class DiagramSerializerTests
         Assert.Equal(13, shape.FontSize);
         Assert.Null(shape.FontFamily);
     }
+
+    [Fact]
+    public void AnEndsPosition_RoundTrips_AndIsLeftOutWhenUnset()
+    {
+        DiagramDocument document = DiagramDocument.Empty with
+        {
+            Shapes = [new GeometricShape { Id = "a" }, new GeometricShape { Id = "b", X = 300 }],
+            Connectors = [new Connector { Id = "c", Source = ConnectorEnd.Attached("a", AnchorSide.Top, 0.25), Target = ConnectorEnd.Attached("b", AnchorSide.Left) }],
+        };
+
+        string json = DiagramSerializer.Serialize(document);
+        Connector read = Assert.Single(DiagramSerializer.Deserialize(json).Connectors);
+
+        Assert.Single(Regex.Matches(json, "\"position\": 0.25"));
+        Assert.Single(Regex.Matches(json, "position"));
+        Assert.Equal(0.25, read.Source.Position);
+        Assert.Null(read.Target.Position);
+        Assert.Equal(json, DiagramSerializer.Serialize(DiagramSerializer.Deserialize(json)));
+    }
 }
