@@ -299,11 +299,31 @@
                     Command="{Binding ReverseCommand}" />
           </StackPanel>
 
-          <StackPanel IsVisible="{Binding ShowText}">
+          <!-- Geometric shapes: the text of a single one, and the font of one or several ("Mixed" when
+               they differ). -->
+          <StackPanel x:Name="TextSection" IsVisible="{Binding ShowFont}">
             <TextBlock Classes="section" Text="Text" />
             <editors:MultiLineTextEditor x:Name="TextField"
                                          Height="72"
+                                         IsVisible="{Binding ShowText}"
                                          Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
+            <editors:DoubleEditor x:Name="FontSizeField" Title="Font size" Unit="px"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
+                                  Value="{Binding FontSize, UpdateSourceTrigger=LostFocus}" />
+            <ComboBox x:Name="FontFamilyBox"
+                      Margin="0,6,0,0"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Mixed"
+                      ItemsSource="{Binding FontFamilies}"
+                      SelectedItem="{Binding FontFamily}"
+                      ToolTip.Tip="Font family"
+                      AutomationProperties.Name="Font family">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:FontFamilyChoice">
+                  <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
 
           <!-- One or several shapes: a field shows the value they share, or "Mixed" when they differ;

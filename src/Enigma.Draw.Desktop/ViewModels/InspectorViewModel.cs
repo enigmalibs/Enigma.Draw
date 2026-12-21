@@ -52,6 +52,7 @@ public sealed class InspectorViewModel : ObservableObject
 {
     private readonly ActiveSession _active;
     private readonly IIconPicker _iconPicker;
+    private readonly IFontCatalog _fonts;
     private bool _refreshing;
 
     /// <summary>
@@ -60,11 +61,13 @@ public sealed class InspectorViewModel : ObservableObject
     /// <param name="active">The active tab's session.</param>
     /// <param name="arrange">The Arrange commands, for the Arrange section.</param>
     /// <param name="iconPicker">Asks for an icon shape's new icon.</param>
-    public InspectorViewModel(ActiveSession active, ArrangeCommandsViewModel arrange, IIconPicker iconPicker)
+    /// <param name="fonts">The font families offered for a shape's text.</param>
+    public InspectorViewModel(ActiveSession active, ArrangeCommandsViewModel arrange, IIconPicker iconPicker, IFontCatalog fonts)
     {
         _active = active ?? throw new ArgumentNullException(nameof(active));
         Arrange = arrange ?? throw new ArgumentNullException(nameof(arrange));
         _iconPicker = iconPicker ?? throw new ArgumentNullException(nameof(iconPicker));
+        _fonts = fonts ?? throw new ArgumentNullException(nameof(fonts));
         ChangeIconCommand = new AsyncRelayCommand(ChangeIconAsync);
         ReverseCommand = new RelayCommand(() => Editor?.ReverseConnectors(), () => Editor?.SelectedConnectors.Count > 0);
         Uml = new UmlInspectorViewModel(_active);
@@ -239,6 +242,60 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Gets a value indicating whether the single shape has a text.</summary>
     public bool ShowText { get; private set => SetProperty(ref field, value); }
 
+    /// <summary>Gets a value indicating whether the font fields show: the selection is geometric shapes only.</summary>
+    public bool ShowFont { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets the font families offered: the default font first, then the installed ones. Read when first
+    /// asked for.
+    /// </summary>
+    public IReadOnlyList<FontFamilyChoice> FontFamilies => field ??= [FontFamilyChoice.Default, .. _fonts.Families.Select(FontFamilyChoice.Of)];
+
+    /// <summary>Gets or sets the selected shapes' font size; <see langword="null"/> when they differ.</summary>
+    public double? FontSize
+    {
+        get;
+        set
+        {
+            if (_refreshing)
+            {
+                SetProperty(ref field, value);
+                return;
+            }
+
+            // Hidden fields — a selection that is not geometric shapes only — change nothing.
+            if (value is { } size && ShowFont && Editor is { } editor)
+            {
+                editor.SetFontSize(size);
+            }
+
+            Refresh();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the selected shapes' font family; <see langword="null"/> when they differ.</summary>
+    public FontFamilyChoice? FontFamily
+    {
+        get;
+        set
+        {
+            if (_refreshing)
+            {
+                SetProperty(ref field, value);
+                return;
+            }
+
+            if (value is not null && ShowFont && Editor is { } editor)
+            {
+                editor.SetFontFamily(value.Name);
+            }
+
+            Refresh();
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Gets a value indicating whether a selected shape is a rectangle, so the corner radius shows.</summary>
     public bool ShowCornerRadius { get; private set => SetProperty(ref field, value); }
 
@@ -383,6 +440,10 @@ public sealed class InspectorViewModel : ObservableObject
             Rotation = Common(geometry.Select(shape => shape.Rotation));
             ShowText = single is GeometricShape;
             Text = (single as GeometricShape)?.Text;
+            IReadOnlyList<GeometricShape> texts = geometry.All(shape => shape is GeometricShape) ? [.. geometry.OfType<GeometricShape>()] : [];
+            ShowFont = texts.Count > 0;
+            FontSize = Common(texts.Select(shape => shape.FontSize));
+            FontFamily = texts.Select(shape => shape.FontFamily).Distinct().ToList() is [var family] ? FontFamilyChoice.Of(family) : null;
             IReadOnlyList<GeometricShape> rectangles = [.. geometry.OfType<GeometricShape>().Where(shape => shape.Kind == ShapeKind.Rectangle)];
             ShowCornerRadius = rectangles.Count > 0;
             ShowIcon = single is IconShape;

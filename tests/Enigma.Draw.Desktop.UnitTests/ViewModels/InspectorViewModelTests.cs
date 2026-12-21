@@ -19,7 +19,7 @@ public sealed class InspectorViewModelTests
 
     public InspectorViewModelTests()
     {
-        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), _iconPicker);
+        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), _iconPicker, new FakeFontCatalog());
         DiagramSession session = new(
             new DiagramEditor(DiagramDocument.Empty with
             {

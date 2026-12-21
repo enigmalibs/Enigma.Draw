@@ -21,7 +21,7 @@ public sealed class InspectorViewModelMultiTests
 
     public InspectorViewModelMultiTests()
     {
-        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker());
+        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker(), new FakeFontCatalog());
         DiagramSession session = new(
             new DiagramEditor(DiagramDocument.Empty with
             {

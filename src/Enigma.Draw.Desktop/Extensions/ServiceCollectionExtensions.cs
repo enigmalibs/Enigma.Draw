@@ -124,6 +124,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<PngRenderer>();
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
             services.AddSingleton<IIconPicker, IconPicker>();
+            services.AddSingleton<IFontCatalog, SystemFontCatalog>();
             services.AddTransient<IconPickerViewModel>();
             services.AddSingleton<Func<IconPickerViewModel>>(provider => provider.GetRequiredService<IconPickerViewModel>);
             services.AddTransient<ShortcutsViewModel>();

@@ -812,6 +812,59 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
+    /// Sets the font size of every selected geometric shape's text, pinned ones included, as one undo
+    /// step. The size is clamped to [<see cref="GeometricShape.MinFontSize"/>, <see cref="GeometricShape.MaxFontSize"/>]
+    /// and rounded; one that is not finite is refused.
+    /// </summary>
+    /// <param name="size">The size, in world units.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetFontSize(double size)
+    {
+        if (!double.IsFinite(size))
+        {
+            return false;
+        }
+
+        double clamped = GeometryRounding.Round(Math.Clamp(size, GeometricShape.MinFontSize, GeometricShape.MaxFontSize));
+
+        return RestyleSelectedText(shape => shape with { FontSize = clamped });
+    }
+
+    /// <summary>
+    /// Sets the font family of every selected geometric shape's text, pinned ones included, as one
+    /// undo step.
+    /// </summary>
+    /// <param name="family">The family's name; <see langword="null"/> or blank for the default font.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetFontFamily(string? family)
+    {
+        string? name = string.IsNullOrWhiteSpace(family) ? null : family.Trim();
+
+        return RestyleSelectedText(shape => shape with { FontFamily = name });
+    }
+
+    // Changes the text style of the selected geometric shapes; a font is not a place, so pinned shapes change too.
+    private bool RestyleSelectedText(Func<GeometricShape, GeometricShape> restyle)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document =>
+        {
+            DiagramDocument result = document;
+
+            foreach (Shape shape in document.Shapes)
+            {
+                if (selection.Contains(shape.Id) && shape is GeometricShape geometric)
+                {
+                    result = DocumentEdits.ReplaceShape(result, restyle(geometric));
+                }
+            }
+
+            return result;
+        });
+    }
+
+    /// <summary>
     /// Sets the corner radius of every selected, unpinned rectangle, clamped to half its shorter side, as one undo step.
     /// </summary>
     /// <param name="radius">The radius.</param>
