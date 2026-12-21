@@ -56,7 +56,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01    | End position model & outline geometry    | DONE   | (in FEATURE-5595.md)      |
 | - PHASE02    | Drag an end along a shape's side         | DONE   | (in FEATURE-5595.md)      |
 | - PHASE03    | Distribute & regroup connection points   | DONE   | (in FEATURE-5595.md)      |
-| FEATURE-20A8 | Application icon                         | TODO   | docs/plan/FEATURE-20A8.md |
+| FEATURE-20A8 | Application icon                         | DONE   | docs/plan/FEATURE-20A8.md |
 | FEATURE-BA25 | Packaging for Windows and Linux          | TODO   | docs/plan/FEATURE-BA25.md |
 | - PHASE01    | Publish scripts                          | TODO   | (in FEATURE-BA25.md)      |
 | - PHASE02    | Linux installer                          | TODO   | (in FEATURE-BA25.md)      |

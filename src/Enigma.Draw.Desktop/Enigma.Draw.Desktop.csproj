@@ -12,6 +12,9 @@
          root and DataTemplate must carry x:DataType, or the XAML compiler fails (AVLN2100). -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Windows-only: gives the .exe its icon in Explorer and the taskbar. The running window's icon
+         is set separately on MainWindow, which is what Linux uses. -->
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors are deliberately absent: they
        come from Directory.Build.props. No Version attribute on a PackageReference either — versions
@@ -38,6 +41,16 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Enigma.Draw.Core/Enigma.Draw.Core.csproj" />
+  </ItemGroup>
+  <!-- The application icon (Branding/Apps/final3/draw): app.ico for the window and the executable,
+       app-256.png, its largest frame, for the About dialog. -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
+  <!-- The icon as a file too, beside the executable in the build output and the publish folder, for
+       shortcuts, launchers and installers to point at. -->
+  <ItemGroup>
+    <None Update="Assets/app.ico" CopyToOutputDirectory="PreserveNewest" TargetPath="app.ico" />
   </ItemGroup>
   <!-- The composition root stays internal; the unit-test project drives it. -->
   <ItemGroup>

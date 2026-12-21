@@ -49,6 +49,20 @@ public sealed class MainWindowTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void TheWindow_CarriesTheApplicationIcon()
+    {
+        using TempFolder folder = new();
+
+        fixture.Run(() =>
+        {
+            using IHost host = CompositionRootTests.BuildHost(folder);
+            MainWindow window = host.Services.GetRequiredService<MainWindow>();
+
+            Assert.NotNull(window.Icon);
+        });
+    }
+
+    [Fact]
     public void DraggingThePanelBorders_ResizesThePanels_WithinTheirRanges_AndSavesOnRelease()
     {
         using TempFolder folder = new();

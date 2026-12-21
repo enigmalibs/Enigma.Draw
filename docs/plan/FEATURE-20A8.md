@@ -1,6 +1,6 @@
 # FEATURE-20A8 — Application icon
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-20a8-app-icon`
 **Run:** feature/2026-12-21-icons-packaging-release
