@@ -84,7 +84,7 @@ public sealed class ContextMenuTests(HeadlessAvaloniaFixture fixture)
         {
             using IHost host = CompositionRootTests.BuildHost(folder);
             (MainWindow window, MainWindowViewModel viewModel, DiagramView view, DiagramCanvas canvas) = Open(host);
-            viewModel.Palette.Categories[0].Items[0].AddCommand.Execute(null);
+            viewModel.Palette.Categories[0].Items[0].AddHereCommand.Execute(null);
             Shape shape = SessionOf(view).Editor.Document.Shapes.Single();
             SessionOf(view).Editor.ClearSelection();
             Core.Geometry.Point2D centre = SessionOf(view).Viewport.ToScreen(shape.Center);

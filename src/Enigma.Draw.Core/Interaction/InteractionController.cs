@@ -59,6 +59,8 @@ public sealed class InteractionController
     private AnchorSide _connectSide;
     private string? _endConnectorId;
     private bool _endIsSource;
+    private bool _pointerOver;
+    private Shape? _ghostPrototype;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteractionController"/> class.
@@ -83,9 +85,46 @@ public sealed class InteractionController
     public event EventHandler<ContextTarget>? ContextRequested;
 
     /// <summary>
+    /// Raised when a creation mode is armed or ends.
+    /// </summary>
+    public event EventHandler? ToolChanged;
+
+    /// <summary>
     /// Gets where the last context menu was asked for, in world units, or <see langword="null"/>.
     /// </summary>
     public Point2D? LastContextPoint { get; private set; }
+
+    /// <summary>
+    /// Gets the shape the next left click on the canvas adds, centred where it lands; <see langword="null"/>
+    /// when no shape is being placed.
+    /// </summary>
+    public Shape? PlacementPrototype { get; private set; }
+
+    /// <summary>
+    /// Gets the shape being placed, centred on the pointer, as the canvas draws it under the pointer;
+    /// <see langword="null"/> when no shape is being placed or the pointer is not over the canvas.
+    /// </summary>
+    public Shape? PlacementGhost
+    {
+        get
+        {
+            // The only gesture a creation mode allows is a pan, under which the ghost stays put.
+            if (_ghostPrototype is not { } prototype || !_pointerOver)
+            {
+                return null;
+            }
+
+            Point2D centre = Viewport.ToWorld(_lastScreen);
+
+            return prototype with { X = centre.X - (prototype.Width / 2), Y = centre.Y - (prototype.Height / 2) };
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a creation mode is armed: the next click or drag on the canvas
+    /// creates something instead of selecting.
+    /// </summary>
+    public bool IsToolArmed => PlacementPrototype is not null;
 
     private enum Gesture
     {
@@ -127,7 +166,7 @@ public sealed class InteractionController
     /// Gets the connection handles to draw: those of the hovered shape while no gesture is under way.
     /// </summary>
     public IReadOnlyList<ConnectionHandle> VisibleConnectionHandles
-        => _gesture == Gesture.None && !IsPanKeyDown && FindShape(HoveredShapeId) is { } shape
+        => _gesture == Gesture.None && !IsPanKeyDown && !IsToolArmed && FindShape(HoveredShapeId) is { } shape
             ? ConnectionHandles.For(shape, Viewport)
             : [];
 
@@ -185,6 +224,7 @@ public sealed class InteractionController
     public void OnPointerPressed(PointerInput input)
     {
         _lastScreen = input.Screen;
+        _pointerOver = true;
 
         if (_gesture != Gesture.None)
         {
@@ -195,6 +235,21 @@ public sealed class InteractionController
         {
             Start(Gesture.Pan, input);
             SetCursor(CursorKind.Hand);
+            return;
+        }
+
+        if (PlacementPrototype is { } prototype)
+        {
+            // A left click places the shape; a right click gives up, and asks for no menu.
+            if (input.Button == PointerButton.Left)
+            {
+                Place(prototype, input.Screen);
+            }
+            else if (input.Button == PointerButton.Right)
+            {
+                CancelTool();
+            }
+
             return;
         }
 
@@ -286,6 +341,7 @@ public sealed class InteractionController
     {
         Point2D previous = _lastScreen;
         _lastScreen = input.Screen;
+        _pointerOver = true;
 
         // A right drag is not a click: it asks for no menu.
         if (_rightPress is { } rightPress && (input.Screen - rightPress).Length > DragThreshold)
@@ -297,6 +353,13 @@ public sealed class InteractionController
         {
             case Gesture.Pan:
                 Viewport.PanBy(input.Screen.X - previous.X, input.Screen.Y - previous.Y);
+                break;
+
+            case Gesture.None when IsToolArmed:
+                UpdateCursor(input.Screen);
+
+                // The ghost follows the pointer.
+                RaiseOverlayChanged();
                 break;
 
             case Gesture.PressedOnShape:
@@ -397,14 +460,22 @@ public sealed class InteractionController
     }
 
     /// <summary>
-    /// <c>Esc</c>: cancels the gesture under way, restoring the document; when there is none, clears
-    /// the selection.
+    /// <c>Esc</c>: cancels the gesture under way, restoring the document; when there is none, ends the
+    /// creation mode armed, else clears the selection.
     /// </summary>
     public void Cancel()
     {
         if (_gesture == Gesture.None)
         {
-            Editor.ClearSelection();
+            if (IsToolArmed)
+            {
+                CancelTool();
+            }
+            else
+            {
+                Editor.ClearSelection();
+            }
+
             return;
         }
 
@@ -414,6 +485,54 @@ public sealed class InteractionController
         }
 
         End();
+    }
+
+    /// <summary>
+    /// Arms the placement of a shape: a ghost of it follows the pointer over the canvas, and the next
+    /// left click adds it there, centred, as one undo step. Arming the shape already armed ends the
+    /// mode instead. Ignored during a gesture.
+    /// </summary>
+    /// <param name="prototype">The shape to add; its id and position are replaced when it is placed.</param>
+    public void BeginPlacement(Shape prototype)
+    {
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        if (_gesture != Gesture.None)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(PlacementPrototype, prototype))
+        {
+            CancelTool();
+            return;
+        }
+
+        PlacementPrototype = prototype;
+
+        // A classifier is drawn at the size the editor will give it.
+        _ghostPrototype = prototype is UmlClassifierShape classifier ? UmlClassifierLayout.Normalize(classifier, _session.Measurer) : prototype;
+        SetHovered(null);
+        ToolChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCursor();
+        RaiseOverlayChanged();
+    }
+
+    /// <summary>
+    /// Ends the creation mode armed, if any, creating nothing.
+    /// </summary>
+    public void CancelTool()
+    {
+        if (!IsToolArmed)
+        {
+            return;
+        }
+
+        PlacementPrototype = null;
+        _ghostPrototype = null;
+        ToolChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCursor();
+        RaiseOverlayChanged();
     }
 
     /// <summary>
@@ -688,6 +807,32 @@ public sealed class InteractionController
 
     private bool PastThreshold(Point2D screen) => (screen - _pressScreen).Length > DragThreshold;
 
+    // Ends the mode first, so the shape added is drawn without its ghost; a classifier opens its name.
+    private void Place(Shape prototype, Point2D screen)
+    {
+        CancelTool();
+
+        Shape placed = Editor.AddCentred(prototype, Viewport.ToWorld(screen));
+
+        if (placed is UmlClassifierShape)
+        {
+            TextEditRequested?.Invoke(this, new TextEditTarget(placed.Id, TextEditPart.UmlName));
+        }
+    }
+
+    // The cursor for where the pointer was last seen; the arrow when it is not over the canvas.
+    private void RefreshCursor()
+    {
+        if (_pointerOver)
+        {
+            UpdateCursor(_lastScreen);
+        }
+        else
+        {
+            SetCursor(CursorKind.Arrow);
+        }
+    }
+
     private void PreviewMove(PointerInput input)
     {
         Point2D delta = (input.Screen - _pressScreen) / Viewport.Zoom;
@@ -711,6 +856,12 @@ public sealed class InteractionController
 
         if (_gesture != Gesture.None)
         {
+            return;
+        }
+
+        if (IsToolArmed)
+        {
+            SetCursor(CursorKind.Cross);
             return;
         }
 
@@ -743,9 +894,17 @@ public sealed class InteractionController
     /// </summary>
     public void OnPointerExited()
     {
+        _pointerOver = false;
+
         if (_gesture == Gesture.None)
         {
             SetHovered(null);
+
+            // The ghost is drawn only over the canvas.
+            if (IsToolArmed)
+            {
+                RaiseOverlayChanged();
+            }
         }
     }
 

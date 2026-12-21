@@ -1,6 +1,6 @@
 # FEATURE-B2E9 — Creation modes for shapes & connectors
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-b2e9-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-creation-modes-fonts-selection
@@ -53,7 +53,7 @@ Make creating things on the canvas a deliberate, placed gesture:
 
 ## PHASE01 — Shape placement mode with ghost
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-b2e9-phase01-shape-placement-mode`
 
 ### Steps

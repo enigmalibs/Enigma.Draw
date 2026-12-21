@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
+using Enigma.Draw.Core.Interaction;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Desktop.Services;
@@ -26,38 +27,55 @@ public sealed class PaletteViewModelIconTests
     [Fact]
     public void WithoutADocument_IconIsDisabled()
     {
-        Assert.False(_palette.AddIconCommand.CanExecute(null));
+        Assert.False(_palette.PlaceIconCommand.CanExecute(null));
 
         _active.Current = _session;
-        Assert.True(_palette.AddIconCommand.CanExecute(null));
+        Assert.True(_palette.PlaceIconCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task Cancelling_AddsNothing()
+    public async Task Cancelling_ArmsNothing()
     {
         _active.Current = _session;
 
-        Assert.Null(await _palette.AddIconAsync());
+        Assert.False(await _palette.PlaceIconAsync());
 
-        Assert.Empty(_session.Editor.Document.Shapes);
+        Assert.False(_session.Interaction.IsToolArmed);
         Assert.Single(_picker.Asked);
     }
 
     [Fact]
-    public async Task AChoice_AddsOneSelectedIcon_InTheMiddleOfTheView()
+    public async Task AChoice_IsPlacedWhereTheCanvasIsClicked_Selected()
     {
         _active.Current = _session;
         _picker.Answer = new IconChoice("lightbulb", IconWeight.Duotone);
 
-        Shape? added = await _palette.AddIconAsync();
+        Assert.True(await _palette.PlaceIconAsync());
+        Assert.Empty(_session.Editor.Document.Shapes);
+        Assert.True(_palette.IconButton.IsPlacing);
+
+        _session.Interaction.OnPointerPressed(new PointerInput(new Point2D(132, 132), PointerButton.Left));
 
         IconShape icon = Assert.IsType<IconShape>(Assert.Single(_session.Editor.Document.Shapes));
-        Assert.Same(added, icon);
         Assert.Equal("lightbulb", icon.Icon);
         Assert.Equal(IconWeight.Duotone, icon.Weight);
-        Assert.Equal(new Rect2D(368, 268, 64, 64), icon.Bounds);
+        Assert.Equal(new Rect2D(100, 100, 64, 64), icon.Bounds);
         Assert.Equal([icon.Id], _session.Editor.Selection);
         Assert.False(string.IsNullOrEmpty(icon.Id));
+        Assert.False(_palette.IconButton.IsPlacing);
+    }
+
+    [Fact]
+    public async Task WhileAnIconIsBeingPlaced_TheButtonGivesUp_WithoutAsking()
+    {
+        _active.Current = _session;
+        _picker.Answer = new IconChoice("lightbulb", IconWeight.Regular);
+        await _palette.PlaceIconAsync();
+
+        Assert.False(await _palette.PlaceIconAsync());
+
+        Assert.False(_session.Interaction.IsToolArmed);
+        Assert.Single(_picker.Asked);
     }
 
     [Fact]

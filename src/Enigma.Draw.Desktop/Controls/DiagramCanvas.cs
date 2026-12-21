@@ -82,6 +82,9 @@ public sealed class DiagramCanvas : Control
     /// <summary>The width of the outline of the shape a dragged connector end would attach to, in pixels.</summary>
     public const double TargetOutlineThickness = 2;
 
+    /// <summary>The opacity of the shape that follows the pointer while one is being placed.</summary>
+    public const double GhostOpacity = 0.5;
+
     /// <summary>How far, in pixels, a selected connector's halo reaches beyond each side of its line.</summary>
     public const double ConnectorHaloWidth = 1;
 
@@ -175,6 +178,14 @@ public sealed class DiagramCanvas : Control
             session.Renderer.RenderConnector(preview, session.Editor.Document, surface, theme);
         }
 
+        if (session.Interaction.PlacementGhost is { } ghost)
+        {
+            using (context.PushOpacity(GhostOpacity))
+            {
+                session.Renderer.RenderShape(ghost, surface, theme);
+            }
+        }
+
         surface.PopTransform();
 
         DrawConnectorSelection(context, session, theme);
@@ -218,9 +229,15 @@ public sealed class DiagramCanvas : Control
 
         if (change.Property == SessionProperty)
         {
-            if (change.OldValue is DiagramSession { Interaction.IsBusy: true } previous)
+            // The tab left keeps neither a gesture nor a creation mode.
+            if (change.OldValue is DiagramSession previous)
             {
-                previous.Interaction.Cancel();
+                if (previous.Interaction.IsBusy)
+                {
+                    previous.Interaction.Cancel();
+                }
+
+                previous.Interaction.CancelTool();
             }
 
             if (_attached)

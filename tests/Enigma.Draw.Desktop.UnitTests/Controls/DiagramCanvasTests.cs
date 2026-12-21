@@ -291,5 +291,53 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+    [Fact]
+    public void AShapeBeingPlaced_IsDrawnHalfTransparent_UnderThePointer_WithoutBeingAdded()
+        => fixture.Run(() =>
+        {
+            DiagramSession session = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas canvas) = Show(session, ThemeVariant.Light);
+            ColorValue background = DiagramTheme.Light.CanvasBackground;
+            ColorValue fill = DiagramTheme.Light.Resolve(ShapeColor.Red).Fill;
+
+            session.Interaction.BeginPlacement(RedBox with { Id = string.Empty });
+            session.Interaction.OnPointerMoved(new Core.Interaction.PointerInput(new Point2D(160, 130)));
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                uint pixel = frame.At(canvas, new Point(160, 115));
+                Assert.InRange((int)((pixel >> 16) & 0xFF), Half(background.R, fill.R) - 3, Half(background.R, fill.R) + 3);
+                Assert.InRange((int)((pixel >> 8) & 0xFF), Half(background.G, fill.G) - 3, Half(background.G, fill.G) + 3);
+                Assert.InRange((int)(pixel & 0xFF), Half(background.B, fill.B) - 3, Half(background.B, fill.B) + 3);
+                Assert.Equal(Argb(background), frame.At(canvas, new Point(300, 250)));
+            }
+
+            Assert.Empty(session.Editor.Document.Shapes);
+
+            session.Interaction.OnPointerExited();
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                Assert.Equal(Argb(background), frame.At(canvas, new Point(160, 115)));
+            }
+
+            window.Close();
+        });
+
+    [Fact]
+    public void SwitchingTheSession_EndsThePlacementOfTheOneLeft()
+        => fixture.Run(() =>
+        {
+            DiagramSession first = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas canvas) = Show(first, ThemeVariant.Light);
+            first.Interaction.BeginPlacement(RedBox);
+
+            canvas.Session = SessionOf(DiagramDocument.Empty);
+
+            Assert.False(first.Interaction.IsToolArmed);
+            window.Close();
+        });
+
+    private static int Half(byte from, byte to) => (int)System.Math.Round(from + ((to - from) * DiagramCanvas.GhostOpacity));
 }
 

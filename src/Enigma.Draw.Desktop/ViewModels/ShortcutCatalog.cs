@@ -69,6 +69,7 @@ public static class ShortcutCatalog
         ]),
         new("Canvas",
         [
+            new("Click a palette shape, then the canvas", "Place the shape where you click"),
             new("Click / Shift+click", "Select / add to or remove from the selection"),
             new("Drag on empty canvas", "Select the shapes in the rectangle"),
             new("Drag", "Move the selection"),
@@ -85,6 +86,7 @@ public static class ShortcutCatalog
             new("Drag from a connection handle", "Connect two shapes"),
             new("Double-click", "Edit the text; in a class, Enter adds a row, Tab goes to the other compartment"),
             new("Right-click / Menu key", "Context menu"),
+            new("Esc / right-click while placing", "Stop placing"),
             new("Esc", "Cancel, or clear the selection"),
         ]),
     ];

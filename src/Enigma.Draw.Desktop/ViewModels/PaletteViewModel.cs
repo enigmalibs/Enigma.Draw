@@ -15,11 +15,37 @@ namespace Enigma.Draw.Desktop.ViewModels;
 /// <summary>
 /// One entry of the shape palette.
 /// </summary>
-/// <param name="Template">The catalog entry.</param>
-/// <param name="AddCommand">Adds it to the active document, in the middle of the view.</param>
-/// <param name="AddHereCommand">Adds it where the last context menu was opened.</param>
-public sealed record PaletteItemViewModel(ShapeTemplate Template, ICommand AddCommand, ICommand AddHereCommand)
+public sealed class PaletteItemViewModel : ObservableObject
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PaletteItemViewModel"/> class.
+    /// </summary>
+    /// <param name="template">The catalog entry.</param>
+    /// <param name="placeCommand">Arms its placement on the active document.</param>
+    /// <param name="addHereCommand">Adds it where the last context menu was opened.</param>
+    public PaletteItemViewModel(ShapeTemplate template, ICommand placeCommand, ICommand addHereCommand)
+    {
+        Template = template ?? throw new ArgumentNullException(nameof(template));
+        PlaceCommand = placeCommand ?? throw new ArgumentNullException(nameof(placeCommand));
+        AddHereCommand = addHereCommand ?? throw new ArgumentNullException(nameof(addHereCommand));
+    }
+
+    /// <summary>
+    /// Gets the catalog entry.
+    /// </summary>
+    public ShapeTemplate Template { get; }
+
+    /// <summary>
+    /// Gets the command that arms its placement: the next click on the canvas adds it there. Run again
+    /// while armed, it gives up.
+    /// </summary>
+    public ICommand PlaceCommand { get; }
+
+    /// <summary>
+    /// Gets the command that adds it where the last context menu was opened.
+    /// </summary>
+    public ICommand AddHereCommand { get; }
+
     /// <summary>
     /// Gets what the palette calls it.
     /// </summary>
@@ -29,13 +55,35 @@ public sealed record PaletteItemViewModel(ShapeTemplate Template, ICommand AddCo
     /// Gets the shape its thumbnail draws.
     /// </summary>
     public Shape Prototype => Template.Prototype;
+
+    /// <summary>
+    /// Gets a value indicating whether it is the shape being placed.
+    /// </summary>
+    public bool IsPlacing { get; internal set => SetProperty(ref field, value); }
 }
 
 /// <summary>
 /// The palette's <em>Icon…</em> button.
 /// </summary>
-/// <param name="Command">Picks an icon and adds it.</param>
-public sealed record PaletteIconButtonViewModel(ICommand Command);
+public sealed class PaletteIconButtonViewModel : ObservableObject
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PaletteIconButtonViewModel"/> class.
+    /// </summary>
+    /// <param name="command">Picks an icon and arms its placement.</param>
+    public PaletteIconButtonViewModel(ICommand command)
+        => Command = command ?? throw new ArgumentNullException(nameof(command));
+
+    /// <summary>
+    /// Gets the command that picks an icon and arms its placement.
+    /// </summary>
+    public ICommand Command { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether an icon is being placed.
+    /// </summary>
+    public bool IsPlacing { get; internal set => SetProperty(ref field, value); }
+}
 
 /// <summary>
 /// One group of the shape palette.
@@ -101,7 +149,8 @@ public sealed class ConnectorItemViewModel : ObservableObject
 public sealed record ConnectorGroupViewModel(string Name, IReadOnlyList<ConnectorItemViewModel> Items);
 
 /// <summary>
-/// The shape palette: a click adds the shape in the middle of the view, selected.
+/// The shape palette: a click arms the placement of a shape, which the next click on the canvas adds
+/// where it lands.
 /// </summary>
 public sealed class PaletteViewModel : ObservableObject
 {
@@ -117,16 +166,17 @@ public sealed class PaletteViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="PaletteViewModel"/> class.
     /// </summary>
     /// <param name="active">The active tab's session.</param>
-    /// <param name="iconPicker">Asks for the icon of <see cref="AddIconCommand"/>.</param>
+    /// <param name="iconPicker">Asks for the icon of <see cref="PlaceIconCommand"/>.</param>
     public PaletteViewModel(ActiveSession active, IIconPicker iconPicker)
     {
         _active = active ?? throw new ArgumentNullException(nameof(active));
         _iconPicker = iconPicker ?? throw new ArgumentNullException(nameof(iconPicker));
 
-        AddIconCommand = new AsyncRelayCommand(AddIconAsync, () => _active.Current is not null);
+        PlaceIconCommand = new AsyncRelayCommand(PlaceIconAsync, () => _active.Current is not null);
+        IconButton = new PaletteIconButtonViewModel(PlaceIconCommand);
         Categories =
         [
-            Category("Standard", ShapeCategory.Standard, new PaletteIconButtonViewModel(AddIconCommand)),
+            Category("Standard", ShapeCategory.Standard, IconButton),
             Category("Flowchart", ShapeCategory.Flowchart),
             Category("UML", ShapeCategory.Uml),
         ];
@@ -141,7 +191,7 @@ public sealed class PaletteViewModel : ObservableObject
         _active.CurrentChanged += (_, _) =>
         {
             _commands.ForEach(command => command.NotifyCanExecuteChanged());
-            AddIconCommand.NotifyCanExecuteChanged();
+            PlaceIconCommand.NotifyCanExecuteChanged();
             SelectRoutingCommand.NotifyCanExecuteChanged();
             Observe(_active.Current);
         };
@@ -149,9 +199,14 @@ public sealed class PaletteViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets <em>Icon…</em>: picks an icon and adds it in the middle of the view, selected.
+    /// Gets <em>Icon…</em>: picks an icon and arms its placement; while an icon is being placed, gives up instead.
     /// </summary>
-    public AsyncRelayCommand AddIconCommand { get; }
+    public AsyncRelayCommand PlaceIconCommand { get; }
+
+    /// <summary>
+    /// Gets the <em>Icon…</em> button ending the Standard group.
+    /// </summary>
+    public PaletteIconButtonViewModel IconButton { get; }
 
     /// <summary>
     /// Gets the connector kinds, standard then UML.
@@ -179,18 +234,24 @@ public sealed class PaletteViewModel : ObservableObject
     public IReadOnlyList<PaletteCategoryViewModel> Categories { get; }
 
     /// <summary>
-    /// Adds a palette entry to the active document, in the middle of its view. A classifier opens with
-    /// its name being edited.
+    /// Arms the placement of a palette entry on the active document: the next click on the canvas adds
+    /// it there. A classifier then opens with its name being edited. Arming the entry already armed
+    /// gives up instead.
     /// </summary>
     /// <param name="template">The entry.</param>
-    /// <returns>The shape added, or <see langword="null"/> without a document.</returns>
-    public Shape? Add(ShapeTemplate template)
+    /// <returns><see langword="false"/> without a document.</returns>
+    public bool BeginPlacement(ShapeTemplate template)
     {
         ArgumentNullException.ThrowIfNull(template);
 
-        return _active.Current is { } session
-            ? NameNew(session, session.Editor.AddFromTemplate(template, session.Viewport.VisibleWorld.Center))
-            : null;
+        if (_active.Current is not { } session)
+        {
+            return false;
+        }
+
+        session.Interaction.BeginPlacement(template.Prototype);
+
+        return true;
     }
 
     /// <summary>
@@ -247,22 +308,37 @@ public sealed class PaletteViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Picks an icon and adds it, 64 × 64, in the middle of the active document's view.
+    /// Picks an icon and arms its placement, 64 × 64, on the active document. While an icon is being
+    /// placed, gives up instead, without asking.
     /// </summary>
-    /// <returns>The shape added, or <see langword="null"/> when cancelled or without a document.</returns>
-    public async Task<Shape?> AddIconAsync()
+    /// <returns><see langword="true"/> when a placement was armed.</returns>
+    public async Task<bool> PlaceIconAsync()
     {
-        if (_active.Current is null || await _iconPicker.PickAsync(null) is not { } choice)
+        if (_active.Current is not { } current)
         {
-            return null;
+            return false;
         }
 
-        // The tab may have changed while the picker was open: add to the one active now.
-        return _active.Current is { } session
-            ? session.Editor.AddCentred(
-                new IconShape { Id = string.Empty, Icon = choice.Name, Weight = choice.Weight, Width = IconSize, Height = IconSize },
-                session.Viewport.VisibleWorld.Center)
-            : null;
+        if (current.Interaction.PlacementPrototype is IconShape)
+        {
+            current.Interaction.CancelTool();
+            return false;
+        }
+
+        if (await _iconPicker.PickAsync(null) is not { } choice)
+        {
+            return false;
+        }
+
+        // The tab may have changed while the picker was open: place on the one active now.
+        if (_active.Current is not { } session)
+        {
+            return false;
+        }
+
+        session.Interaction.BeginPlacement(new IconShape { Id = string.Empty, Icon = choice.Name, Weight = choice.Weight, Width = IconSize, Height = IconSize });
+
+        return true;
     }
 
     // A new classifier opens with its name being typed.
@@ -281,12 +357,12 @@ public sealed class PaletteViewModel : ObservableObject
             name,
             [.. ShapeCatalog.ByCategory(category).Select(template =>
             {
-                RelayCommand add = new(() => Add(template), () => _active.Current is not null);
+                RelayCommand place = new(() => BeginPlacement(template), () => _active.Current is not null);
                 RelayCommand addHere = new(() => AddHere(template), () => _active.Current is not null);
-                _commands.Add(add);
+                _commands.Add(place);
                 _commands.Add(addHere);
 
-                return new PaletteItemViewModel(template, add, addHere);
+                return new PaletteItemViewModel(template, place, addHere);
             })],
             iconButton);
 
@@ -301,12 +377,13 @@ public sealed class PaletteViewModel : ObservableObject
                 return new ConnectorItemViewModel(template, select);
             })]);
 
-    // The active kind and routing belong to each document: follow the one shown.
+    // The active kind and routing, and the mode armed, belong to each document: follow the one shown.
     private void Observe(DiagramSession? session)
     {
         if (_observed is not null)
         {
             _observed.ActiveConnectorChanged -= OnActiveConnectorChanged;
+            _observed.Interaction.ToolChanged -= OnToolChanged;
         }
 
         _observed = session;
@@ -314,12 +391,29 @@ public sealed class PaletteViewModel : ObservableObject
         if (session is not null)
         {
             session.ActiveConnectorChanged += OnActiveConnectorChanged;
+            session.Interaction.ToolChanged += OnToolChanged;
         }
 
         RefreshConnectors();
+        RefreshPlacing();
     }
 
     private void OnActiveConnectorChanged(object? sender, EventArgs e) => RefreshConnectors();
+
+    private void OnToolChanged(object? sender, EventArgs e) => RefreshPlacing();
+
+    // Marks the entry being placed: a catalog entry by its prototype, the icon button for any icon.
+    private void RefreshPlacing()
+    {
+        Shape? placing = _active.Current?.Interaction.PlacementPrototype;
+
+        foreach (PaletteItemViewModel item in Categories.SelectMany(category => category.Items))
+        {
+            item.IsPlacing = placing is not null && ReferenceEquals(placing, item.Template.Prototype);
+        }
+
+        IconButton.IsPlacing = placing is IconShape;
+    }
 
     private void RefreshConnectors()
     {
