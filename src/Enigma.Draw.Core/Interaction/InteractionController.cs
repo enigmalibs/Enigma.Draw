@@ -59,6 +59,8 @@ public sealed class InteractionController
     private AnchorSide _connectSide;
     private string? _endConnectorId;
     private bool _endIsSource;
+    private bool _pointerOver;
+    private Shape? _ghostPrototype;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteractionController"/> class.
@@ -83,9 +85,52 @@ public sealed class InteractionController
     public event EventHandler<ContextTarget>? ContextRequested;
 
     /// <summary>
+    /// Raised when a creation mode is armed or ends.
+    /// </summary>
+    public event EventHandler? ToolChanged;
+
+    /// <summary>
     /// Gets where the last context menu was asked for, in world units, or <see langword="null"/>.
     /// </summary>
     public Point2D? LastContextPoint { get; private set; }
+
+    /// <summary>
+    /// Gets the shape the next left click on the canvas adds, centred where it lands; <see langword="null"/>
+    /// when no shape is being placed.
+    /// </summary>
+    public Shape? PlacementPrototype { get; private set; }
+
+    /// <summary>
+    /// Gets the shape being placed, centred on the pointer, as the canvas draws it under the pointer;
+    /// <see langword="null"/> when no shape is being placed or the pointer is not over the canvas.
+    /// </summary>
+    public Shape? PlacementGhost
+    {
+        get
+        {
+            // The only gesture a creation mode allows is a pan, under which the ghost stays put.
+            if (_ghostPrototype is not { } prototype || !_pointerOver)
+            {
+                return null;
+            }
+
+            Point2D centre = Viewport.ToWorld(_lastScreen);
+
+            return prototype with { X = centre.X - (prototype.Width / 2), Y = centre.Y - (prototype.Height / 2) };
+        }
+    }
+
+    /// <summary>
+    /// Gets the kind of connector a drag from one shape to another draws; <see langword="null"/> when
+    /// no connector is being drawn this way.
+    /// </summary>
+    public ConnectorKind? ConnectorTool { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether a creation mode is armed: the next click or drag on the canvas
+    /// creates something instead of selecting.
+    /// </summary>
+    public bool IsToolArmed => PlacementPrototype is not null || ConnectorTool is not null;
 
     private enum Gesture
     {
@@ -124,10 +169,32 @@ public sealed class InteractionController
     public string? HoveredShapeId { get; private set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether connection handles appear around the shape under the
+    /// pointer, to draw a connector from. Off, no shape is hovered and a press near a shape's edge
+    /// acts as anywhere else.
+    /// </summary>
+    public bool ConnectionHandlesEnabled
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+
+                if (!value)
+                {
+                    SetHovered(null);
+                }
+            }
+        }
+    } = true;
+
+    /// <summary>
     /// Gets the connection handles to draw: those of the hovered shape while no gesture is under way.
     /// </summary>
     public IReadOnlyList<ConnectionHandle> VisibleConnectionHandles
-        => _gesture == Gesture.None && !IsPanKeyDown && FindShape(HoveredShapeId) is { } shape
+        => _gesture == Gesture.None && !IsPanKeyDown && !IsToolArmed && ConnectionHandlesEnabled && FindShape(HoveredShapeId) is { } shape
             ? ConnectionHandles.For(shape, Viewport)
             : [];
 
@@ -138,8 +205,8 @@ public sealed class InteractionController
     public Connector? PreviewConnector { get; private set; }
 
     /// <summary>
-    /// Gets the shape a dragged connector end would attach to if released now; <see langword="null"/>
-    /// when there is none.
+    /// Gets the shape a dragged connector end would attach to if released now, or, while the connector
+    /// tool is armed, the shape a drag would start from; <see langword="null"/> when there is none.
     /// </summary>
     public string? TargetShapeId { get; private set; }
 
@@ -185,6 +252,7 @@ public sealed class InteractionController
     public void OnPointerPressed(PointerInput input)
     {
         _lastScreen = input.Screen;
+        _pointerOver = true;
 
         if (_gesture != Gesture.None)
         {
@@ -195,6 +263,36 @@ public sealed class InteractionController
         {
             Start(Gesture.Pan, input);
             SetCursor(CursorKind.Hand);
+            return;
+        }
+
+        if (PlacementPrototype is { } prototype)
+        {
+            // A left click places the shape; a right click gives up, and asks for no menu.
+            if (input.Button == PointerButton.Left)
+            {
+                Place(prototype, input.Screen);
+            }
+            else if (input.Button == PointerButton.Right)
+            {
+                CancelTool();
+            }
+
+            return;
+        }
+
+        if (ConnectorTool is not null)
+        {
+            // A drag from a shape draws the connector; a press elsewhere does nothing.
+            if (input.Button == PointerButton.Left && HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(input.Screen)) is { } source)
+            {
+                StartConnecting(source, AnchorSide.Auto, input);
+            }
+            else if (input.Button == PointerButton.Right)
+            {
+                CancelTool();
+            }
+
             return;
         }
 
@@ -286,6 +384,7 @@ public sealed class InteractionController
     {
         Point2D previous = _lastScreen;
         _lastScreen = input.Screen;
+        _pointerOver = true;
 
         // A right drag is not a click: it asks for no menu.
         if (_rightPress is { } rightPress && (input.Screen - rightPress).Length > DragThreshold)
@@ -297,6 +396,22 @@ public sealed class InteractionController
         {
             case Gesture.Pan:
                 Viewport.PanBy(input.Screen.X - previous.X, input.Screen.Y - previous.Y);
+                break;
+
+            case Gesture.None when IsToolArmed:
+                UpdateCursor(input.Screen);
+
+                if (ConnectorTool is not null)
+                {
+                    // The shape a drag would start from is outlined.
+                    SetTargetShape(HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(input.Screen))?.Id);
+                }
+                else
+                {
+                    // The ghost follows the pointer.
+                    RaiseOverlayChanged();
+                }
+
                 break;
 
             case Gesture.PressedOnShape:
@@ -380,7 +495,8 @@ public sealed class InteractionController
 
             case Gesture.Marquee when MarqueeScreen is { } band:
                 Rect2D world = Rect2D.FromPoints(Viewport.ToWorld(band.TopLeft), Viewport.ToWorld(band.BottomRight));
-                IReadOnlyList<string> inside = HitTester.ElementsIn(Editor.Document, world);
+                // Shapes win over connectors; a band holding no shape takes the connectors.
+                IReadOnlyList<string> inside = HitTester.MarqueeSelection(Editor.Document, world);
                 Editor.Select(_marqueeAdds ? _gestureSelection.Union(inside) : inside);
                 break;
 
@@ -397,14 +513,22 @@ public sealed class InteractionController
     }
 
     /// <summary>
-    /// <c>Esc</c>: cancels the gesture under way, restoring the document; when there is none, clears
-    /// the selection.
+    /// <c>Esc</c>: cancels the gesture under way, restoring the document; when there is none, ends the
+    /// creation mode armed, else clears the selection.
     /// </summary>
     public void Cancel()
     {
         if (_gesture == Gesture.None)
         {
-            Editor.ClearSelection();
+            if (IsToolArmed)
+            {
+                CancelTool();
+            }
+            else
+            {
+                Editor.ClearSelection();
+            }
+
             return;
         }
 
@@ -414,6 +538,93 @@ public sealed class InteractionController
         }
 
         End();
+    }
+
+    /// <summary>
+    /// Arms the placement of a shape: a ghost of it follows the pointer over the canvas, and the next
+    /// left click adds it there, centred, as one undo step. Arming the shape already armed ends the
+    /// mode instead. Ignored during a gesture.
+    /// </summary>
+    /// <param name="prototype">The shape to add; its id and position are replaced when it is placed.</param>
+    public void BeginPlacement(Shape prototype)
+    {
+        ArgumentNullException.ThrowIfNull(prototype);
+
+        if (_gesture != Gesture.None)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(PlacementPrototype, prototype))
+        {
+            CancelTool();
+            return;
+        }
+
+        ConnectorTool = null;
+        SetTargetShape(null);
+        PlacementPrototype = prototype;
+
+        // A classifier is drawn at the size the editor will give it.
+        _ghostPrototype = prototype is UmlClassifierShape classifier ? UmlClassifierLayout.Normalize(classifier, _session.Measurer) : prototype;
+        SetHovered(null);
+        ToolChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCursor();
+        RaiseOverlayChanged();
+    }
+
+    /// <summary>
+    /// Arms the connector tool: a drag from one shape to another draws a connector of a kind, with the
+    /// active routing, as one undo step, and ends the mode. The kind becomes the session's active kind,
+    /// the one connection handles draw. Arming the kind already armed ends the mode instead. Ignored
+    /// during a gesture.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    public void BeginConnectorTool(ConnectorKind kind)
+    {
+        if (_gesture != Gesture.None)
+        {
+            return;
+        }
+
+        if (ConnectorTool == kind)
+        {
+            CancelTool();
+            return;
+        }
+
+        PlacementPrototype = null;
+        _ghostPrototype = null;
+        ConnectorTool = kind;
+        _session.ActiveConnectorKind = kind;
+        SetHovered(null);
+        SetTargetShape(_pointerOver ? HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(_lastScreen))?.Id : null);
+        ToolChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCursor();
+        RaiseOverlayChanged();
+    }
+
+    /// <summary>
+    /// Ends the creation mode armed, if any, creating nothing.
+    /// </summary>
+    public void CancelTool()
+    {
+        if (!IsToolArmed)
+        {
+            return;
+        }
+
+        PlacementPrototype = null;
+        _ghostPrototype = null;
+        ConnectorTool = null;
+
+        if (_gesture == Gesture.None)
+        {
+            SetTargetShape(null);
+        }
+        ToolChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCursor();
+        RaiseOverlayChanged();
     }
 
     /// <summary>
@@ -688,6 +899,32 @@ public sealed class InteractionController
 
     private bool PastThreshold(Point2D screen) => (screen - _pressScreen).Length > DragThreshold;
 
+    // Ends the mode first, so the shape added is drawn without its ghost; a classifier opens its name.
+    private void Place(Shape prototype, Point2D screen)
+    {
+        CancelTool();
+
+        Shape placed = Editor.AddCentred(prototype, Viewport.ToWorld(screen));
+
+        if (placed is UmlClassifierShape)
+        {
+            TextEditRequested?.Invoke(this, new TextEditTarget(placed.Id, TextEditPart.UmlName));
+        }
+    }
+
+    // The cursor for where the pointer was last seen; the arrow when it is not over the canvas.
+    private void RefreshCursor()
+    {
+        if (_pointerOver)
+        {
+            UpdateCursor(_lastScreen);
+        }
+        else
+        {
+            SetCursor(CursorKind.Arrow);
+        }
+    }
+
     private void PreviewMove(PointerInput input)
     {
         Point2D delta = (input.Screen - _pressScreen) / Viewport.Zoom;
@@ -711,6 +948,12 @@ public sealed class InteractionController
 
         if (_gesture != Gesture.None)
         {
+            return;
+        }
+
+        if (IsToolArmed)
+        {
+            SetCursor(CursorKind.Cross);
             return;
         }
 
@@ -743,9 +986,18 @@ public sealed class InteractionController
     /// </summary>
     public void OnPointerExited()
     {
+        _pointerOver = false;
+
         if (_gesture == Gesture.None)
         {
             SetHovered(null);
+
+            // The ghost and the outline are drawn only while the pointer is over the canvas.
+            if (IsToolArmed)
+            {
+                SetTargetShape(null);
+                RaiseOverlayChanged();
+            }
         }
     }
 
@@ -757,6 +1009,12 @@ public sealed class InteractionController
     // The hovered shape keeps its handles reachable: they lie outside it.
     private void UpdateHover(Point2D screen)
     {
+        if (!ConnectionHandlesEnabled)
+        {
+            SetHovered(null);
+            return;
+        }
+
         if (FindShape(HoveredShapeId) is { } current && ConnectionHandles.HandleAt(ConnectionHandles.For(current, Viewport), screen) is not null)
         {
             return;
@@ -833,7 +1091,7 @@ public sealed class InteractionController
         PreviewConnector = new Connector
         {
             Id = PreviewId,
-            Kind = _session.ActiveConnectorKind,
+            Kind = ConnectorTool ?? _session.ActiveConnectorKind,
             Routing = _session.ActiveRouting,
             Source = ConnectorEnd.Attached(source, _connectSide),
             Target = end,
@@ -851,6 +1109,9 @@ public sealed class InteractionController
         }
 
         Editor.AddConnector(preview with { Id = Editor.NewId() });
+
+        // The connector tool draws one connector; a failed drag leaves it armed.
+        CancelTool();
     }
 
     private void StartEndDrag(ConnectorEndHandle handle, PointerInput input)
@@ -898,6 +1159,15 @@ public sealed class InteractionController
         if (PastThreshold(screen) && _endConnectorId is { } id && DraggedEnd(screen, Editor.Document) is { } end)
         {
             Editor.SetConnectorEnd(id, _endIsSource, end);
+        }
+    }
+
+    private void SetTargetShape(string? id)
+    {
+        if (TargetShapeId != id)
+        {
+            TargetShapeId = id;
+            RaiseOverlayChanged();
         }
     }
 

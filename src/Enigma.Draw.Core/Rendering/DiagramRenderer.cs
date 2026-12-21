@@ -19,7 +19,7 @@ public sealed class DiagramRenderer
     /// <summary>
     /// The size of the text on a shape.
     /// </summary>
-    public const double ShapeFontSize = 13;
+    public const double ShapeFontSize = GeometricShape.DefaultFontSize;
 
     /// <summary>
     /// The width of a shape's outline.
@@ -40,7 +40,6 @@ public sealed class DiagramRenderer
     /// <summary>How far an end label sits from the line, to the left of the direction of travel.</summary>
     public const double EndLabelOffset = 12;
 
-    private static readonly TextStyle ShapeText = new(ShapeFontSize);
     // The space around a middle label's background.
     private const double LabelPadding = 3;
 
@@ -64,7 +63,13 @@ public sealed class DiagramRenderer
     /// <param name="theme">The colours.</param>
     /// <param name="visibleWorld">The part of the world that is seen; a shape outside it is skipped.
     /// <see langword="null"/> draws everything.</param>
-    public void Render(DiagramDocument document, IDrawingSurface surface, DiagramTheme theme, Rect2D? visibleWorld = null)
+    /// <param name="highlight">Connectors drawn in another colour, in place; <see langword="null"/> for none.</param>
+    public void Render(
+        DiagramDocument document,
+        IDrawingSurface surface,
+        DiagramTheme theme,
+        Rect2D? visibleWorld = null,
+        ConnectorHighlight? highlight = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(surface);
@@ -89,7 +94,8 @@ public sealed class DiagramRenderer
                 continue;
             }
 
-            DrawConnector(connector, route, surface, theme);
+            ColorValue? color = highlight is { } marked && marked.Ids.Contains(connector.Id) ? marked.Color : null;
+            DrawConnector(connector, route, surface, theme, color);
         }
     }
 
@@ -194,7 +200,8 @@ public sealed class DiagramRenderer
     /// <param name="document">The document holding the shapes it is attached to.</param>
     /// <param name="surface">Where.</param>
     /// <param name="theme">The colours.</param>
-    public void RenderConnector(Connector connector, DiagramDocument document, IDrawingSurface surface, DiagramTheme theme)
+    /// <param name="color">The colour of its line and line ends instead of its own; <see langword="null"/> keeps its own.</param>
+    public void RenderConnector(Connector connector, DiagramDocument document, IDrawingSurface surface, DiagramTheme theme, ColorValue? color = null)
     {
         ArgumentNullException.ThrowIfNull(connector);
         ArgumentNullException.ThrowIfNull(document);
@@ -203,13 +210,13 @@ public sealed class DiagramRenderer
 
         if (ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
         {
-            DrawConnector(connector, route, surface, theme);
+            DrawConnector(connector, route, surface, theme, color);
         }
     }
 
-    private void DrawConnector(Connector connector, ConnectorRoute route, IDrawingSurface surface, DiagramTheme theme)
+    private void DrawConnector(Connector connector, ConnectorRoute route, IDrawingSurface surface, DiagramTheme theme, ColorValue? highlight)
     {
-        ColorValue color = theme.ConnectorColor(connector.Color);
+        ColorValue color = highlight ?? theme.ConnectorColor(connector.Color);
         ConnectorAppearance appearance = ConnectorAppearance.For(connector.Kind);
         Stroke solid = new(color, ShapeStrokeThickness);
 
@@ -378,12 +385,24 @@ public sealed class DiagramRenderer
                 }
             }
 
-            DrawCentredText(surface, geometric.Text, new Rect2D(0, 0, geometric.Width, geometric.Height), ShapeText, textColor);
+            DrawCentredText(surface, geometric.Text, new Rect2D(0, 0, geometric.Width, geometric.Height), TextStyleOf(geometric), textColor);
         }
         finally
         {
             surface.PopTransform();
         }
+    }
+
+    /// <summary>
+    /// How a geometric shape's text is set: its size and font family.
+    /// </summary>
+    /// <param name="shape">The shape.</param>
+    /// <returns>The style.</returns>
+    public static TextStyle TextStyleOf(GeometricShape shape)
+    {
+        ArgumentNullException.ThrowIfNull(shape);
+
+        return new TextStyle(shape.FontSize, FontFamily: shape.FontFamily);
     }
 
     /// <summary>

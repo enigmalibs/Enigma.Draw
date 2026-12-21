@@ -40,4 +40,28 @@ public sealed class SettingsMenuViewModelTests
         Assert.Equal(["System", "Dark", "Light"], menu.ThemeChoices.Select(choice => choice.Header.Replace("_", string.Empty)));
         Assert.True(menu.ThemeChoices.Choice("System").IsCurrent);
     }
+
+    [Fact]
+    public async Task TogglingTheConnectionHandles_FlipsWritesAndNotifies()
+    {
+        using TempFolder folder = new();
+        IConfig<AppSettings> settings = SettingsLoader.Load(folder.PathOf(AppPaths.SettingsFileName)).Config;
+        FakeSettingsWriter writer = new();
+        SettingsMenuViewModel menu = new(settings, writer, new FakeThemeService());
+        int notified = 0;
+        menu.PropertyChanged += (_, e) => notified += e.PropertyName == nameof(SettingsMenuViewModel.ShowConnectionHandles) ? 1 : 0;
+
+        Assert.True(menu.ShowConnectionHandles);
+
+        await menu.ToggleConnectionHandlesCommand.ExecuteAsync(null);
+
+        Assert.False(menu.ShowConnectionHandles);
+        Assert.False(settings.Value.ShowConnectionHandles);
+        Assert.Equal(1, writer.Saves);
+        Assert.Equal(1, notified);
+
+        await menu.ToggleConnectionHandlesCommand.ExecuteAsync(null);
+        Assert.True(settings.Value.ShowConnectionHandles);
+        Assert.Equal(2, writer.Saves);
+    }
 }

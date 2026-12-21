@@ -81,4 +81,15 @@ public sealed class TextEditingTests
         Assert.True(_session.Interaction.RequestTextEdit());
         Assert.Equal(1, requests);
     }
+
+    [Fact]
+    public void FontOf_AShapesText_IsItsSizeAndFamily_AndOtherPartsKeepTheirFixedSize()
+    {
+        _session.Editor.UpdateShape("a", shape => ((GeometricShape)shape) with { FontSize = 30, FontFamily = "DejaVu Serif" });
+
+        Assert.Equal(new TextStyle(30, FontFamily: "DejaVu Serif"), TextEditing.FontOf(_session.Editor.Document, A));
+        Assert.Equal(new TextStyle(13), TextEditing.FontOf(_session.Editor.Document, new TextEditTarget("b", TextEditPart.ShapeText)));
+        Assert.Equal(new TextStyle(DiagramRenderer.ConnectorLabelFontSize), TextEditing.FontOf(_session.Editor.Document, new TextEditTarget("c", TextEditPart.ConnectorLabel)));
+        Assert.Equal(new TextStyle(13), TextEditing.FontOf(_session.Editor.Document, new TextEditTarget("missing", TextEditPart.ShapeText)));
+    }
 }

@@ -738,35 +738,61 @@ public sealed class DiagramEditor
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(update);
 
+        return UpdateShapes([id], update);
+    }
+
+    /// <summary>
+    /// Changes several shapes the same way, as one undo step. Pinned shapes and unknown ids are skipped.
+    /// Each result is rounded and its rotation normalized; a result with a side below
+    /// <see cref="Shape.MinSize"/> or a value that is not finite is refused for its shape alone, which
+    /// stays as it was while the others change.
+    /// </summary>
+    /// <param name="ids">The shapes' ids.</param>
+    /// <param name="update">The change, applied to each shape.</param>
+    /// <returns><see langword="true"/> when any shape changed.</returns>
+    public bool UpdateShapes(IEnumerable<string> ids, Func<Shape, Shape> update)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(update);
+
+        ImmutableHashSet<string> targets = [.. ids];
+
         return Apply(document =>
         {
-            if (document.Shapes.FirstOrDefault(shape => shape.Id == id) is not { Pinned: false } shape)
+            DiagramDocument result = document;
+
+            foreach (Shape shape in document.Shapes)
             {
-                return document;
+                if (targets.Contains(shape.Id) && !shape.Pinned && Checked(update(shape)) is { } changed)
+                {
+                    result = DocumentEdits.ReplaceShape(result, changed);
+                }
             }
 
-            Shape changed = update(shape);
-
-            if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
-                || !double.IsFinite(changed.Height) || !double.IsFinite(changed.Rotation)
-                || changed.Width < Shape.MinSize || changed.Height < Shape.MinSize)
-            {
-                return document;
-            }
-
-            double rotation = GeometryRounding.Round(Angles.Normalize(changed.Rotation));
-
-            changed = changed with
-            {
-                X = GeometryRounding.Round(changed.X),
-                Y = GeometryRounding.Round(changed.Y),
-                Width = GeometryRounding.Round(changed.Width),
-                Height = GeometryRounding.Round(changed.Height),
-                Rotation = rotation >= 360 ? 0 : rotation,
-            };
-
-            return DocumentEdits.ReplaceShape(document, changed);
+            return result;
         });
+    }
+
+    // A changed shape rounded, its rotation in [0, 360); null when it is invalid.
+    private static Shape? Checked(Shape changed)
+    {
+        if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
+            || !double.IsFinite(changed.Height) || !double.IsFinite(changed.Rotation)
+            || changed.Width < Shape.MinSize || changed.Height < Shape.MinSize)
+        {
+            return null;
+        }
+
+        double rotation = GeometryRounding.Round(Angles.Normalize(changed.Rotation));
+
+        return changed with
+        {
+            X = GeometryRounding.Round(changed.X),
+            Y = GeometryRounding.Round(changed.Y),
+            Width = GeometryRounding.Round(changed.Width),
+            Height = GeometryRounding.Round(changed.Height),
+            Rotation = rotation >= 360 ? 0 : rotation,
+        };
     }
 
     /// <summary>
@@ -783,6 +809,59 @@ public sealed class DiagramEditor
         return Apply(document => document.Shapes.FirstOrDefault(shape => shape.Id == id) is GeometricShape shape && shape.Text != text
             ? DocumentEdits.ReplaceShape(document, shape with { Text = text })
             : document);
+    }
+
+    /// <summary>
+    /// Sets the font size of every selected geometric shape's text, pinned ones included, as one undo
+    /// step. The size is clamped to [<see cref="GeometricShape.MinFontSize"/>, <see cref="GeometricShape.MaxFontSize"/>]
+    /// and rounded; one that is not finite is refused.
+    /// </summary>
+    /// <param name="size">The size, in world units.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetFontSize(double size)
+    {
+        if (!double.IsFinite(size))
+        {
+            return false;
+        }
+
+        double clamped = GeometryRounding.Round(Math.Clamp(size, GeometricShape.MinFontSize, GeometricShape.MaxFontSize));
+
+        return RestyleSelectedText(shape => shape with { FontSize = clamped });
+    }
+
+    /// <summary>
+    /// Sets the font family of every selected geometric shape's text, pinned ones included, as one
+    /// undo step.
+    /// </summary>
+    /// <param name="family">The family's name; <see langword="null"/> or blank for the default font.</param>
+    /// <returns><see langword="true"/> when anything changed.</returns>
+    public bool SetFontFamily(string? family)
+    {
+        string? name = string.IsNullOrWhiteSpace(family) ? null : family.Trim();
+
+        return RestyleSelectedText(shape => shape with { FontFamily = name });
+    }
+
+    // Changes the text style of the selected geometric shapes; a font is not a place, so pinned shapes change too.
+    private bool RestyleSelectedText(Func<GeometricShape, GeometricShape> restyle)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document =>
+        {
+            DiagramDocument result = document;
+
+            foreach (Shape shape in document.Shapes)
+            {
+                if (selection.Contains(shape.Id) && shape is GeometricShape geometric)
+                {
+                    result = DocumentEdits.ReplaceShape(result, restyle(geometric));
+                }
+            }
+
+            return result;
+        });
     }
 
     /// <summary>

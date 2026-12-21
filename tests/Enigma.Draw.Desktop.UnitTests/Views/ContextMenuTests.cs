@@ -76,6 +76,38 @@ public sealed class ContextMenuTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void TheCanvasMenu_OffersAddConnector_RightUnderAddShape_WhoseKindsArmTheConnectorTool()
+    {
+        using TempFolder folder = new();
+
+        fixture.Run(() =>
+        {
+            using IHost host = CompositionRootTests.BuildHost(folder);
+            (MainWindow window, MainWindowViewModel viewModel, DiagramView view, DiagramCanvas canvas) = Open(host);
+
+            RightClick(window, canvas, new Point(300, 200));
+
+            MenuItem[] items = [.. view.CanvasMenu.Items.OfType<MenuItem>()];
+            int addShape = System.Array.FindIndex(items, item => item.Tag as string == "AddShape");
+            MenuItem addConnector = items[addShape + 1];
+            Assert.Equal("AddConnector", addConnector.Tag);
+
+            MenuItem[] groups = [.. addConnector.Items.OfType<MenuItem>()];
+            Assert.Equal(["Standard", "UML"], groups.Select(item => item.Header as string));
+            Assert.Equal([5, 7], groups.Select(group => group.Items.Count));
+            Assert.All(groups.SelectMany(group => group.Items.OfType<MenuItem>()), item => Assert.IsType<ConnectorThumbnail>(item.Icon));
+
+            groups[1].Items.OfType<MenuItem>().Single(item => item.Header as string == "Inheritance").Command!.Execute(null);
+
+            Assert.Equal(ConnectorKind.Inheritance, SessionOf(view).Interaction.ConnectorTool);
+            Assert.Empty(SessionOf(view).Editor.Document.Connectors);
+
+            view.CanvasMenu.Close();
+            window.Close();
+        });
+    }
+
+    [Fact]
     public void ARightClickOnAShape_OpensTheShapeMenu()
     {
         using TempFolder folder = new();
@@ -84,7 +116,7 @@ public sealed class ContextMenuTests(HeadlessAvaloniaFixture fixture)
         {
             using IHost host = CompositionRootTests.BuildHost(folder);
             (MainWindow window, MainWindowViewModel viewModel, DiagramView view, DiagramCanvas canvas) = Open(host);
-            viewModel.Palette.Categories[0].Items[0].AddCommand.Execute(null);
+            viewModel.Palette.Categories[0].Items[0].AddHereCommand.Execute(null);
             Shape shape = SessionOf(view).Editor.Document.Shapes.Single();
             SessionOf(view).Editor.ClearSelection();
             Core.Geometry.Point2D centre = SessionOf(view).Viewport.ToScreen(shape.Center);

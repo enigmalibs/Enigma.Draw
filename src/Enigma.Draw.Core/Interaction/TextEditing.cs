@@ -138,6 +138,23 @@ public static class TextEditing
     };
 
     /// <summary>
+    /// How the text an editor edits is set, at 100 %: a shape's text in its own size and family, the
+    /// other parts in their fixed sizes and the default font.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="target">The text.</param>
+    /// <returns>Its style.</returns>
+    public static TextStyle FontOf(DiagramDocument document, TextEditTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(target);
+
+        return target.Part == TextEditPart.ShapeText && Find(document, target) is GeometricShape shape
+            ? DiagramRenderer.TextStyleOf(shape)
+            : new TextStyle(FontSizeOf(target.Part));
+    }
+
+    /// <summary>
     /// Whether a part belongs to a UML classifier.
     /// </summary>
     /// <param name="part">The part.</param>

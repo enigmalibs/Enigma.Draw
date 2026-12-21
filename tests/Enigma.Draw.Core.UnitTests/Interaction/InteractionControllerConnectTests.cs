@@ -335,4 +335,52 @@ public sealed class InteractionControllerConnectTests
 
         Assert.Equal(2, raised);
     }
+
+    [Fact]
+    public void WithTheHandlesOff_NoneShows_AndAPressWhereOneWouldBeDrawsNoConnector()
+    {
+        Controller.ConnectionHandlesEnabled = false;
+
+        Controller.OnPointerMoved(new PointerInput(new Point2D(160, 130)));
+        Assert.Null(Controller.HoveredShapeId);
+        Assert.Empty(Controller.VisibleConnectionHandles);
+
+        Controller.OnPointerMoved(new PointerInput(ARightHandle));
+        Assert.Equal(CursorKind.Arrow, Controller.Cursor);
+
+        Drag(ARightHandle, new Point2D(460, 130));
+
+        Assert.Empty(Editor.Document.Connectors);
+        Assert.Null(Controller.PreviewConnector);
+    }
+
+    [Fact]
+    public void TurningTheHandlesOff_HidesThoseShowing()
+    {
+        int overlays = 0;
+        Controller.OnPointerMoved(new PointerInput(new Point2D(160, 130)));
+        Assert.NotEmpty(Controller.VisibleConnectionHandles);
+        Controller.OverlayChanged += (_, _) => overlays++;
+
+        Controller.ConnectionHandlesEnabled = false;
+
+        Assert.Empty(Controller.VisibleConnectionHandles);
+        Assert.Null(Controller.HoveredShapeId);
+        Assert.Equal(1, overlays);
+
+        Controller.ConnectionHandlesEnabled = true;
+        Controller.OnPointerMoved(new PointerInput(new Point2D(160, 131)));
+        Assert.NotEmpty(Controller.VisibleConnectionHandles);
+    }
+
+    [Fact]
+    public void WithTheHandlesOff_TheConnectorToolStillConnects()
+    {
+        Controller.ConnectionHandlesEnabled = false;
+        Controller.BeginConnectorTool(ConnectorKind.Arrow);
+
+        Drag(new Point2D(160, 130), new Point2D(460, 130));
+
+        Assert.Single(Editor.Document.Connectors);
+    }
 }

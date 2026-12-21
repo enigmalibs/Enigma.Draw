@@ -38,6 +38,12 @@ public sealed class DiagramCanvas : Control
     public static readonly StyledProperty<bool> ShowGridProperty =
         AvaloniaProperty.Register<DiagramCanvas, bool>(nameof(ShowGrid), defaultValue: true);
 
+    /// <summary>
+    /// Defines the <see cref="ShowConnectionHandles"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowConnectionHandlesProperty =
+        AvaloniaProperty.Register<DiagramCanvas, bool>(nameof(ShowConnectionHandles), defaultValue: true);
+
     /// <summary>The world distance between grid dots at 100 %.</summary>
     public const double GridSpacing = 20;
 
@@ -82,8 +88,8 @@ public sealed class DiagramCanvas : Control
     /// <summary>The width of the outline of the shape a dragged connector end would attach to, in pixels.</summary>
     public const double TargetOutlineThickness = 2;
 
-    /// <summary>How far, in pixels, a selected connector's halo reaches beyond each side of its line.</summary>
-    public const double ConnectorHaloWidth = 1;
+    /// <summary>The opacity of the shape that follows the pointer while one is being placed.</summary>
+    public const double GhostOpacity = 0.5;
 
     private static readonly ConcurrentDictionary<CursorKind, Cursor> Cursors = new();
 
@@ -121,6 +127,16 @@ public sealed class DiagramCanvas : Control
     {
         get => GetValue(ShowGridProperty);
         set => SetValue(ShowGridProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether connection handles appear around the shape under the
+    /// pointer; passed on to the session's controller.
+    /// </summary>
+    public bool ShowConnectionHandles
+    {
+        get => GetValue(ShowConnectionHandlesProperty);
+        set => SetValue(ShowConnectionHandlesProperty, value);
     }
 
     /// <summary>
@@ -168,16 +184,24 @@ public sealed class DiagramCanvas : Control
 
         AvaloniaDrawingSurface surface = new(context);
         surface.PushTransform(viewport.WorldToScreen);
-        session.Renderer.Render(session.Editor.Document, surface, theme, viewport.VisibleWorld);
+        // Selected connectors are drawn in the accent colour, where they lie.
+        ConnectorHighlight? selected = session.Editor.Selection.Count > 0 ? new ConnectorHighlight(session.Editor.Selection, theme.Accent) : null;
+        session.Renderer.Render(session.Editor.Document, surface, theme, viewport.VisibleWorld, selected);
 
         if (session.Interaction.PreviewConnector is { } preview)
         {
             session.Renderer.RenderConnector(preview, session.Editor.Document, surface, theme);
         }
 
-        surface.PopTransform();
+        if (session.Interaction.PlacementGhost is { } ghost)
+        {
+            using (context.PushOpacity(GhostOpacity))
+            {
+                session.Renderer.RenderShape(ghost, surface, theme);
+            }
+        }
 
-        DrawConnectorSelection(context, session, theme);
+        surface.PopTransform();
 
         DrawSelection(context, session, theme);
 
@@ -218,9 +242,15 @@ public sealed class DiagramCanvas : Control
 
         if (change.Property == SessionProperty)
         {
-            if (change.OldValue is DiagramSession { Interaction.IsBusy: true } previous)
+            // The tab left keeps neither a gesture nor a creation mode.
+            if (change.OldValue is DiagramSession previous)
             {
-                previous.Interaction.Cancel();
+                if (previous.Interaction.IsBusy)
+                {
+                    previous.Interaction.Cancel();
+                }
+
+                previous.Interaction.CancelTool();
             }
 
             if (_attached)
@@ -231,6 +261,10 @@ public sealed class DiagramCanvas : Control
         else if (change.Property == BoundsProperty)
         {
             UpdateViewportSize();
+        }
+        else if (change.Property == ShowConnectionHandlesProperty && Session is { } session)
+        {
+            session.Interaction.ConnectionHandlesEnabled = ShowConnectionHandles;
         }
     }
 
@@ -514,55 +548,6 @@ public sealed class DiagramCanvas : Control
         }
     }
 
-    // A halo around each selected connector's line, then the connector again on top of it.
-    private static void DrawConnectorSelection(DrawingContext context, DiagramSession session, DiagramTheme theme)
-    {
-        IReadOnlyList<Connector> connectors = session.Editor.SelectedConnectors;
-
-        if (connectors.Count == 0)
-        {
-            return;
-        }
-
-        Viewport viewport = session.Viewport;
-        DiagramDocument document = session.Editor.Document;
-        ImmutablePen halo = new(
-            AvaloniaDrawingSurface.BrushOf(theme.Accent),
-            (DiagramRenderer.ShapeStrokeThickness * viewport.Zoom) + (2 * ConnectorHaloWidth),
-            lineCap: PenLineCap.Round,
-            lineJoin: PenLineJoin.Round);
-        AvaloniaDrawingSurface surface = new(context);
-
-        foreach (Connector connector in connectors)
-        {
-            if (!ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
-            {
-                continue;
-            }
-
-            StreamGeometry line = new();
-
-            using (StreamGeometryContext figure = line.Open())
-            {
-                IReadOnlyList<Point2D> points = route.Flatten();
-                figure.BeginFigure(ToScreen(viewport, points[0]), isFilled: false);
-
-                for (int i = 1; i < points.Count; i++)
-                {
-                    figure.LineTo(ToScreen(viewport, points[i]));
-                }
-
-                figure.EndFigure(false);
-            }
-
-            context.DrawGeometry(null, halo, line);
-
-            surface.PushTransform(viewport.WorldToScreen);
-            session.Renderer.RenderConnector(connector, document, surface, theme);
-            surface.PopTransform();
-        }
-    }
-
     private static void DrawTargetOutline(DrawingContext context, DiagramSession session, DiagramTheme theme)
     {
         if (session.Interaction.TargetShapeId is not { } id
@@ -750,6 +735,7 @@ public sealed class DiagramCanvas : Control
             session.Editor.Changed += OnSessionChanged;
             session.Viewport.Changed += OnSessionChanged;
             session.Interaction.OverlayChanged += OnOverlayChanged;
+            session.Interaction.ConnectionHandlesEnabled = ShowConnectionHandles;
             UpdateViewportSize();
         }
 

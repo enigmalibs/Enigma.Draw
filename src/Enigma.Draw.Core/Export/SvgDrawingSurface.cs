@@ -93,7 +93,7 @@ public sealed class SvgDrawingSurface : IDrawingSurface
     public void DrawText(TextLine line, TextStyle style, ColorValue color)
     {
         StringBuilder element = new($"<text x=\"{N(line.Origin.X)}\" y=\"{N(line.Origin.Y + line.Baseline)}\"");
-        element.Append(" font-family=\"").Append(FontFamily).Append('"')
+        element.Append(" font-family=\"").Append(Escape(FamilyOf(style))).Append('"')
             .Append(" font-size=\"").Append(N(style.FontSize)).Append('"');
 
         if (style.Bold)
@@ -135,6 +135,12 @@ public sealed class SvgDrawingSurface : IDrawingSurface
     }
 
     private static string N(double value) => PathData.FormatNumber(value);
+
+    // The style's family, quoted for CSS, ahead of the default stack; the stack alone without one.
+    private static string FamilyOf(TextStyle style)
+        => string.IsNullOrWhiteSpace(style.FontFamily)
+            ? FontFamily
+            : $"'{style.FontFamily.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal)}', {FontFamily}";
 
     // A colour as #RRGGBB, with its opacity apart when it is not opaque; none for no paint.
     private static string Paint(string attribute, ColorValue? color)

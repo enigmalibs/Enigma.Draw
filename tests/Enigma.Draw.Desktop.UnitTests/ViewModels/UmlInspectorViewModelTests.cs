@@ -37,7 +37,7 @@ public sealed class UmlInspectorViewModelTests
     public UmlInspectorViewModelTests()
     {
         _active.Current = _session;
-        _uml = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker()).Uml;
+        _uml = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker(), new FakeFontCatalog()).Uml;
         Editor.Select(["c"]);
     }
 
@@ -219,7 +219,7 @@ public sealed class UmlInspectorViewModelTests
     [Fact]
     public void TheInspectorHeading_NamesTheClassifier()
     {
-        InspectorViewModel inspector = new(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker());
+        InspectorViewModel inspector = new(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker(), new FakeFontCatalog());
 
         Assert.Equal("Abstract class", inspector.Heading);
         Editor.Select(["e"]);

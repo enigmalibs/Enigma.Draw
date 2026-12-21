@@ -33,8 +33,8 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="4,3" />
     </Style>
-    <!-- The kind and routing the next connector is drawn with. -->
-    <Style Selector="Button.connectorItem.active, Button.routing.active">
+    <!-- The shape being placed, and the kind and routing the next connector is drawn with. -->
+    <Style Selector="Button.paletteItem.active, Button.connectorItem.active, Button.routing.active">
       <Setter Property="Background" Value="{DynamicResource EnigmaSelectionBrush}" />
     </Style>
     <Style Selector="TextBlock.connectorGroup">
@@ -67,10 +67,12 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.DataTemplates>
                     <DataTemplate DataType="vm:PaletteItemViewModel">
-                      <!-- Not focusable: a click adds the shape and leaves the focus on the canvas. -->
+                      <!-- Not focusable: a click arms the shape's placement and leaves the focus on the
+                           canvas, where the next click places it and Esc gives up. -->
                       <Button Classes="paletteItem"
+                              Classes.active="{Binding IsPlacing}"
                               Focusable="False"
-                              Command="{Binding AddCommand}"
+                              Command="{Binding PlaceCommand}"
                               ToolTip.Tip="{Binding DisplayName}"
                               AutomationProperties.Name="{Binding DisplayName}">
                         <controls:ShapeThumbnail Shape="{Binding Prototype}" Width="40" Height="40" />
@@ -79,6 +81,7 @@
                     <DataTemplate DataType="vm:PaletteIconButtonViewModel">
                       <Button x:Name="IconButton"
                               Classes="paletteItem"
+                              Classes.active="{Binding IsPlacing}"
                               Focusable="False"
                               Command="{Binding Command}"
                               ToolTip.Tip="Icon…"
@@ -93,8 +96,9 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <!-- The kind and routing of the next connector drawn from a shape's handles; a choice also
-             converts the selected connectors. -->
+        <!-- A kind arms the drawing of a connector: the next drag from one shape to another connects
+             them, and the armed kind is marked. The routing is that of every new connector; a choice
+             also converts the selected connectors. -->
         <Expander x:Name="ConnectorsExpander" Classes="paletteCategory" Header="Connectors" IsExpanded="True">
           <StackPanel>
             <ItemsControl x:Name="ConnectorGroupList" ItemsSource="{Binding ConnectorGroups}">
@@ -113,7 +117,7 @@
                           <Button Classes="connectorItem"
                                   Classes.active="{Binding IsActive}"
                                   Focusable="False"
-                                  Command="{Binding SelectCommand}"
+                                  Command="{Binding StartCommand}"
                                   ToolTip.Tip="{Binding DisplayName}"
                                   AutomationProperties.Name="{Binding DisplayName}">
                             <controls:ConnectorThumbnail Kind="{Binding Kind}" Width="40" Height="24" />

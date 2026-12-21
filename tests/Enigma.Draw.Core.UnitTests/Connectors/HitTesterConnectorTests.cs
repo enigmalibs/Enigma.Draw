@@ -42,6 +42,15 @@ public sealed class HitTesterConnectorTests
     }
 
     [Fact]
+    public void ARubberBand_PrefersShapes_AndTakesConnectorsOnlyWhenItHoldsNoShape()
+    {
+        Assert.Equal(["a"], HitTester.MarqueeSelection(Document, new Rect2D(90, 20, 20, 10)));
+        Assert.Equal(["c"], HitTester.MarqueeSelection(Document, new Rect2D(140, 10, 20, 30)));
+        Assert.Equal(["a", "b", "under"], HitTester.MarqueeSelection(Document, new Rect2D(-10, -10, 500, 100)));
+        Assert.Empty(HitTester.MarqueeSelection(Document, new Rect2D(140, 30, 20, 10)));
+    }
+
+    [Fact]
     public void TheDiagramsBounds_HoldAFreeEnd()
     {
         DiagramDocument document = ConnectorRouteTests.TwoShapes(200) with

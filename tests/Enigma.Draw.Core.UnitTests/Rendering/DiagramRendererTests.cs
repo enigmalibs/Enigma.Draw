@@ -99,4 +99,24 @@ public sealed class DiagramRendererTests
         Assert.Null(paths[1].Fill);
         Assert.NotNull(paths[1].Stroke);
     }
+
+    [Fact]
+    public void AShapesText_IsSetInItsSizeAndFamily()
+    {
+        RecordingSurface surface = Render(With(new GeometricShape { Id = "a", Text = "Hi", FontSize = 24, FontFamily = "DejaVu Serif" }));
+
+        RecordingSurface.TextCall text = Assert.Single(surface.Calls.OfType<RecordingSurface.TextCall>());
+        Assert.Equal(new TextStyle(24, FontFamily: "DejaVu Serif"), text.Style);
+    }
+
+    [Fact]
+    public void ABiggerFont_WrapsIntoMoreLines()
+    {
+        GeometricShape shape = new() { Id = "a", Width = 120, Height = 200, Text = "one two three four" };
+
+        int small = Render(With(shape)).Calls.OfType<RecordingSurface.TextCall>().Count();
+        int big = Render(With(shape with { FontSize = 40 })).Calls.OfType<RecordingSurface.TextCall>().Count();
+
+        Assert.True(big > small, $"{big} lines at 40 should be more than {small} at 13.");
+    }
 }

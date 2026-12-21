@@ -189,6 +189,11 @@
             <MenuItem Header="_Theme"
                       ItemsSource="{Binding Settings.ThemeChoices}"
                       ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+            <MenuItem x:Name="ConnectionHandlesItem"
+                      Header="Connection _Handles"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding Settings.ShowConnectionHandles, Mode=OneWay}"
+                      Command="{Binding Settings.ToggleConnectionHandlesCommand}" />
             <MenuItem x:Name="ExportSettingsMenu" Header="_Export">
               <MenuItem Header="PNG _Scale"
                         ItemsSource="{Binding Settings.ExportScaleChoices}"

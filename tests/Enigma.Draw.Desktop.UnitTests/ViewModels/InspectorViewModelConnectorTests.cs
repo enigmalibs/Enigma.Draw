@@ -27,7 +27,7 @@ public sealed class InspectorViewModelConnectorTests
     public InspectorViewModelConnectorTests()
     {
         _active.Current = new DiagramSession(_editor, ApproximateTextMeasurer.Instance);
-        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker());
+        _inspector = new InspectorViewModel(_active, new ArrangeCommandsViewModel(_active), new FakeIconPicker(), new FakeFontCatalog());
     }
 
     private Connector C1 => _editor.Document.Connectors[0];

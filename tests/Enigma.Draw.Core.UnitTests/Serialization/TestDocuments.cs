@@ -35,6 +35,8 @@ internal static class TestDocuments
             Kind = kind,
             CornerRadius = kind == ShapeKind.Rectangle ? 12 : 0,
             Text = $"Shape {index}\nsecond line é",
+            FontSize = 13 + index,
+            FontFamily = index % 2 == 0 ? null : "DejaVu Serif",
         })];
 
         ImmutableList<Connector> connectors = [.. connectorKinds.Select((kind, index) => new Connector

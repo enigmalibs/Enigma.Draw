@@ -299,30 +299,58 @@
                     Command="{Binding ReverseCommand}" />
           </StackPanel>
 
-          <StackPanel IsVisible="{Binding ShowText}">
+          <!-- Geometric shapes: the text of a single one, and the font of one or several ("Mixed" when
+               they differ). -->
+          <StackPanel x:Name="TextSection" IsVisible="{Binding ShowFont}">
             <TextBlock Classes="section" Text="Text" />
             <editors:MultiLineTextEditor x:Name="TextField"
                                          Height="72"
+                                         IsVisible="{Binding ShowText}"
                                          Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
+            <editors:DoubleEditor x:Name="FontSizeField" Title="Font size" Unit="px"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
+                                  Value="{Binding FontSize, UpdateSourceTrigger=LostFocus}" />
+            <ComboBox x:Name="FontFamilyBox"
+                      Margin="0,6,0,0"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Mixed"
+                      ItemsSource="{Binding FontFamilies}"
+                      SelectedItem="{Binding FontFamily}"
+                      ToolTip.Tip="Font family"
+                      AutomationProperties.Name="Font family">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:FontFamilyChoice">
+                  <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
 
-          <StackPanel x:Name="GeometrySection" IsVisible="{Binding IsSingleShape}" IsEnabled="{Binding IsGeometryEditable}">
+          <!-- One or several shapes: a field shows the value they share, or "Mixed" when they differ;
+               a value typed goes to them all, and an empty field changes nothing. -->
+          <StackPanel x:Name="GeometrySection" IsVisible="{Binding IsGeometryVisible}" IsEnabled="{Binding IsGeometryEditable}">
             <TextBlock Classes="section" Text="Geometry" />
             <Grid ColumnDefinitions="*,8,*">
               <editors:DoubleEditor x:Name="XField" Grid.Column="0" Title="X" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding X, UpdateSourceTrigger=LostFocus}" />
               <editors:DoubleEditor x:Name="YField" Grid.Column="2" Title="Y" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding Y, UpdateSourceTrigger=LostFocus}" />
             </Grid>
             <Grid ColumnDefinitions="*,8,*">
               <editors:DoubleEditor x:Name="WidthField" Grid.Column="0" Title="Width" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding Width, UpdateSourceTrigger=LostFocus}" />
               <editors:DoubleEditor x:Name="HeightField" Grid.Column="2" Title="Height" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding Height, UpdateSourceTrigger=LostFocus}" />
             </Grid>
             <editors:DoubleEditor x:Name="RotationField" Title="Rotation" Unit="°"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
                                   Value="{Binding Rotation, UpdateSourceTrigger=LostFocus}" />
             <editors:DoubleEditor x:Name="CornerRadiusField" Title="Corner radius" Unit="px"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
                                   IsVisible="{Binding ShowCornerRadius}"
                                   Value="{Binding CornerRadius, UpdateSourceTrigger=LostFocus}" />
           </StackPanel>

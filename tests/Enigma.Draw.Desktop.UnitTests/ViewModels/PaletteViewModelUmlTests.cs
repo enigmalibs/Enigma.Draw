@@ -29,9 +29,10 @@ public sealed class PaletteViewModelUmlTests
     private PaletteItemViewModel Item(string key) => _palette.Categories.SelectMany(category => category.Items).Single(item => item.Template.Key == key);
 
     [Fact]
-    public void AddingAClass_OpensItsNameForTyping()
+    public void PlacingAClass_OpensItsNameForTyping()
     {
-        Item("uml-class").AddCommand.Execute(null);
+        Item("uml-class").PlaceCommand.Execute(null);
+        _session.Interaction.OnPointerPressed(new PointerInput(new Point2D(300, 200), PointerButton.Left));
 
         Shape added = Assert.Single(_session.Editor.Document.Shapes);
         Assert.Equal(new TextEditTarget(added.Id, TextEditPart.UmlName), _asked);
@@ -46,9 +47,10 @@ public sealed class PaletteViewModelUmlTests
     }
 
     [Fact]
-    public void AddingANote_DoesNot()
+    public void PlacingANote_DoesNot()
     {
-        Item("uml-note").AddCommand.Execute(null);
+        Item("uml-note").PlaceCommand.Execute(null);
+        _session.Interaction.OnPointerPressed(new PointerInput(new Point2D(300, 200), PointerButton.Left));
 
         Assert.Null(_asked);
     }

@@ -69,8 +69,9 @@ public static class ShortcutCatalog
         ]),
         new("Canvas",
         [
+            new("Click a palette shape, then the canvas", "Place the shape where you click"),
             new("Click / Shift+click", "Select / add to or remove from the selection"),
-            new("Drag on empty canvas", "Select the shapes in the rectangle"),
+            new("Drag on empty canvas", "Select the shapes in the rectangle, or its connectors when it holds no shape"),
             new("Drag", "Move the selection"),
             new("Shift while dragging", "Move along one axis"),
             new("Arrows / Shift+arrows / Ctrl+arrows", "Move by 1 / 10 / 50"),
@@ -82,9 +83,11 @@ public static class ShortcutCatalog
             new("Ctrl+wheel", "Zoom"),
             new("Wheel / Shift+wheel", "Scroll up and down / sideways"),
             new("Middle-drag / Space+drag", "Pan"),
-            new("Drag from a connection handle", "Connect two shapes"),
+            new("Pick a connector, then drag between shapes", "Connect two shapes with that kind"),
+            new("Drag from a connection handle", "Connect two shapes (Settings → Connection Handles)"),
             new("Double-click", "Edit the text; in a class, Enter adds a row, Tab goes to the other compartment"),
             new("Right-click / Menu key", "Context menu"),
+            new("Esc / right-click while placing", "Stop placing or connecting"),
             new("Esc", "Cancel, or clear the selection"),
         ]),
     ];

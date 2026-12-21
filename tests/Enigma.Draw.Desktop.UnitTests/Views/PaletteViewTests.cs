@@ -56,7 +56,7 @@ public sealed class PaletteViewTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
-    public void TheConnectors_AreTwelveThumbnails_TheActiveOneMarked()
+    public void TheConnectors_AreTwelveThumbnails_TheArmedOneMarked()
         => fixture.Run(() =>
         {
             ActiveSession active = new()
@@ -72,6 +72,9 @@ public sealed class PaletteViewTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal(12, buttons.Length);
             Assert.All(buttons, button => Assert.IsType<ConnectorThumbnail>(button.Content));
+            Assert.DoesNotContain(buttons, button => button.Classes.Contains("active"));
+
+            active.Current.Interaction.BeginConnectorTool(Core.Model.ConnectorKind.Arrow);
             Assert.Equal(["Arrow"], buttons.Where(button => button.Classes.Contains("active")).Select(button => ToolTip.GetTip(button) as string));
             Assert.Contains("active", view.FindControl<Button>("BezierButton")!.Classes);
             Assert.DoesNotContain("active", view.FindControl<Button>("StraightButton")!.Classes);

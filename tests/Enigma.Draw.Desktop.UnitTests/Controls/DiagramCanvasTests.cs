@@ -291,5 +291,108 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+    [Fact]
+    public void AShapeBeingPlaced_IsDrawnHalfTransparent_UnderThePointer_WithoutBeingAdded()
+        => fixture.Run(() =>
+        {
+            DiagramSession session = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas canvas) = Show(session, ThemeVariant.Light);
+            ColorValue background = DiagramTheme.Light.CanvasBackground;
+            ColorValue fill = DiagramTheme.Light.Resolve(ShapeColor.Red).Fill;
+
+            session.Interaction.BeginPlacement(RedBox with { Id = string.Empty });
+            session.Interaction.OnPointerMoved(new Core.Interaction.PointerInput(new Point2D(160, 130)));
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                uint pixel = frame.At(canvas, new Point(160, 115));
+                Assert.InRange((int)((pixel >> 16) & 0xFF), Half(background.R, fill.R) - 3, Half(background.R, fill.R) + 3);
+                Assert.InRange((int)((pixel >> 8) & 0xFF), Half(background.G, fill.G) - 3, Half(background.G, fill.G) + 3);
+                Assert.InRange((int)(pixel & 0xFF), Half(background.B, fill.B) - 3, Half(background.B, fill.B) + 3);
+                Assert.Equal(Argb(background), frame.At(canvas, new Point(300, 250)));
+            }
+
+            Assert.Empty(session.Editor.Document.Shapes);
+
+            session.Interaction.OnPointerExited();
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                Assert.Equal(Argb(background), frame.At(canvas, new Point(160, 115)));
+            }
+
+            window.Close();
+        });
+
+    [Fact]
+    public void SwitchingTheSession_EndsThePlacementOfTheOneLeft()
+        => fixture.Run(() =>
+        {
+            DiagramSession first = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas canvas) = Show(first, ThemeVariant.Light);
+            first.Interaction.BeginPlacement(RedBox);
+
+            canvas.Session = SessionOf(DiagramDocument.Empty);
+
+            Assert.False(first.Interaction.IsToolArmed);
+            window.Close();
+        });
+
+    [Fact]
+    public void TheConnectionHandlesSetting_ReachesTheControllerOfEverySessionShown()
+        => fixture.Run(() =>
+        {
+            DiagramSession first = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas canvas) = Show(first, ThemeVariant.Light);
+            Assert.True(first.Interaction.ConnectionHandlesEnabled);
+
+            canvas.ShowConnectionHandles = false;
+            Assert.False(first.Interaction.ConnectionHandlesEnabled);
+
+            DiagramSession second = SessionOf(DiagramDocument.Empty);
+            canvas.Session = second;
+            Assert.False(second.Interaction.ConnectionHandlesEnabled);
+
+            canvas.ShowConnectionHandles = true;
+            Assert.True(second.Interaction.ConnectionHandlesEnabled);
+
+            window.Close();
+        });
+
+    [Fact]
+    public void ASelectedConnector_TurnsTheAccentColour_WithNoLineBesideIt()
+        => fixture.Run(() =>
+        {
+            // At zoom 2 the 1.5 px line at world y = 65 covers screen rows 128.5–131.5.
+            DiagramSession session = SessionOf(DiagramDocument.Empty with
+            {
+                Shapes = [new GeometricShape { Id = "a", X = 0, Y = 50, Width = 40, Height = 30 }, new GeometricShape { Id = "b", X = 150, Y = 50, Width = 40, Height = 30 }],
+                Connectors = [new Connector { Id = "c", Kind = ConnectorKind.Line, Routing = ConnectorRouting.Straight, Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b") }],
+            });
+            (Window window, DiagramCanvas canvas) = Show(session, ThemeVariant.Light);
+            canvas.ShowGrid = false;
+            session.Viewport.ZoomAt(default, 2);
+            uint background = Argb(DiagramTheme.Light.CanvasBackground);
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                Assert.Equal(Argb(DiagramTheme.Light.ConnectorStroke), frame.At(canvas, new Point(190, 129)));
+            }
+
+            session.Editor.Select(["c"]);
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                uint accent = Argb(DiagramTheme.Light.Accent);
+                Assert.Equal(accent, frame.At(canvas, new Point(190, 129)));
+                Assert.Equal(accent, frame.At(canvas, new Point(190, 130)));
+                Assert.Equal(background, frame.At(canvas, new Point(190, 127)));
+                Assert.Equal(background, frame.At(canvas, new Point(190, 132)));
+            }
+
+            window.Close();
+        });
+
+    private static int Half(byte from, byte to) => (int)System.Math.Round(from + ((to - from) * DiagramCanvas.GhostOpacity));
 }
 

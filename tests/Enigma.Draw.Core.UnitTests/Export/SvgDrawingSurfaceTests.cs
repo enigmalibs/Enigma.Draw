@@ -101,4 +101,15 @@ public sealed class SvgDrawingSurfaceTests
         Assert.Equal("plain", SvgDrawingSurface.Escape("plain"));
         Assert.Equal("&amp;amp;", SvgDrawingSurface.Escape("&amp;"));
     }
+
+    [Fact]
+    public void AFontFamily_GoesQuotedAheadOfTheDefaultStack()
+    {
+        _surface.DrawText(new TextLine("Hi", new Point2D(0, 0), 10), new TextStyle(24, FontFamily: "O'Neil & Sons"), Red);
+
+        Assert.Contains(
+            "font-family=\"'O\\'Neil &amp; Sons', Inter, 'Segoe UI', Helvetica, Arial, sans-serif\" font-size=\"24\"",
+            _svg.ToString(),
+            System.StringComparison.Ordinal);
+    }
 }
