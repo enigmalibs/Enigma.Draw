@@ -1,0 +1,627 @@
+{
+  "format": "enigma-draw",
+  "version": 1,
+  "shapes": [
+    {
+      "type": "shape",
+      "id": "s01",
+      "x": 40,
+      "y": 40,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "A"
+    },
+    {
+      "type": "shape",
+      "id": "s02",
+      "x": 260,
+      "y": 110,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "B"
+    },
+    {
+      "type": "shape",
+      "id": "s03",
+      "x": 420,
+      "y": 40,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "A"
+    },
+    {
+      "type": "shape",
+      "id": "s04",
+      "x": 640,
+      "y": 110,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "B"
+    },
+    {
+      "type": "shape",
+      "id": "s05",
+      "x": 800,
+      "y": 40,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "A"
+    },
+    {
+      "type": "shape",
+      "id": "s06",
+      "x": 1020,
+      "y": 110,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "B"
+    },
+    {
+      "type": "shape",
+      "id": "s07",
+      "x": 40,
+      "y": 210,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "A"
+    },
+    {
+      "type": "shape",
+      "id": "s08",
+      "x": 260,
+      "y": 280,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "B"
+    },
+    {
+      "type": "shape",
+      "id": "s09",
+      "x": 420,
+      "y": 210,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "A"
+    },
+    {
+      "type": "shape",
+      "id": "s10",
+      "x": 640,
+      "y": 280,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "default",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "B"
+    },
+    {
+      "type": "shape",
+      "id": "s11",
+      "x": 800,
+      "y": 210,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s12",
+      "x": 1020,
+      "y": 280,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s13",
+      "x": 40,
+      "y": 380,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s14",
+      "x": 260,
+      "y": 450,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s15",
+      "x": 420,
+      "y": 380,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s16",
+      "x": 640,
+      "y": 450,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s17",
+      "x": 800,
+      "y": 380,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s18",
+      "x": 1020,
+      "y": 450,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s19",
+      "x": 40,
+      "y": 550,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s20",
+      "x": 260,
+      "y": 620,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s21",
+      "x": 420,
+      "y": 550,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s22",
+      "x": 640,
+      "y": 620,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s23",
+      "x": 800,
+      "y": 550,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Source"
+    },
+    {
+      "type": "shape",
+      "id": "s24",
+      "x": 1020,
+      "y": 620,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "rectangle",
+      "cornerRadius": 0,
+      "text": "Target"
+    },
+    {
+      "type": "shape",
+      "id": "s25",
+      "x": 40,
+      "y": 730,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "color": "green",
+      "pinned": false,
+      "kind": "ellipse",
+      "cornerRadius": 0,
+      "text": "Free end"
+    },
+    {
+      "type": "shape",
+      "id": "s26",
+      "x": 440,
+      "y": 720,
+      "width": 100,
+      "height": 60,
+      "rotation": 30,
+      "color": "orange",
+      "pinned": false,
+      "kind": "diamond",
+      "cornerRadius": 0,
+      "text": "30°"
+    },
+    {
+      "type": "shape",
+      "id": "s27",
+      "x": 700,
+      "y": 760,
+      "width": 120,
+      "height": 50,
+      "rotation": 340,
+      "color": "purple",
+      "pinned": false,
+      "kind": "parallelogram",
+      "cornerRadius": 0,
+      "text": "-20°"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "c01",
+      "kind": "line",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s01",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s02",
+        "side": "auto"
+      },
+      "label": "Line",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c02",
+      "kind": "arrow",
+      "routing": "straight",
+      "source": {
+        "shapeId": "s03",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s04",
+        "side": "auto"
+      },
+      "label": "Arrow",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c03",
+      "kind": "doubleArrow",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s05",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s06",
+        "side": "auto"
+      },
+      "label": "Double arrow",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c04",
+      "kind": "dashedLine",
+      "routing": "straight",
+      "source": {
+        "shapeId": "s07",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s08",
+        "side": "auto"
+      },
+      "label": "Dashed line",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c05",
+      "kind": "dashedArrow",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s09",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s10",
+        "side": "auto"
+      },
+      "label": "Dashed arrow",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c06",
+      "kind": "association",
+      "routing": "straight",
+      "source": {
+        "shapeId": "s11",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s12",
+        "side": "auto"
+      },
+      "label": "owns",
+      "sourceLabel": "1",
+      "targetLabel": "0..*",
+      "color": "default"
+    },
+    {
+      "id": "c07",
+      "kind": "directedAssociation",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s13",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s14",
+        "side": "auto"
+      },
+      "label": "Directed association",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c08",
+      "kind": "inheritance",
+      "routing": "straight",
+      "source": {
+        "shapeId": "s15",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s16",
+        "side": "auto"
+      },
+      "label": "Inheritance",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c09",
+      "kind": "implementation",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s17",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s18",
+        "side": "auto"
+      },
+      "label": "Implementation",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c10",
+      "kind": "dependency",
+      "routing": "straight",
+      "source": {
+        "shapeId": "s19",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s20",
+        "side": "auto"
+      },
+      "label": "Dependency",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c11",
+      "kind": "aggregation",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s21",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s22",
+        "side": "auto"
+      },
+      "label": "Aggregation",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c12",
+      "kind": "composition",
+      "routing": "straight",
+      "source": {
+        "shapeId": "s23",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s24",
+        "side": "auto"
+      },
+      "label": "Composition",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c13",
+      "kind": "arrow",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s25",
+        "side": "auto"
+      },
+      "target": {
+        "side": "auto",
+        "point": {
+          "x": 300,
+          "y": 800
+        }
+      },
+      "label": "points at nothing",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "c14",
+      "kind": "doubleArrow",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "s26",
+        "side": "auto"
+      },
+      "target": {
+        "shapeId": "s27",
+        "side": "auto"
+      },
+      "label": "rotated",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    }
+  ]
+}

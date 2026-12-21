@@ -1,8 +1,9 @@
 # FEATURE-14E0 — Shortcuts reference & About dialog
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-14e0-shortcuts-about`
+**Run:** feature/2026-12-20-feature-0407-plus-6
 
 ## Objective
 

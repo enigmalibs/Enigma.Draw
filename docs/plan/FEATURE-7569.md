@@ -1,8 +1,9 @@
 # FEATURE-7569 — UML class diagrams
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-7569-<phase>-<slug>` (one per phase)
+**Run:** feature/2026-12-20-feature-0407-plus-6
 
 ## Objective
 
@@ -68,7 +69,7 @@ Content width = `max(MinWidth, ceil(2 × PaddingX + widest row text))`.
 
 ## PHASE01 — Classifier model, layout & rendering
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-7569-phase01-classifier-model-rendering`
 
 ### Steps
@@ -144,7 +145,7 @@ Content width = `max(MinWidth, ceil(2 × PaddingX + widest row text))`.
 
 ## PHASE02 — Inline UML editing on the canvas
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-7569-phase02-inline-uml-editing`
 
 ### Steps
@@ -203,7 +204,7 @@ Content width = `max(MinWidth, ceil(2 × PaddingX + widest row text))`.
 
 ## PHASE03 — UML palette & inspector editor
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-7569-phase03-uml-palette-inspector`
 
 ### Steps

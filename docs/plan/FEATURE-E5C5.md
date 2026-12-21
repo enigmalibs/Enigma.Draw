@@ -1,8 +1,9 @@
 # FEATURE-E5C5 — Shapes, styling & arrangement
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-e5c5-<phase>-<slug>` (one per phase)
+**Run:** feature/2026-12-20-feature-0407-plus-6
 
 ## Objective
 
@@ -75,7 +76,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE01 — Shape palette & inline text editing
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase01-palette-text-editing`
 
 ### Steps
@@ -138,7 +139,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE02 — Colour styles & inspector panel
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase02-colours-inspector`
 
 ### Steps
@@ -187,7 +188,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE03 — Align, distribute, pin & z-order
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase03-align-distribute-pin`
 
 ### Steps
@@ -244,7 +245,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE04 — Icon shapes & icon picker
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase04-icon-shapes`
 
 ### Steps
@@ -301,7 +302,7 @@ Make diagrams from scratch with the standard shapes:
 
 ## PHASE05 — Clipboard & context menus
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-e5c5-phase05-clipboard-context-menus`
 
 ### Steps

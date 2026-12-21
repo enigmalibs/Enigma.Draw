@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             x:Class="Enigma.Draw.Desktop.Views.IconPickerView"
+             x:DataType="vm:IconPickerViewModel">
+  <StackPanel Spacing="8" Width="460">
+    <Grid ColumnDefinitions="*,8,120">
+      <TextBox x:Name="SearchBox"
+               Grid.Column="0"
+               PlaceholderText="Search icons"
+               Text="{Binding Search}"
+               AutomationProperties.Name="Search icons" />
+      <ComboBox x:Name="WeightBox"
+                Grid.Column="2"
+                HorizontalAlignment="Stretch"
+                ItemsSource="{Binding Weights}"
+                SelectedItem="{Binding Weight}"
+                AutomationProperties.Name="Weight" />
+    </Grid>
+
+    <ListBox x:Name="IconList"
+             Width="460"
+             Height="360"
+             ItemsSource="{Binding Results}"
+             SelectedItem="{Binding Selected}"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="Width" Value="40" />
+          <Setter Property="Height" Value="40" />
+          <Setter Property="Padding" Value="0" />
+          <Setter Property="HorizontalContentAlignment" Value="Center" />
+          <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:IconEntry">
+          <ei:Icon Kind="{Binding Kind}"
+                   Size="24"
+                   Weight="{Binding $parent[ListBox].((vm:IconPickerViewModel)DataContext).Weight}"
+                   ToolTip.Tip="{Binding Name}"
+                   AutomationProperties.Name="{Binding Name}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <TextBlock x:Name="Summary"
+               Text="{Binding ResultSummary}"
+               Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </StackPanel>
+</UserControl>

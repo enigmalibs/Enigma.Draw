@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             x:Class="Enigma.Draw.Desktop.Views.ShortcutsView"
+             x:DataType="vm:ShortcutsViewModel"
+             Width="520">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.group">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="Margin" Value="0,12,0,6" />
+    </Style>
+    <Style Selector="Border.keys">
+      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The keys of every group share one column width, so the actions line up down the whole list. -->
+  <ScrollViewer x:Name="Scroller"
+                MaxHeight="480"
+                Focusable="True"
+                HorizontalScrollBarVisibility="Disabled"
+                AutomationProperties.Name="Keyboard and mouse reference">
+    <ItemsControl x:Name="Groups" ItemsSource="{Binding Groups}" Grid.IsSharedSizeScope="True" Margin="0,0,12,0">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ShortcutGroup">
+          <StackPanel>
+            <TextBlock Classes="group" Text="{Binding Name}" />
+            <ItemsControl ItemsSource="{Binding Entries}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ShortcutEntry">
+                  <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="keys" />
+                      <ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Classes="keys">
+                      <TextBlock Text="{Binding Keys}" Foreground="{DynamicResource EnigmaForegroundBrush}" />
+                    </Border>
+                    <TextBlock Grid.Column="2"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource EnigmaForegroundBrush}"
+                               Text="{Binding Action}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>
