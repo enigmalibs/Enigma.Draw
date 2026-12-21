@@ -11,5 +11,7 @@ internal sealed class FakeThemeService : IThemeService
 {
     public List<AppTheme> Applied { get; } = [];
 
+    public bool IsDark { get; set; }
+
     public void Apply(AppTheme theme) => Applied.Add(theme);
 }

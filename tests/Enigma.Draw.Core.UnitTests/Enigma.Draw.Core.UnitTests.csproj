@@ -17,5 +17,6 @@
        from what the code reads. -->
   <ItemGroup>
     <None Include="../../docs/file-format.md" Link="docs/file-format.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/samples/*.edraw" LinkBase="docs/samples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

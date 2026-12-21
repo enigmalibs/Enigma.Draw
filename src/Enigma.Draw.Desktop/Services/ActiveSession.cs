@@ -19,6 +19,18 @@ public sealed class ActiveSession
     public event EventHandler? StateChanged;
 
     /// <summary>
+    /// Gets or sets where the active document's title comes from — its tab's, read each time so a
+    /// later Save As is followed; <see langword="null"/> without a tab.
+    /// </summary>
+    public Func<string>? TitleSource { get; set; }
+
+    /// <summary>
+    /// Gets the active document's title, e.g. <c>diagram.edraw</c> or <c>Untitled-1</c>;
+    /// <see langword="null"/> without a tab.
+    /// </summary>
+    public string? Title => TitleSource?.Invoke();
+
+    /// <summary>
     /// Gets or sets the active tab's session; <see langword="null"/> when no tab is open.
     /// </summary>
     public DiagramSession? Current

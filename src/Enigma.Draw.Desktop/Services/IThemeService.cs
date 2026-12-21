@@ -12,4 +12,10 @@ public interface IThemeService
     /// </summary>
     /// <param name="theme">The theme setting.</param>
     void Apply(AppTheme theme);
+
+    /// <summary>
+    /// Gets a value indicating whether the application is shown dark now — the theme chosen, or the
+    /// system's when it follows the system. Read on the UI thread.
+    /// </summary>
+    bool IsDark { get; }
 }

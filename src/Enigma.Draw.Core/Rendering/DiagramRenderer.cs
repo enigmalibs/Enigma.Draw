@@ -41,6 +41,9 @@ public sealed class DiagramRenderer
     public const double EndLabelOffset = 12;
 
     private static readonly TextStyle ShapeText = new(ShapeFontSize);
+    // The space around a middle label's background.
+    private const double LabelPadding = 3;
+
     private static readonly TextStyle MiddleLabel = new(ConnectorLabelFontSize);
     private static readonly TextStyle EndLabel = new(ConnectorEndLabelFontSize);
 
@@ -251,6 +254,40 @@ public sealed class DiagramRenderer
         }
     }
 
+    /// <summary>
+    /// The boxes a connector's labels take, as they are drawn — the middle one with its background.
+    /// </summary>
+    /// <param name="connector">The connector.</param>
+    /// <param name="route">Its route.</param>
+    /// <param name="measurer">Measures the labels.</param>
+    /// <returns>One box per non-empty label.</returns>
+    internal static IEnumerable<Rect2D> LabelBounds(Connector connector, ConnectorRoute route, ITextMeasurer measurer)
+    {
+        if (!string.IsNullOrEmpty(connector.Label))
+        {
+            yield return LabelBox(connector.Label, route.PointAt(0.5), MiddleLabel, measurer).Inflate(LabelPadding);
+        }
+
+        if (!string.IsNullOrEmpty(connector.SourceLabel))
+        {
+            yield return LabelBox(connector.SourceLabel, EndLabelPoint(route, 0.15), EndLabel, measurer);
+        }
+
+        if (!string.IsNullOrEmpty(connector.TargetLabel))
+        {
+            yield return LabelBox(connector.TargetLabel, EndLabelPoint(route, 0.85), EndLabel, measurer);
+        }
+    }
+
+    private static Rect2D LabelBox(string text, Point2D centre, TextStyle style, ITextMeasurer measurer)
+    {
+        TextMetrics[] metrics = [.. text.Split('\n').Select(line => measurer.Measure(line, style))];
+        double width = metrics.Max(metric => metric.Width);
+        double height = metrics.Sum(metric => metric.Height);
+
+        return new Rect2D(centre.X - (width / 2), centre.Y - (height / 2), width, height);
+    }
+
     private static Point2D EndLabelPoint(ConnectorRoute route, double t)
     {
         Point2D tangent = route.TangentAt(t);
@@ -270,9 +307,8 @@ public sealed class DiagramRenderer
 
         if (background is { } fill)
         {
-            const double padding = 3;
-            surface.PushTransform(Matrix2D.CreateTranslation(centre.X - (width / 2) - padding, top - padding));
-            surface.DrawPath(ShapeGeometry.RoundedRectangle(width + (2 * padding), height + (2 * padding), 3), fill, null);
+            surface.PushTransform(Matrix2D.CreateTranslation(centre.X - (width / 2) - LabelPadding, top - LabelPadding));
+            surface.DrawPath(ShapeGeometry.RoundedRectangle(width + (2 * LabelPadding), height + (2 * LabelPadding), 3), fill, null);
             surface.PopTransform();
         }
 

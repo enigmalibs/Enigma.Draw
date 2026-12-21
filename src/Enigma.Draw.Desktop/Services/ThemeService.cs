@@ -34,4 +34,7 @@ public sealed class ThemeService : IThemeService
 
     /// <inheritdoc />
     public void Apply(AppTheme theme) => _application.RequestedThemeVariant = ToVariant(theme);
+
+    /// <inheritdoc />
+    public bool IsDark => _application.ActualThemeVariant == ThemeVariant.Dark;
 }

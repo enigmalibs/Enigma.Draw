@@ -110,6 +110,11 @@
             <MenuItem Header="_Save" Command="{Binding Workspace.SaveCommand}" InputGesture="Ctrl+S" />
             <MenuItem Header="Save _As…" Command="{Binding Workspace.SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
             <Separator />
+            <MenuItem x:Name="ExportMenu" Header="_Export">
+              <MenuItem Header="_Diagram as SVG…" Command="{Binding Export.ExportDiagramSvgCommand}" />
+              <MenuItem Header="_Selection as SVG…" Command="{Binding Export.ExportSelectionSvgCommand}" />
+            </MenuItem>
+            <Separator />
             <MenuItem Header="_Close Tab" Command="{Binding Workspace.CloseTabCommand}" InputGesture="Ctrl+W" />
             <Separator />
             <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" />
@@ -124,6 +129,8 @@
             <MenuItem Header="D_uplicate" Command="{Binding Edit.DuplicateCommand}" InputGesture="Ctrl+D" />
             <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
             <MenuItem Header="Select _All" Command="{Binding Edit.SelectAllCommand}" InputGesture="Ctrl+A" />
+            <Separator />
+            <MenuItem Header="Copy as S_VG" Command="{Binding Export.CopyAsSvgCommand}" />
           </MenuItem>
           <MenuItem Header="_View">
             <MenuItem Header="Zoom _In" Command="{Binding View.ZoomInCommand}" InputGesture="Ctrl+OemPlus" />

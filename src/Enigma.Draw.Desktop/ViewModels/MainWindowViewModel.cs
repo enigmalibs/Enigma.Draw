@@ -39,6 +39,7 @@ public sealed class MainWindowViewModel : ObservableObject
         InspectorViewModel inspector,
         ConnectorCommandsViewModel connectors,
         UmlCommandsViewModel uml,
+        ExportCommandsViewModel export,
         SettingsMenuViewModel settings,
         IAppShutdown shutdown)
     {
@@ -51,6 +52,7 @@ public sealed class MainWindowViewModel : ObservableObject
         Inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         Connectors = connectors ?? throw new ArgumentNullException(nameof(connectors));
         Uml = uml ?? throw new ArgumentNullException(nameof(uml));
+        Export = export ?? throw new ArgumentNullException(nameof(export));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
@@ -110,6 +112,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the UML commands of the shape menu.
     /// </summary>
     public UmlCommandsViewModel Uml { get; }
+
+    /// <summary>
+    /// Gets the export commands.
+    /// </summary>
+    public ExportCommandsViewModel Export { get; }
 
     /// <summary>
     /// Gets the Settings menu.

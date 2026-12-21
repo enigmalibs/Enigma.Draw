@@ -76,6 +76,7 @@ public sealed class WorkspaceViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
+                _active.TitleSource = value is null ? null : () => value.Title;
                 _active.Current = value?.Session;
                 OnPropertyChanged(nameof(HasActiveTab));
                 RefreshCommands();

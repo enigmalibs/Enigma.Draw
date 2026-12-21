@@ -23,6 +23,17 @@ internal sealed class FakeFilePrompts : IFilePrompts
         return Task.FromResult(FilesToOpen.Count > 0 ? FilesToOpen.Dequeue() : (IReadOnlyList<string>)[]);
     }
 
+    public Queue<string?> ExportPaths { get; } = new();
+
+    public (string Name, string Extension, string Type)? LastExport { get; private set; }
+
+    public Task<string?> AskWhereToExportAsync(string suggestedName, string extension, string typeDisplayName)
+    {
+        LastExport = (suggestedName, extension, typeDisplayName);
+
+        return Task.FromResult(ExportPaths.Count > 0 ? ExportPaths.Dequeue() : null);
+    }
+
     public Task<string?> AskWhereToSaveAsync(string suggestedName)
     {
         SaveQuestions++;

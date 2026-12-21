@@ -46,4 +46,17 @@ public sealed class FilePrompts : IFilePrompts
             defaultExtension: DiagramFileType.Extension.TrimStart('.'),
             showOverwritePrompt: true,
             fileTypeChoices: [Diagrams]);
+
+    /// <inheritdoc />
+    public Task<string?> AskWhereToExportAsync(string suggestedName, string extension, string typeDisplayName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(extension);
+
+        return _dialogs.ShowSaveFileDialogAsync(
+            title: "Export",
+            suggestedFileName: suggestedName,
+            defaultExtension: extension.TrimStart('.'),
+            showOverwritePrompt: true,
+            fileTypeChoices: [new FilePickerFileType(typeDisplayName) { Patterns = [$"*{extension}"] }]);
+    }
 }

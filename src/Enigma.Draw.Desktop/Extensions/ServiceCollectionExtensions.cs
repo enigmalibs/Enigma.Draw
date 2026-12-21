@@ -104,6 +104,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<InspectorViewModel>();
             services.AddSingleton<ConnectorCommandsViewModel>();
             services.AddSingleton<UmlCommandsViewModel>();
+            services.AddSingleton<ExportCommandsViewModel>();
             services.AddSingleton<ActiveSession>();
 
             services.AddSingleton<IThemeService, ThemeService>();
@@ -119,6 +120,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IDiagramStore>(_ => new DiagramFileStore());
             services.AddSingleton<IDocumentFiles, DocumentFiles>();
             services.AddSingleton<IFilePrompts, FilePrompts>();
+            services.AddSingleton<IExportService, ExportService>();
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
             services.AddSingleton<IIconPicker, IconPicker>();
             services.AddTransient<IconPickerViewModel>();
