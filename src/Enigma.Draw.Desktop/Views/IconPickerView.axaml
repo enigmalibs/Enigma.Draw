@@ -4,8 +4,10 @@
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.Draw.Desktop.Views.IconPickerView"
              x:DataType="vm:IconPickerViewModel">
-  <StackPanel Spacing="8" Width="460">
-    <Grid ColumnDefinitions="*,8,120">
+  <!-- No fixed size: the dialog sizes the picker to the window, and the icon list takes what the
+       search row and the summary leave. -->
+  <Grid RowDefinitions="Auto,*,Auto" MinWidth="320" MinHeight="240">
+    <Grid Grid.Row="0" ColumnDefinitions="*,8,120" Margin="0,0,0,8">
       <TextBox x:Name="SearchBox"
                Grid.Column="0"
                PlaceholderText="Search icons"
@@ -20,8 +22,7 @@
     </Grid>
 
     <ListBox x:Name="IconList"
-             Width="460"
-             Height="360"
+             Grid.Row="1"
              ItemsSource="{Binding Results}"
              SelectedItem="{Binding Selected}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -51,7 +52,9 @@
     </ListBox>
 
     <TextBlock x:Name="Summary"
+               Grid.Row="2"
+               Margin="0,8,0,0"
                Text="{Binding ResultSummary}"
                Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
-  </StackPanel>
+  </Grid>
 </UserControl>

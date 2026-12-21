@@ -1,6 +1,6 @@
 # FEATURE-B378 — Icon picker sized to the window
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-b378-icon-picker-window-size`
 **Run:** feature/2026-12-21-uml-panels-connector-ends

@@ -51,7 +51,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-3876 | Resizable panels & clearer palette icons | DONE   | docs/plan/FEATURE-3876.md |
 | - PHASE01    | Draggable panel borders                  | DONE   | (in FEATURE-3876.md)      |
 | - PHASE02    | Palette icons in full contrast           | DONE   | (in FEATURE-3876.md)      |
-| FEATURE-B378 | Icon picker sized to the window          | TODO   | docs/plan/FEATURE-B378.md |
+| FEATURE-B378 | Icon picker sized to the window          | DONE   | docs/plan/FEATURE-B378.md |
 | FEATURE-5595 | Connection points along shape sides      | TODO   | docs/plan/FEATURE-5595.md |
 | - PHASE01    | End position model & outline geometry    | TODO   | (in FEATURE-5595.md)      |
 | - PHASE02    | Drag an end along a shape's side         | TODO   | (in FEATURE-5595.md)      |
