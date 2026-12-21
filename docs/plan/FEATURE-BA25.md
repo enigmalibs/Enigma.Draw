@@ -1,6 +1,6 @@
 # FEATURE-BA25 — Packaging for Windows and Linux
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** one per phase, see below
 **Run:** feature/2026-12-21-icons-packaging-release
@@ -130,7 +130,7 @@ command that builds the Windows MSI with a vendored copy of the Enigma.Msi worke
 ## PHASE04 — Windows MSI build script
 
 **Branch:** `feature/feature-ba25-phase04-buildmsi-script`
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

@@ -8,8 +8,8 @@ namespace Enigma.Draw.Desktop.UnitTests;
 
 /// <summary>
 /// The product's name in words is written in more places than the code can reach — the Linux launcher
-/// entry, the installer and the uninstaller — and nothing but this test ties them to
-/// <see cref="AppInfo.DisplayName"/>.
+/// entry, the installer and the uninstaller, the Windows installer — and nothing but this test ties
+/// them to <see cref="AppInfo.DisplayName"/>.
 /// </summary>
 /// <remarks>
 /// Here rather than beside <see cref="AppInfo"/>'s own tests: what it checks is how the application is
@@ -34,6 +34,15 @@ public sealed class DisplayNameConsistencyTests
         string text = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "packaging", "linux", script));
 
         Assert.Contains(AppInfo.DisplayName, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheWindowsInstallerIsNamedAfterTheProduct()
+    {
+        // The MSI's product name, its install folder and its two shortcuts all take this one line.
+        string[] script = File.ReadAllLines(Path.Combine(RepositoryRoot.Path, "packaging", "windows", "buildmsi.ps1"));
+
+        Assert.Contains($"$ProductName = '{AppInfo.DisplayName}'", script);
     }
 
     [Fact]

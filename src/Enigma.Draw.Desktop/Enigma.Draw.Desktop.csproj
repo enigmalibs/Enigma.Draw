@@ -4,8 +4,6 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Enigma.Draw.Desktop</RootNamespace>
-    <!-- The product version; the Core csproj carries the same value and the two move together. -->
-    <Version>0.1.0</Version>
     <!-- Required by Avalonia's Windows backend (drag & drop, native dialogs). -->
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <!-- Compiled bindings are the default in Avalonia 12; making it explicit documents that every view
@@ -16,9 +14,9 @@
          is set separately on MainWindow, which is what Linux uses. -->
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
   </PropertyGroup>
-  <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors are deliberately absent: they
-       come from Directory.Build.props. No Version attribute on a PackageReference either — versions
-       live in Directory.Packages.props (CPM). The <Version> property above is the product version. -->
+  <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors and the product <Version> are
+       deliberately absent: they come from Directory.Build.props. No Version attribute on a
+       PackageReference either — versions live in Directory.Packages.props (CPM). -->
   <ItemGroup>
     <!-- Version-coupled Avalonia set (12.1.4): bump them together, never one alone. -->
     <PackageReference Include="Avalonia" />

@@ -8,9 +8,6 @@
          alone. -->
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Enigma.Draw.Core</RootNamespace>
-    <!-- The product version, shared with the Desktop app: this library ships only inside it, so the
-         two move together. Distinct from the dependency pins in Directory.Packages.props. -->
-    <Version>0.1.0</Version>
     <!-- GenerateDocumentationFile is deliberately absent: an app-internal library ships no XML doc
          file, and enabling it under TreatWarningsAsErrors would demand an XML comment on every public
          member (CS1591). -->
@@ -25,7 +22,8 @@
     <!-- For the few seams a test needs and the public API should not offer. -->
     <InternalsVisibleTo Include="Enigma.Draw.Core.UnitTests" />
   </ItemGroup>
-  <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors are deliberately absent: they
-       come from Directory.Build.props. No Version attribute on a PackageReference either — versions
-       live in Directory.Packages.props (CPM). -->
+  <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors and the product <Version> are
+       deliberately absent: they come from Directory.Build.props — this library ships only inside the
+       Desktop app, so the two carry one version. No Version attribute on a PackageReference either —
+       versions live in Directory.Packages.props (CPM). -->
 </Project>
