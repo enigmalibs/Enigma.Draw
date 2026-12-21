@@ -91,9 +91,6 @@ public sealed class DiagramCanvas : Control
     /// <summary>The opacity of the shape that follows the pointer while one is being placed.</summary>
     public const double GhostOpacity = 0.5;
 
-    /// <summary>How far, in pixels, a selected connector's halo reaches beyond each side of its line.</summary>
-    public const double ConnectorHaloWidth = 1;
-
     private static readonly ConcurrentDictionary<CursorKind, Cursor> Cursors = new();
 
     private DiagramSession? _subscribed;
@@ -187,7 +184,9 @@ public sealed class DiagramCanvas : Control
 
         AvaloniaDrawingSurface surface = new(context);
         surface.PushTransform(viewport.WorldToScreen);
-        session.Renderer.Render(session.Editor.Document, surface, theme, viewport.VisibleWorld);
+        // Selected connectors are drawn in the accent colour, where they lie.
+        ConnectorHighlight? selected = session.Editor.Selection.Count > 0 ? new ConnectorHighlight(session.Editor.Selection, theme.Accent) : null;
+        session.Renderer.Render(session.Editor.Document, surface, theme, viewport.VisibleWorld, selected);
 
         if (session.Interaction.PreviewConnector is { } preview)
         {
@@ -203,8 +202,6 @@ public sealed class DiagramCanvas : Control
         }
 
         surface.PopTransform();
-
-        DrawConnectorSelection(context, session, theme);
 
         DrawSelection(context, session, theme);
 
@@ -548,55 +545,6 @@ public sealed class DiagramCanvas : Control
             {
                 context.DrawRectangle(fill, pen, new Rect(at.X - half, at.Y - half, HandleSize, HandleSize));
             }
-        }
-    }
-
-    // A halo around each selected connector's line, then the connector again on top of it.
-    private static void DrawConnectorSelection(DrawingContext context, DiagramSession session, DiagramTheme theme)
-    {
-        IReadOnlyList<Connector> connectors = session.Editor.SelectedConnectors;
-
-        if (connectors.Count == 0)
-        {
-            return;
-        }
-
-        Viewport viewport = session.Viewport;
-        DiagramDocument document = session.Editor.Document;
-        ImmutablePen halo = new(
-            AvaloniaDrawingSurface.BrushOf(theme.Accent),
-            (DiagramRenderer.ShapeStrokeThickness * viewport.Zoom) + (2 * ConnectorHaloWidth),
-            lineCap: PenLineCap.Round,
-            lineJoin: PenLineJoin.Round);
-        AvaloniaDrawingSurface surface = new(context);
-
-        foreach (Connector connector in connectors)
-        {
-            if (!ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
-            {
-                continue;
-            }
-
-            StreamGeometry line = new();
-
-            using (StreamGeometryContext figure = line.Open())
-            {
-                IReadOnlyList<Point2D> points = route.Flatten();
-                figure.BeginFigure(ToScreen(viewport, points[0]), isFilled: false);
-
-                for (int i = 1; i < points.Count; i++)
-                {
-                    figure.LineTo(ToScreen(viewport, points[i]));
-                }
-
-                figure.EndFigure(false);
-            }
-
-            context.DrawGeometry(null, halo, line);
-
-            surface.PushTransform(viewport.WorldToScreen);
-            session.Renderer.RenderConnector(connector, document, surface, theme);
-            surface.PopTransform();
         }
     }
 

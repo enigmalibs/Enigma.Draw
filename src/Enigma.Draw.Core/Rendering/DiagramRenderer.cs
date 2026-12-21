@@ -64,7 +64,13 @@ public sealed class DiagramRenderer
     /// <param name="theme">The colours.</param>
     /// <param name="visibleWorld">The part of the world that is seen; a shape outside it is skipped.
     /// <see langword="null"/> draws everything.</param>
-    public void Render(DiagramDocument document, IDrawingSurface surface, DiagramTheme theme, Rect2D? visibleWorld = null)
+    /// <param name="highlight">Connectors drawn in another colour, in place; <see langword="null"/> for none.</param>
+    public void Render(
+        DiagramDocument document,
+        IDrawingSurface surface,
+        DiagramTheme theme,
+        Rect2D? visibleWorld = null,
+        ConnectorHighlight? highlight = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(surface);
@@ -89,7 +95,8 @@ public sealed class DiagramRenderer
                 continue;
             }
 
-            DrawConnector(connector, route, surface, theme);
+            ColorValue? color = highlight is { } marked && marked.Ids.Contains(connector.Id) ? marked.Color : null;
+            DrawConnector(connector, route, surface, theme, color);
         }
     }
 
@@ -194,7 +201,8 @@ public sealed class DiagramRenderer
     /// <param name="document">The document holding the shapes it is attached to.</param>
     /// <param name="surface">Where.</param>
     /// <param name="theme">The colours.</param>
-    public void RenderConnector(Connector connector, DiagramDocument document, IDrawingSurface surface, DiagramTheme theme)
+    /// <param name="color">The colour of its line and line ends instead of its own; <see langword="null"/> keeps its own.</param>
+    public void RenderConnector(Connector connector, DiagramDocument document, IDrawingSurface surface, DiagramTheme theme, ColorValue? color = null)
     {
         ArgumentNullException.ThrowIfNull(connector);
         ArgumentNullException.ThrowIfNull(document);
@@ -203,13 +211,13 @@ public sealed class DiagramRenderer
 
         if (ConnectorGeometry.TryRoute(connector, document, out ConnectorRoute route))
         {
-            DrawConnector(connector, route, surface, theme);
+            DrawConnector(connector, route, surface, theme, color);
         }
     }
 
-    private void DrawConnector(Connector connector, ConnectorRoute route, IDrawingSurface surface, DiagramTheme theme)
+    private void DrawConnector(Connector connector, ConnectorRoute route, IDrawingSurface surface, DiagramTheme theme, ColorValue? highlight)
     {
-        ColorValue color = theme.ConnectorColor(connector.Color);
+        ColorValue color = highlight ?? theme.ConnectorColor(connector.Color);
         ConnectorAppearance appearance = ConnectorAppearance.For(connector.Kind);
         Stroke solid = new(color, ShapeStrokeThickness);
 

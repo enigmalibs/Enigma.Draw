@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
@@ -90,5 +91,74 @@ public sealed class ConnectorRenderingTests
         int lastShapePop = surface.Calls.FindLastIndex(call => call is RecordingSurface.Pop);
         int connectorLine = surface.Calls.FindIndex(call => call is RecordingSurface.PathCall { Fill: null, Stroke: { } stroke } && stroke.Color == DiagramTheme.Light.ConnectorStroke);
         Assert.True(connectorLine > lastShapePop);
+    }
+
+    private static readonly ColorValue Highlight = DiagramTheme.Light.Accent;
+
+    private static RecordingSurface RenderAll(ConnectorHighlight? highlight, params Connector[] connectors)
+    {
+        RecordingSurface surface = new();
+        Renderer.Render(ConnectorRouteTests.TwoShapes(200) with { Connectors = [.. connectors] }, surface, DiagramTheme.Light, null, highlight);
+
+        return surface;
+    }
+
+    // Where the two shapes end: their second pop.
+    private static int ShapesEnd(RecordingSurface surface)
+        => surface.Calls.Select((call, index) => (call, index)).Where(item => item.call is RecordingSurface.Pop).Select(item => item.index).ElementAt(1) + 1;
+
+    // The connectors' own paths: those drawn after the two shapes.
+    private static RecordingSurface.PathCall[] ConnectorPaths(RecordingSurface surface)
+        => [.. surface.Calls.Skip(ShapesEnd(surface)).OfType<RecordingSurface.PathCall>()];
+
+    [Fact]
+    public void AHighlightedConnector_DrawsItsLineAndCapsInTheHighlightColour_AndItsLabelsInTheTextColour()
+    {
+        RecordingSurface surface = RenderAll(
+            new ConnectorHighlight(new HashSet<string> { "c" }, Highlight),
+            Straight(ConnectorKind.Composition) with { Label = "owns" });
+
+        RecordingSurface.PathCall[] paths = ConnectorPaths(surface);
+        Assert.Equal(Highlight, paths[0].Stroke!.Value.Color);
+        Assert.Equal(Highlight, paths[1].Fill);
+        Assert.Equal(Highlight, paths[1].Stroke!.Value.Color);
+        Assert.Equal(DiagramTheme.Light.CanvasBackground, paths[2].Fill);
+        Assert.Equal(DiagramTheme.Light.Text, Assert.Single(surface.Calls.OfType<RecordingSurface.TextCall>()).Color);
+    }
+
+    [Fact]
+    public void AHighlightedDashedConnector_KeepsItsDashes_AndItsShape()
+    {
+        RecordingSurface plain = RenderAll(null, Straight(ConnectorKind.Implementation));
+        RecordingSurface marked = RenderAll(new ConnectorHighlight(new HashSet<string> { "c" }, Highlight), Straight(ConnectorKind.Implementation));
+
+        RecordingSurface.PathCall[] before = ConnectorPaths(plain);
+        RecordingSurface.PathCall[] after = ConnectorPaths(marked);
+        Assert.Equal(StrokeDash.Dashed, after[0].Stroke!.Value.Dash);
+        Assert.Equal(before.Length, after.Length);
+        Assert.All(before.Zip(after), pair => Assert.Equal(pair.First.Path.Segments, pair.Second.Path.Segments));
+    }
+
+    [Fact]
+    public void OnlyTheHighlightedIds_ChangeColour()
+    {
+        Connector red = Straight(ConnectorKind.Arrow) with { Id = "d", Color = ShapeColor.Red };
+        RecordingSurface surface = RenderAll(new ConnectorHighlight(new HashSet<string> { "c", "a", "missing" }, Highlight), Straight(ConnectorKind.Line), red);
+
+        RecordingSurface.PathCall[] paths = ConnectorPaths(surface);
+        Assert.Equal(Highlight, paths[0].Stroke!.Value.Color);
+        Assert.All(paths.Skip(1), path => Assert.Equal(DiagramTheme.Light.Resolve(ShapeColor.Red).Stroke, path.Stroke!.Value.Color));
+
+        // The shapes are drawn in their own colours.
+        Assert.DoesNotContain(surface.Calls.Take(ShapesEnd(surface)).OfType<RecordingSurface.PathCall>(), path => path.Stroke?.Color == Highlight);
+    }
+
+    [Fact]
+    public void RenderConnector_TakesAColour_ForItsLineAndCaps()
+    {
+        RecordingSurface surface = new();
+        Renderer.RenderConnector(Straight(ConnectorKind.Arrow), ConnectorRouteTests.TwoShapes(200), surface, DiagramTheme.Light, Highlight);
+
+        Assert.All(surface.Calls.OfType<RecordingSurface.PathCall>(), path => Assert.Equal(Highlight, path.Stroke!.Value.Color));
     }
 }

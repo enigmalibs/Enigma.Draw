@@ -38,7 +38,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE02    | Connector creation mode                | DONE   | (in FEATURE-B2E9.md)      |
 | - PHASE03    | Connection handles on/off setting      | DONE   | (in FEATURE-B2E9.md)      |
 | FEATURE-F0D6 | Edit several shapes in the inspector   | DONE   | docs/plan/FEATURE-F0D6.md |
-| BUG-6442     | Selected connector halo misfits path   | TODO   | docs/plan/BUG-6442.md     |
+| BUG-6442     | Selected connector halo misfits path   | DONE   | docs/plan/BUG-6442.md     |
 | FEATURE-30F3 | Font size & family for shape text      | TODO   | docs/plan/FEATURE-30F3.md |
 | - PHASE01    | Font model, rendering & file format    | TODO   | (in FEATURE-30F3.md)      |
 | - PHASE02    | Font fields in the inspector           | TODO   | (in FEATURE-30F3.md)      |
