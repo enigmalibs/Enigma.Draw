@@ -145,7 +145,7 @@ Content width = `max(MinWidth, ceil(2 × PaddingX + widest row text))`.
 
 ## PHASE02 — Inline UML editing on the canvas
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-7569-phase02-inline-uml-editing`
 
 ### Steps

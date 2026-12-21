@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Enigma.Draw.Core.Connectors;
@@ -27,9 +28,6 @@ public partial class DiagramView : UserControl
 
     /// <summary>The smallest height of the in-place editor, in pixels.</summary>
     public const double MinEditorHeight = 28;
-
-    /// <summary>The size of a shape's text at 100 %.</summary>
-    public const double EditorFontSize = 13;
 
     private DiagramSession? _session;
     private TextEditTarget? _editing;
@@ -87,13 +85,18 @@ public partial class DiagramView : UserControl
         double height = Math.Max(MinEditorHeight, world.Height * viewport.Zoom);
         Point2D centre = viewport.ToScreen(world.Center);
 
-        // A shape's text runs over several lines; a connector label is one line.
-        bool multiLine = target.Part != TextEditPart.ConnectorLabel;
+        // A shape's text runs over several lines; a connector label and a UML row are one line, a
+        // member or a literal read from the left.
+        bool multiLine = target.Part == TextEditPart.ShapeText;
+        bool leftAligned = target.Part is TextEditPart.UmlAttribute or TextEditPart.UmlOperation or TextEditPart.UmlLiteral;
         _editing = target;
         InlineEditor.AcceptsReturn = multiLine;
         InlineEditor.TextWrapping = multiLine ? TextWrapping.Wrap : TextWrapping.NoWrap;
-        AutomationProperties.SetName(InlineEditor, multiLine ? "Shape text" : "Connector label");
-        InlineEditor.FontSize = EditorFontSize * viewport.Zoom;
+        InlineEditor.TextAlignment = leftAligned ? TextAlignment.Left : TextAlignment.Center;
+        InlineEditor.HorizontalContentAlignment = leftAligned ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        InlineEditor.PlaceholderText = PlaceholderOf(target.Part);
+        AutomationProperties.SetName(InlineEditor, NameOf(target.Part));
+        InlineEditor.FontSize = TextEditing.FontSizeOf(target.Part) * viewport.Zoom;
         InlineEditor.Width = width;
         InlineEditor.Height = height;
         LayoutCanvas.SetLeft(InlineEditor, world.Width * viewport.Zoom >= MinEditorWidth ? topLeft.X : centre.X - (width / 2));
@@ -267,9 +270,14 @@ public partial class DiagramView : UserControl
     {
         switch (e.Key)
         {
-            case Key.Enter when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) || _editing?.Part == TextEditPart.ConnectorLabel:
+            case Key.Enter when !e.KeyModifiers.HasFlag(KeyModifiers.Shift) || _editing?.Part != TextEditPart.ShapeText:
                 e.Handled = true;
                 Commit(CommitReason.Enter);
+                break;
+            case Key.Tab when _editing is { } editing && TextEditing.IsUml(editing.Part):
+                // Handled, so the focus stays: the next row opens in the same box.
+                e.Handled = true;
+                Commit(CommitReason.Tab);
                 break;
             case Key.Escape:
                 e.Handled = true;
@@ -277,6 +285,24 @@ public partial class DiagramView : UserControl
                 break;
         }
     }
+
+    private static string? PlaceholderOf(TextEditPart part) => part switch
+    {
+        TextEditPart.UmlAttribute => "+ name: Type",
+        TextEditPart.UmlOperation => "+ Operation(arg: Type): Type",
+        TextEditPart.UmlLiteral => "LITERAL",
+        _ => null,
+    };
+
+    private static string NameOf(TextEditPart part) => part switch
+    {
+        TextEditPart.ConnectorLabel => "Connector label",
+        TextEditPart.UmlName => "Classifier name",
+        TextEditPart.UmlAttribute => "Attribute",
+        TextEditPart.UmlOperation => "Operation",
+        TextEditPart.UmlLiteral => "Literal",
+        _ => "Shape text",
+    };
 
     private void Commit(CommitReason reason)
     {

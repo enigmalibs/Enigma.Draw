@@ -38,6 +38,9 @@ public sealed class InteractionController
     /// <summary>How close, in screen pixels, a press must land to a connector end handle to take it.</summary>
     public const double EndHandleRadius = 7;
 
+    /// <summary>How far, in screen pixels, a classifier's "+" handles sit right of its right edge.</summary>
+    public const double AddHandleOffset = 14;
+
     // The id of the connector being drawn; it never reaches the document.
     private const string PreviewId = "preview";
 
@@ -109,10 +112,10 @@ public sealed class InteractionController
 
     /// <summary>
     /// Gets the handles to draw: those of the selected shape when exactly one unpinned shape is
-    /// selected, else none.
+    /// selected — with a "+" per member compartment for a classifier — else none.
     /// </summary>
     public IReadOnlyList<HandlePosition> Handles
-        => HandleTarget() is { } shape ? SelectionHandles.For(shape, Viewport) : [];
+        => HandleTarget() is { } shape ? [.. SelectionHandles.For(shape, Viewport), .. AddHandles(shape)] : [];
 
     /// <summary>
     /// Gets the shape whose connection handles show: the one under the pointer while no gesture is
@@ -196,7 +199,7 @@ public sealed class InteractionController
         }
 
         if (input.Button == PointerButton.Left && HandleTarget() is { } target
-            && SelectionHandles.HandleAt(SelectionHandles.For(target, Viewport), input.Screen) is { } handle)
+            && SelectionHandles.HandleAt(Handles, input.Screen) is { } handle)
         {
             PressHandle(target, handle, input);
             return;
@@ -237,10 +240,15 @@ public sealed class InteractionController
 
         bool adds = (input.Modifiers & (InputModifiers.Shift | InputModifiers.Control)) != 0;
 
-        if (hit is not null && input.ClickCount >= 2 && !adds && FindShape(hit) is var shape && shape is null or GeometricShape)
+        if (hit is not null && input.ClickCount >= 2 && !adds && FindShape(hit) is var shape && shape is null or GeometricShape or UmlClassifierShape)
         {
             Editor.Select([hit]);
-            TextEditRequested?.Invoke(this, new TextEditTarget(hit, shape is null ? TextEditPart.ConnectorLabel : TextEditPart.ShapeText));
+            TextEditRequested?.Invoke(this, shape switch
+            {
+                null => new TextEditTarget(hit, TextEditPart.ConnectorLabel),
+                UmlClassifierShape classifier => UmlTargetAt(classifier, Viewport.ToWorld(input.Screen)),
+                _ => new TextEditTarget(hit, TextEditPart.ShapeText),
+            });
             return;
         }
 
@@ -464,7 +472,7 @@ public sealed class InteractionController
 
     /// <summary>
     /// <c>F2</c>: asks to edit the text of the selected shape, when exactly one geometric shape is selected,
-    /// or the middle label of the selected connector, when exactly one connector is.
+    /// the name of the selected classifier, or the middle label of the selected connector.
     /// </summary>
     /// <returns><see langword="true"/> when an edit was requested.</returns>
     public bool RequestTextEdit()
@@ -477,6 +485,12 @@ public sealed class InteractionController
         if (Editor.SelectedShapes is [GeometricShape shape])
         {
             TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, TextEditPart.ShapeText));
+            return true;
+        }
+
+        if (Editor.SelectedShapes is [UmlClassifierShape classifier])
+        {
+            TextEditRequested?.Invoke(this, new TextEditTarget(classifier.Id, TextEditPart.UmlName));
             return true;
         }
 
@@ -523,6 +537,7 @@ public sealed class InteractionController
 
     private static CursorKind CursorFor(HandleKind handle) => handle switch
     {
+        HandleKind.AddAttribute or HandleKind.AddOperation or HandleKind.AddLiteral => CursorKind.Hand,
         HandleKind.TopLeft or HandleKind.BottomRight => CursorKind.SizeNWSE,
         HandleKind.TopRight or HandleKind.BottomLeft => CursorKind.SizeNESW,
         HandleKind.Left or HandleKind.Right => CursorKind.SizeWE,
@@ -545,6 +560,18 @@ public sealed class InteractionController
 
     private void PressHandle(Shape shape, HandleKind handle, PointerInput input)
     {
+        if (handle is HandleKind.AddAttribute or HandleKind.AddOperation or HandleKind.AddLiteral)
+        {
+            TextEditPart part = handle switch
+            {
+                HandleKind.AddAttribute => TextEditPart.UmlAttribute,
+                HandleKind.AddOperation => TextEditPart.UmlOperation,
+                _ => TextEditPart.UmlLiteral,
+            };
+            TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, part, -1, IsNew: true));
+            return;
+        }
+
         if (handle == HandleKind.Rotate && input.ClickCount >= 2)
         {
             Editor.ResetRotation();
@@ -589,6 +616,50 @@ public sealed class InteractionController
         Editor.Preview(document => DocumentEdits.ReplaceShape(document, changed));
     }
 
+    // One "+" per member compartment, just right of the right edge, turned with the shape.
+    private IEnumerable<HandlePosition> AddHandles(Shape shape)
+    {
+        if (shape is not UmlClassifierShape classifier)
+        {
+            yield break;
+        }
+
+        Matrix2D toWorld = ShapeBounds.LocalToWorld(classifier);
+        Point2D right = toWorld.TransformVector(new Point2D(1, 0)).Normalized();
+
+        foreach (UmlCompartment compartment in UmlClassifierLayout.Compute(classifier, _session.Measurer).Compartments)
+        {
+            HandleKind? kind = compartment.Part switch
+            {
+                UmlPart.Attribute => HandleKind.AddAttribute,
+                UmlPart.Operation => HandleKind.AddOperation,
+                UmlPart.Literal => HandleKind.AddLiteral,
+                _ => null,
+            };
+
+            if (kind is { } add)
+            {
+                Point2D edge = Viewport.ToScreen(toWorld.Transform(new Point2D(classifier.Width, compartment.Bounds.Center.Y)));
+                yield return new HandlePosition(add, edge + (right * AddHandleOffset));
+            }
+        }
+    }
+
+    // A double-click on a classifier edits what is under it: a row, a new row in an empty part of a
+    // compartment, else the name.
+    private TextEditTarget UmlTargetAt(UmlClassifierShape classifier, Point2D world)
+    {
+        UmlLayout layout = UmlClassifierLayout.Compute(classifier, _session.Measurer);
+
+        return UmlClassifierLayout.HitTest(layout, ShapeBounds.WorldToLocal(classifier, world)) switch
+        {
+            (UmlPart.Attribute, int index) => new TextEditTarget(classifier.Id, TextEditPart.UmlAttribute, index, IsNew: index < 0),
+            (UmlPart.Operation, int index) => new TextEditTarget(classifier.Id, TextEditPart.UmlOperation, index, IsNew: index < 0),
+            (UmlPart.Literal, int index) => new TextEditTarget(classifier.Id, TextEditPart.UmlLiteral, index, IsNew: index < 0),
+            _ => new TextEditTarget(classifier.Id, TextEditPart.UmlName),
+        };
+    }
+
     private void RaiseContextRequested(ContextTarget target)
     {
         LastContextPoint = target.World;
@@ -625,7 +696,7 @@ public sealed class InteractionController
 
         UpdateHover(screen);
 
-        if (HandleTarget() is { } target && SelectionHandles.HandleAt(SelectionHandles.For(target, Viewport), screen) is { } handle)
+        if (HandleTarget() is not null && SelectionHandles.HandleAt(Handles, screen) is { } handle)
         {
             SetCursor(CursorFor(handle));
             return;

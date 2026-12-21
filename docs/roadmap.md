@@ -27,7 +27,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE03    | Connector kinds, labels & menus      | DONE        | (in FEATURE-F434.md)      |
 | FEATURE-7569 | UML class diagrams                   | IN PROGRESS | docs/plan/FEATURE-7569.md |
 | - PHASE01    | Classifier model, layout & rendering | DONE        | (in FEATURE-7569.md)      |
-| - PHASE02    | Inline UML editing on the canvas     | TODO        | (in FEATURE-7569.md)      |
+| - PHASE02    | Inline UML editing on the canvas     | DONE        | (in FEATURE-7569.md)      |
 | - PHASE03    | UML palette & inspector editor       | TODO        | (in FEATURE-7569.md)      |
 | FEATURE-D886 | Export & copy as image               | TODO        | docs/plan/FEATURE-D886.md |
 | - PHASE01    | SVG export & copy as SVG             | TODO        | (in FEATURE-D886.md)      |

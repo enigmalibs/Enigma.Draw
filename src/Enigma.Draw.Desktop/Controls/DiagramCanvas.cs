@@ -73,6 +73,9 @@ public sealed class DiagramCanvas : Control
     /// <summary>The opacity of the rubber band's fill.</summary>
     public const double MarqueeFillOpacity = 0.12;
 
+    /// <summary>The diameter of a classifier's "+" handle, in pixels.</summary>
+    public const double AddHandleSize = 16;
+
     /// <summary>The radius of a connection handle, in pixels.</summary>
     public const double ConnectionHandleRadius = 5;
 
@@ -487,7 +490,16 @@ public sealed class DiagramCanvas : Control
         {
             Point at = new(handle.Screen.X, handle.Screen.Y);
 
-            if (handle.Kind == HandleKind.Rotate)
+            if (handle.Kind is HandleKind.AddAttribute or HandleKind.AddOperation or HandleKind.AddLiteral)
+            {
+                // A "+" in a circle: adds a row to the compartment beside it.
+                double radius = AddHandleSize / 2;
+                double arm = radius / 2;
+                context.DrawEllipse(fill, pen, at, radius, radius);
+                context.DrawLine(pen, new Point(at.X - arm, at.Y), new Point(at.X + arm, at.Y));
+                context.DrawLine(pen, new Point(at.X, at.Y - arm), new Point(at.X, at.Y + arm));
+            }
+            else if (handle.Kind == HandleKind.Rotate)
             {
                 // Joined to the middle of the top edge, which the Top handle marks when it is offered.
                 Shape shape = session.Editor.SelectedShapes[0];

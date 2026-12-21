@@ -37,6 +37,15 @@ public enum HandleKind
 
     /// <summary>The rotate handle, above the top edge.</summary>
     Rotate,
+
+    /// <summary>Adds an attribute to the selected classifier.</summary>
+    AddAttribute,
+
+    /// <summary>Adds an operation to the selected classifier.</summary>
+    AddOperation,
+
+    /// <summary>Adds a literal to the selected enumeration.</summary>
+    AddLiteral,
 }
 
 /// <summary>

@@ -394,6 +394,32 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
+    /// Changes the content of a UML classifier, as one undo step — none when nothing changed. Allowed
+    /// on a pinned classifier: its content is not its place.
+    /// </summary>
+    /// <param name="id">The classifier's id.</param>
+    /// <param name="update">The new classifier, from the current one.</param>
+    /// <returns><see langword="true"/> when it changed.</returns>
+    public bool UpdateClassifier(string id, Func<UmlClassifierShape, UmlClassifierShape> update)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(update);
+
+        return Apply(document =>
+            document.Shapes.FirstOrDefault(shape => shape.Id == id) is UmlClassifierShape classifier
+            && update(classifier) is var changed && !SameClassifier(changed, classifier)
+                ? DocumentEdits.ReplaceShape(document, changed)
+                : document);
+    }
+
+    // Records compare lists by reference: compare the lists' items.
+    private static bool SameClassifier(UmlClassifierShape a, UmlClassifierShape b)
+        => a.Attributes.SequenceEqual(b.Attributes)
+           && a.Operations.SequenceEqual(b.Operations)
+           && a.Literals.SequenceEqual(b.Literals)
+           && (a with { Attributes = b.Attributes, Operations = b.Operations, Literals = b.Literals }).Equals(b);
+
+    /// <summary>
     /// Changes the kind of every selected connector, as one undo step.
     /// </summary>
     /// <param name="kind">The kind.</param>
