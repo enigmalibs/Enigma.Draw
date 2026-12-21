@@ -125,14 +125,16 @@ public sealed class InspectorViewModelTests
     }
 
     [Fact]
-    public void SeveralShapes_HideTheSingleShapeFields()
+    public void SeveralShapes_HideTheSingleShapeFields_ButKeepTheGeometry()
     {
         _editor.Select(["r", "e", "f"]);
 
         Assert.Equal("3 shapes", _inspector.Heading);
         Assert.False(_inspector.IsSingleShape);
         Assert.True(_inspector.IsMultipleShapes);
-        Assert.Null(_inspector.Width);
+        Assert.True(_inspector.IsGeometryVisible);
+        Assert.Equal(120, _inspector.Width);
+        Assert.Null(_inspector.Rotation);
         Assert.False(_inspector.ShowText);
     }
 

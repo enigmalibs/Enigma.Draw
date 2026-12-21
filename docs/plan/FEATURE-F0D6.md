@@ -1,6 +1,6 @@
 # FEATURE-F0D6 — Edit several shapes in the inspector
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-f0d6-multi-shape-inspector`
 **Run:** feature/2026-12-21-creation-modes-fonts-selection

@@ -738,35 +738,61 @@ public sealed class DiagramEditor
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(update);
 
+        return UpdateShapes([id], update);
+    }
+
+    /// <summary>
+    /// Changes several shapes the same way, as one undo step. Pinned shapes and unknown ids are skipped.
+    /// Each result is rounded and its rotation normalized; a result with a side below
+    /// <see cref="Shape.MinSize"/> or a value that is not finite is refused for its shape alone, which
+    /// stays as it was while the others change.
+    /// </summary>
+    /// <param name="ids">The shapes' ids.</param>
+    /// <param name="update">The change, applied to each shape.</param>
+    /// <returns><see langword="true"/> when any shape changed.</returns>
+    public bool UpdateShapes(IEnumerable<string> ids, Func<Shape, Shape> update)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(update);
+
+        ImmutableHashSet<string> targets = [.. ids];
+
         return Apply(document =>
         {
-            if (document.Shapes.FirstOrDefault(shape => shape.Id == id) is not { Pinned: false } shape)
+            DiagramDocument result = document;
+
+            foreach (Shape shape in document.Shapes)
             {
-                return document;
+                if (targets.Contains(shape.Id) && !shape.Pinned && Checked(update(shape)) is { } changed)
+                {
+                    result = DocumentEdits.ReplaceShape(result, changed);
+                }
             }
 
-            Shape changed = update(shape);
-
-            if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
-                || !double.IsFinite(changed.Height) || !double.IsFinite(changed.Rotation)
-                || changed.Width < Shape.MinSize || changed.Height < Shape.MinSize)
-            {
-                return document;
-            }
-
-            double rotation = GeometryRounding.Round(Angles.Normalize(changed.Rotation));
-
-            changed = changed with
-            {
-                X = GeometryRounding.Round(changed.X),
-                Y = GeometryRounding.Round(changed.Y),
-                Width = GeometryRounding.Round(changed.Width),
-                Height = GeometryRounding.Round(changed.Height),
-                Rotation = rotation >= 360 ? 0 : rotation,
-            };
-
-            return DocumentEdits.ReplaceShape(document, changed);
+            return result;
         });
+    }
+
+    // A changed shape rounded, its rotation in [0, 360); null when it is invalid.
+    private static Shape? Checked(Shape changed)
+    {
+        if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
+            || !double.IsFinite(changed.Height) || !double.IsFinite(changed.Rotation)
+            || changed.Width < Shape.MinSize || changed.Height < Shape.MinSize)
+        {
+            return null;
+        }
+
+        double rotation = GeometryRounding.Round(Angles.Normalize(changed.Rotation));
+
+        return changed with
+        {
+            X = GeometryRounding.Round(changed.X),
+            Y = GeometryRounding.Round(changed.Y),
+            Width = GeometryRounding.Round(changed.Width),
+            Height = GeometryRounding.Round(changed.Height),
+            Rotation = rotation >= 360 ? 0 : rotation,
+        };
     }
 
     /// <summary>

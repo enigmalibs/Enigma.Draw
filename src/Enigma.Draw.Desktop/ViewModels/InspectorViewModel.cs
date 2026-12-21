@@ -45,7 +45,8 @@ public sealed class ColorSwatchViewModel : ObservableObject
 
 /// <summary>
 /// The inspector panel: the selection's colour, text and geometry. Every field reads the document
-/// again after each change, so a refused value snaps back.
+/// again after each change, so a refused value snaps back. With several shapes selected, a geometry
+/// field shows the value they share — none when they differ — and a value typed in it goes to them all.
 /// </summary>
 public sealed class InspectorViewModel : ObservableObject
 {
@@ -100,7 +101,10 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Gets a value indicating whether every selected shape is pinned.</summary>
     public bool IsPinned { get; private set => SetProperty(ref field, value); }
 
-    /// <summary>Gets a value indicating whether the single shape's geometry can be edited: it is not pinned.</summary>
+    /// <summary>Gets a value indicating whether the Geometry section shows: the selection is shapes only.</summary>
+    public bool IsGeometryVisible { get; private set => SetProperty(ref field, value); }
+
+    /// <summary>Gets a value indicating whether the selected shapes' geometry can be edited: one of them is not pinned.</summary>
     public bool IsGeometryEditable { get; private set => SetProperty(ref field, value); }
 
     /// <summary>Gets a value indicating whether the single shape is an icon.</summary>
@@ -235,45 +239,45 @@ public sealed class InspectorViewModel : ObservableObject
     /// <summary>Gets a value indicating whether the single shape has a text.</summary>
     public bool ShowText { get; private set => SetProperty(ref field, value); }
 
-    /// <summary>Gets a value indicating whether the single shape is a rectangle, so it has a corner radius.</summary>
+    /// <summary>Gets a value indicating whether a selected shape is a rectangle, so the corner radius shows.</summary>
     public bool ShowCornerRadius { get; private set => SetProperty(ref field, value); }
 
-    /// <summary>Gets or sets the single shape's left edge.</summary>
+    /// <summary>Gets or sets the selected shapes' left edge; <see langword="null"/> when they differ.</summary>
     public double? X
     {
         get;
         set => SetGeometry(value, (shape, x) => shape with { X = x }, ref field);
     }
 
-    /// <summary>Gets or sets the single shape's top edge.</summary>
+    /// <summary>Gets or sets the selected shapes' top edge; <see langword="null"/> when they differ.</summary>
     public double? Y
     {
         get;
         set => SetGeometry(value, (shape, y) => shape with { Y = y }, ref field);
     }
 
-    /// <summary>Gets or sets the single shape's width.</summary>
+    /// <summary>Gets or sets the selected shapes' width; <see langword="null"/> when they differ. An icon keeps its proportions.</summary>
     public double? Width
     {
         get;
         set => SetGeometry(value, (shape, width) => IsUniform(shape) ? shape with { Width = width, Height = shape.Height * width / shape.Width } : shape with { Width = width }, ref field);
     }
 
-    /// <summary>Gets or sets the single shape's height.</summary>
+    /// <summary>Gets or sets the selected shapes' height; <see langword="null"/> when they differ. An icon keeps its proportions.</summary>
     public double? Height
     {
         get;
         set => SetGeometry(value, (shape, height) => IsUniform(shape) ? shape with { Width = shape.Width * height / shape.Height, Height = height } : shape with { Height = height }, ref field);
     }
 
-    /// <summary>Gets or sets the single shape's rotation, in degrees.</summary>
+    /// <summary>Gets or sets the selected shapes' rotation, in degrees; <see langword="null"/> when they differ.</summary>
     public double? Rotation
     {
         get;
         set => SetGeometry(value, (shape, rotation) => shape with { Rotation = rotation }, ref field);
     }
 
-    /// <summary>Gets or sets the single rectangle's corner radius.</summary>
+    /// <summary>Gets or sets the selected rectangles' corner radius; <see langword="null"/> when they differ.</summary>
     public double? CornerRadius
     {
         get;
@@ -323,6 +327,10 @@ public sealed class InspectorViewModel : ObservableObject
 
     private Connector? SingleConnector => Editor is { Selection.Count: 1 } editor && editor.SelectedConnectors is [{ } connector] ? connector : null;
 
+    // The shapes the Geometry section edits: the selected shapes, when nothing else is selected.
+    private IReadOnlyList<Shape> GeometryShapes
+        => Editor is { } editor && editor.SelectedShapes is { Count: > 0 } shapes && shapes.Count == editor.Selection.Count ? shapes : [];
+
     /// <summary>
     /// Reads the selection again.
     /// </summary>
@@ -350,7 +358,9 @@ public sealed class InspectorViewModel : ObservableObject
             // A selection mixing shapes and connectors shows the colour section only.
             HasShapes = shapes.Count > 0 && shapes.Count == count;
             IsPinned = shapes.Count > 0 && shapes.All(shape => shape.Pinned);
-            IsGeometryEditable = single is { Pinned: false };
+            IReadOnlyList<Shape> geometry = HasShapes ? shapes : [];
+            IsGeometryVisible = geometry.Count > 0;
+            IsGeometryEditable = geometry.Any(shape => !shape.Pinned);
             IsSingleShape = single is not null;
             IsMultipleShapes = HasShapes && count > 1;
             IsConnectorSelection = connectors.Count > 0 && connectors.Count == count;
@@ -366,18 +376,19 @@ public sealed class InspectorViewModel : ObservableObject
             ReverseCommand.NotifyCanExecuteChanged();
             Heading = HeadingFor(editor, single, count);
 
-            X = single?.X;
-            Y = single?.Y;
-            Width = single?.Width;
-            Height = single?.Height;
-            Rotation = single?.Rotation;
+            X = Common(geometry.Select(shape => shape.X));
+            Y = Common(geometry.Select(shape => shape.Y));
+            Width = Common(geometry.Select(shape => shape.Width));
+            Height = Common(geometry.Select(shape => shape.Height));
+            Rotation = Common(geometry.Select(shape => shape.Rotation));
             ShowText = single is GeometricShape;
             Text = (single as GeometricShape)?.Text;
-            ShowCornerRadius = single is GeometricShape { Kind: ShapeKind.Rectangle };
+            IReadOnlyList<GeometricShape> rectangles = [.. geometry.OfType<GeometricShape>().Where(shape => shape.Kind == ShapeKind.Rectangle)];
+            ShowCornerRadius = rectangles.Count > 0;
             ShowIcon = single is IconShape;
             IconName = (single as IconShape)?.Icon;
             IconWeight = (single as IconShape)?.Weight;
-            CornerRadius = (single as GeometricShape) is { Kind: ShapeKind.Rectangle } rectangle ? rectangle.CornerRadius : null;
+            CornerRadius = Common(rectangles.Select(rectangle => rectangle.CornerRadius));
 
             foreach (ColorSwatchViewModel swatch in Colors)
             {
@@ -388,6 +399,24 @@ public sealed class InspectorViewModel : ObservableObject
         {
             _refreshing = false;
         }
+    }
+
+    // The value every item has; null when there is none or they differ.
+    private static double? Common(IEnumerable<double> values)
+    {
+        double? common = null;
+
+        foreach (double value in values)
+        {
+            if (common is { } seen && seen != value)
+            {
+                return null;
+            }
+
+            common = value;
+        }
+
+        return common;
     }
 
     private static bool AllHave(DiagramEditor editor, ShapeColor color)
@@ -449,9 +478,10 @@ public sealed class InspectorViewModel : ObservableObject
             return;
         }
 
-        if (value is { } number && double.IsFinite(number) && SingleShape is { } shape && Editor is { } editor)
+        // An empty field — a value the shapes do not share, left as it is — changes nothing.
+        if (value is { } number && double.IsFinite(number) && GeometryShapes is { Count: > 0 } shapes && Editor is { } editor)
         {
-            editor.UpdateShape(shape.Id, current => update(current, number));
+            editor.UpdateShapes(shapes.Select(shape => shape.Id), current => update(current, number));
         }
 
         Refresh();

@@ -306,23 +306,31 @@
                                          Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
           </StackPanel>
 
-          <StackPanel x:Name="GeometrySection" IsVisible="{Binding IsSingleShape}" IsEnabled="{Binding IsGeometryEditable}">
+          <!-- One or several shapes: a field shows the value they share, or "Mixed" when they differ;
+               a value typed goes to them all, and an empty field changes nothing. -->
+          <StackPanel x:Name="GeometrySection" IsVisible="{Binding IsGeometryVisible}" IsEnabled="{Binding IsGeometryEditable}">
             <TextBlock Classes="section" Text="Geometry" />
             <Grid ColumnDefinitions="*,8,*">
               <editors:DoubleEditor x:Name="XField" Grid.Column="0" Title="X" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding X, UpdateSourceTrigger=LostFocus}" />
               <editors:DoubleEditor x:Name="YField" Grid.Column="2" Title="Y" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding Y, UpdateSourceTrigger=LostFocus}" />
             </Grid>
             <Grid ColumnDefinitions="*,8,*">
               <editors:DoubleEditor x:Name="WidthField" Grid.Column="0" Title="Width" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding Width, UpdateSourceTrigger=LostFocus}" />
               <editors:DoubleEditor x:Name="HeightField" Grid.Column="2" Title="Height" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
                                     Value="{Binding Height, UpdateSourceTrigger=LostFocus}" />
             </Grid>
             <editors:DoubleEditor x:Name="RotationField" Title="Rotation" Unit="°"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
                                   Value="{Binding Rotation, UpdateSourceTrigger=LostFocus}" />
             <editors:DoubleEditor x:Name="CornerRadiusField" Title="Corner radius" Unit="px"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
                                   IsVisible="{Binding ShowCornerRadius}"
                                   Value="{Binding CornerRadius, UpdateSourceTrigger=LostFocus}" />
           </StackPanel>
