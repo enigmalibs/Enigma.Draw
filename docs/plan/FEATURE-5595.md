@@ -1,6 +1,6 @@
 # FEATURE-5595 — Connection points along shape sides
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-5595-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-uml-panels-connector-ends
@@ -103,7 +103,7 @@ the connection points on the sides of the selected shapes, for tidy diagrams.
 
 ## PHASE03 — Distribute & regroup connection points
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-5595-phase03-distribute-regroup-points`
 
 ### Steps

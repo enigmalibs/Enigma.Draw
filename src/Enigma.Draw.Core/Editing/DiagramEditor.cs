@@ -663,6 +663,25 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
+    /// Gets a value indicating whether a connector is attached to one of the selected shapes, so
+    /// <see cref="ArrangeConnectionPoints"/> has something to do.
+    /// </summary>
+    public bool HasConnectionPoints => ConnectionPointOperations.HasConnectionPoints(Document, Selection);
+
+    /// <summary>
+    /// Distributes, regroups or frees the connector ends on the selected shapes, as one undo step
+    /// (see <see cref="ConnectionPointOperations.Arrange"/>).
+    /// </summary>
+    /// <param name="mode">What to do.</param>
+    /// <returns><see langword="true"/> when any end changed.</returns>
+    public bool ArrangeConnectionPoints(ConnectionPointArrangement mode)
+    {
+        ImmutableHashSet<string> selection = Selection;
+
+        return Apply(document => ConnectionPointOperations.Arrange(document, selection, mode));
+    }
+
+    /// <summary>
     /// Draws the selected shapes above all others, as one undo step.
     /// </summary>
     /// <returns><see langword="true"/> when the order changed.</returns>

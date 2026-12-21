@@ -194,6 +194,11 @@
               <MenuItem Header="_Horizontally" Command="{Binding Arrange.DistributeHorizontallyCommand}" />
               <MenuItem Header="_Vertically" Command="{Binding Arrange.DistributeVerticallyCommand}" />
             </MenuItem>
+            <MenuItem x:Name="ConnectionPointsItem" Header="Connection Po_ints">
+              <MenuItem Header="_Distribute Evenly" Command="{Binding Arrange.DistributeConnectionPointsCommand}" />
+              <MenuItem Header="_Regroup in the Middle" Command="{Binding Arrange.RegroupConnectionPointsCommand}" />
+              <MenuItem Header="_Automatic" Command="{Binding Arrange.ResetConnectionPointsCommand}" />
+            </MenuItem>
             <Separator />
             <MenuItem Header="Bring to _Front" Command="{Binding Arrange.BringToFrontCommand}" InputGesture="Ctrl+Shift+F" />
             <MenuItem Header="Send to _Back" Command="{Binding Arrange.SendToBackCommand}" InputGesture="Ctrl+Shift+B" />

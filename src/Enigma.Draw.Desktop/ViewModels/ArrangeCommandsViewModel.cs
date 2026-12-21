@@ -39,6 +39,9 @@ public sealed class ArrangeCommandsViewModel : ObservableObject
         RotateClockwiseCommand = Command(() => Editor?.RotateSelection(90), 1);
         RotateCounterClockwiseCommand = Command(() => Editor?.RotateSelection(-90), 1);
         ResetRotationCommand = Command(() => Editor?.ResetRotation(), 1);
+        DistributeConnectionPointsCommand = ConnectionPointsCommand(ConnectionPointArrangement.Distribute);
+        RegroupConnectionPointsCommand = ConnectionPointsCommand(ConnectionPointArrangement.Regroup);
+        ResetConnectionPointsCommand = ConnectionPointsCommand(ConnectionPointArrangement.Automatic);
 
         _active.StateChanged += (_, _) => Refresh();
     }
@@ -85,6 +88,15 @@ public sealed class ArrangeCommandsViewModel : ObservableObject
     /// <summary>Gets <em>Arrange → Reset Rotation</em>.</summary>
     public RelayCommand ResetRotationCommand { get; }
 
+    /// <summary>Gets the command that spreads the connector ends on each side of the selected shapes evenly along it.</summary>
+    public RelayCommand DistributeConnectionPointsCommand { get; }
+
+    /// <summary>Gets the command that gathers the connector ends on each side of the selected shapes at its middle.</summary>
+    public RelayCommand RegroupConnectionPointsCommand { get; }
+
+    /// <summary>Gets the command that gives the connector ends on the selected shapes back their automatic sides.</summary>
+    public RelayCommand ResetConnectionPointsCommand { get; }
+
     /// <summary>
     /// Gets the pin entry's header: <c>Unpin</c> when every selected shape is pinned, else <c>Pin</c>.
     /// </summary>
@@ -95,6 +107,15 @@ public sealed class ArrangeCommandsViewModel : ObservableObject
     private RelayCommand Command(Action execute, int minimumShapes)
     {
         RelayCommand command = new(execute, () => Editor is { } editor && editor.SelectedShapes.Count >= minimumShapes);
+        _commands.Add(command);
+
+        return command;
+    }
+
+    // Enabled while a connector is attached to a selected shape.
+    private RelayCommand ConnectionPointsCommand(ConnectionPointArrangement mode)
+    {
+        RelayCommand command = new(() => Editor?.ArrangeConnectionPoints(mode), () => Editor is { HasConnectionPoints: true });
         _commands.Add(command);
 
         return command;

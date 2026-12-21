@@ -63,6 +63,13 @@
         <MenuItem Header="_Horizontally" Command="{Binding Arrange.DistributeHorizontallyCommand}" />
         <MenuItem Header="_Vertically" Command="{Binding Arrange.DistributeVerticallyCommand}" />
       </MenuItem>
+      <!-- Where the shape's connectors meet it: spread along each side, gathered at its middle, or
+           back to the sides that face the other ends. -->
+      <MenuItem Header="Connection Po_ints" Tag="ConnectionPoints">
+        <MenuItem Header="_Distribute Evenly" Command="{Binding Arrange.DistributeConnectionPointsCommand}" />
+        <MenuItem Header="_Regroup in the Middle" Command="{Binding Arrange.RegroupConnectionPointsCommand}" />
+        <MenuItem Header="_Automatic" Command="{Binding Arrange.ResetConnectionPointsCommand}" />
+      </MenuItem>
     </ContextMenu>
 
     <!-- Its Kind, Routing and Colour submenus are filled from the connector commands and the
