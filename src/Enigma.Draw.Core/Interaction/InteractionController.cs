@@ -169,10 +169,32 @@ public sealed class InteractionController
     public string? HoveredShapeId { get; private set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether connection handles appear around the shape under the
+    /// pointer, to draw a connector from. Off, no shape is hovered and a press near a shape's edge
+    /// acts as anywhere else.
+    /// </summary>
+    public bool ConnectionHandlesEnabled
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+
+                if (!value)
+                {
+                    SetHovered(null);
+                }
+            }
+        }
+    } = true;
+
+    /// <summary>
     /// Gets the connection handles to draw: those of the hovered shape while no gesture is under way.
     /// </summary>
     public IReadOnlyList<ConnectionHandle> VisibleConnectionHandles
-        => _gesture == Gesture.None && !IsPanKeyDown && !IsToolArmed && FindShape(HoveredShapeId) is { } shape
+        => _gesture == Gesture.None && !IsPanKeyDown && !IsToolArmed && ConnectionHandlesEnabled && FindShape(HoveredShapeId) is { } shape
             ? ConnectionHandles.For(shape, Viewport)
             : [];
 
@@ -986,6 +1008,12 @@ public sealed class InteractionController
     // The hovered shape keeps its handles reachable: they lie outside it.
     private void UpdateHover(Point2D screen)
     {
+        if (!ConnectionHandlesEnabled)
+        {
+            SetHovered(null);
+            return;
+        }
+
         if (FindShape(HoveredShapeId) is { } current && ConnectionHandles.HandleAt(ConnectionHandles.For(current, Viewport), screen) is not null)
         {
             return;

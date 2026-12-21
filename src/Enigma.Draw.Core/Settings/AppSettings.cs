@@ -33,6 +33,12 @@ public sealed class AppSettings
     public bool ShowInspector { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether four connection handles appear around the shape under
+    /// the pointer, to draw a connector from.
+    /// </summary>
+    public bool ShowConnectionHandles { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets how many pixels a PNG export has per diagram unit, from 1 to 4.
     /// </summary>
     [Range(1, 4)]

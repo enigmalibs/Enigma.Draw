@@ -338,6 +338,27 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
             window.Close();
         });
 
+    [Fact]
+    public void TheConnectionHandlesSetting_ReachesTheControllerOfEverySessionShown()
+        => fixture.Run(() =>
+        {
+            DiagramSession first = SessionOf(DiagramDocument.Empty);
+            (Window window, DiagramCanvas canvas) = Show(first, ThemeVariant.Light);
+            Assert.True(first.Interaction.ConnectionHandlesEnabled);
+
+            canvas.ShowConnectionHandles = false;
+            Assert.False(first.Interaction.ConnectionHandlesEnabled);
+
+            DiagramSession second = SessionOf(DiagramDocument.Empty);
+            canvas.Session = second;
+            Assert.False(second.Interaction.ConnectionHandlesEnabled);
+
+            canvas.ShowConnectionHandles = true;
+            Assert.True(second.Interaction.ConnectionHandlesEnabled);
+
+            window.Close();
+        });
+
     private static int Half(byte from, byte to) => (int)System.Math.Round(from + ((to - from) * DiagramCanvas.GhostOpacity));
 }
 

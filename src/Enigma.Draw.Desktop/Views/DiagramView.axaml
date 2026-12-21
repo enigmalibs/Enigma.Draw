@@ -85,10 +85,12 @@
   </UserControl.Resources>
 
   <Panel>
-    <!-- The grid follows the View menu's setting, which lives on the window's view model. -->
+    <!-- The grid follows the View menu's setting and the connection handles the Settings menu's, both
+         on the window's view model. -->
     <controls:DiagramCanvas x:Name="Canvas"
                             Session="{Binding Session}"
-                            ShowGrid="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowGrid, FallbackValue=True}" />
+                            ShowGrid="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowGrid, FallbackValue=True}"
+                            ShowConnectionHandles="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Settings.ShowConnectionHandles, FallbackValue=True}" />
 
     <!-- The in-place text editor, laid over the text it edits. Hidden between edits. -->
     <Canvas x:Name="EditorLayer" ClipToBounds="True">

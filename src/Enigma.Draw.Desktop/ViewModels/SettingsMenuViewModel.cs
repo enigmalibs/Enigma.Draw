@@ -59,6 +59,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
             new MenuChoice("_Light", "exportTheme", () => Value.ExportTheme == ExportTheme.Light, Command(() => SaveAsync(() => Value.ExportTheme = ExportTheme.Light))),
             new MenuChoice("_Dark", "exportTheme", () => Value.ExportTheme == ExportTheme.Dark, Command(() => SaveAsync(() => Value.ExportTheme = ExportTheme.Dark))),
         ];
+        ToggleConnectionHandlesCommand = Command(() => SetShowConnectionHandlesAsync(!ShowConnectionHandles));
     }
 
     /// <summary>
@@ -81,6 +82,16 @@ public sealed class SettingsMenuViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<MenuChoice> ThemeChoices { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether connection handles appear around the shape under the pointer.
+    /// </summary>
+    public bool ShowConnectionHandles => Value.ShowConnectionHandles;
+
+    /// <summary>
+    /// Gets <em>Settings → Connection Handles</em>: turns the handles on or off, and writes the setting.
+    /// </summary>
+    public AsyncRelayCommand ToggleConnectionHandlesCommand { get; }
+
     private AppSettings Value => _settings.Value;
 
     /// <summary>
@@ -94,6 +105,23 @@ public sealed class SettingsMenuViewModel : ObservableObject
         _theme.Apply(theme);
         await _writer.SaveAsync();
         MenuChoice.Refresh(ThemeChoices);
+    }
+
+    /// <summary>
+    /// Turns the connection handles on or off and writes the setting.
+    /// </summary>
+    /// <param name="show">Whether they appear.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetShowConnectionHandlesAsync(bool show)
+    {
+        if (Value.ShowConnectionHandles == show)
+        {
+            return;
+        }
+
+        Value.ShowConnectionHandles = show;
+        OnPropertyChanged(nameof(ShowConnectionHandles));
+        await _writer.SaveAsync();
     }
 
     // Changes an export setting, writes the settings, and marks the choices made.

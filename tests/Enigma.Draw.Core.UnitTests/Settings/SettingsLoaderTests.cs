@@ -35,6 +35,20 @@ public sealed class SettingsLoaderTests
     }
 
     [Theory]
+    [InlineData("{ \"Theme\": \"Dark\" }", true)]
+    [InlineData("{ \"ShowConnectionHandles\": false }", false)]
+    public void TheConnectionHandlesSetting_IsReadAndDefaultsToOn(string json, bool expected)
+    {
+        using TempSettingsFolder folder = new();
+        folder.WriteSettingsFile(json);
+
+        ConfigLoadResult<AppSettings> result = SettingsLoader.Load(folder.SettingsFile);
+
+        Assert.Null(result.Failure);
+        Assert.Equal(expected, result.Config.Value.ShowConnectionHandles);
+    }
+
+    [Theory]
     [InlineData("{ not json at all")]
     [InlineData("{ \"Theme\": 42 }")]
     public void ACorruptFile_IsQuarantinedAndTheDefaultsAreUsed(string json)

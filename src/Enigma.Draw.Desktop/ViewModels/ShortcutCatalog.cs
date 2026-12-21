@@ -84,7 +84,7 @@ public static class ShortcutCatalog
             new("Wheel / Shift+wheel", "Scroll up and down / sideways"),
             new("Middle-drag / Space+drag", "Pan"),
             new("Pick a connector, then drag between shapes", "Connect two shapes with that kind"),
-            new("Drag from a connection handle", "Connect two shapes"),
+            new("Drag from a connection handle", "Connect two shapes (Settings → Connection Handles)"),
             new("Double-click", "Edit the text; in a class, Enter adds a row, Tab goes to the other compartment"),
             new("Right-click / Menu key", "Context menu"),
             new("Esc / right-click while placing", "Stop placing or connecting"),

@@ -1,6 +1,6 @@
 # FEATURE-B2E9 — Creation modes for shapes & connectors
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-b2e9-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-21-creation-modes-fonts-selection
@@ -151,7 +151,7 @@ Make creating things on the canvas a deliberate, placed gesture:
 
 ## PHASE03 — Connection handles on/off setting
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-b2e9-phase03-connection-handles-setting`
 
 ### Steps

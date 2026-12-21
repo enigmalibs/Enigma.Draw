@@ -38,6 +38,12 @@ public sealed class DiagramCanvas : Control
     public static readonly StyledProperty<bool> ShowGridProperty =
         AvaloniaProperty.Register<DiagramCanvas, bool>(nameof(ShowGrid), defaultValue: true);
 
+    /// <summary>
+    /// Defines the <see cref="ShowConnectionHandles"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowConnectionHandlesProperty =
+        AvaloniaProperty.Register<DiagramCanvas, bool>(nameof(ShowConnectionHandles), defaultValue: true);
+
     /// <summary>The world distance between grid dots at 100 %.</summary>
     public const double GridSpacing = 20;
 
@@ -124,6 +130,16 @@ public sealed class DiagramCanvas : Control
     {
         get => GetValue(ShowGridProperty);
         set => SetValue(ShowGridProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether connection handles appear around the shape under the
+    /// pointer; passed on to the session's controller.
+    /// </summary>
+    public bool ShowConnectionHandles
+    {
+        get => GetValue(ShowConnectionHandlesProperty);
+        set => SetValue(ShowConnectionHandlesProperty, value);
     }
 
     /// <summary>
@@ -248,6 +264,10 @@ public sealed class DiagramCanvas : Control
         else if (change.Property == BoundsProperty)
         {
             UpdateViewportSize();
+        }
+        else if (change.Property == ShowConnectionHandlesProperty && Session is { } session)
+        {
+            session.Interaction.ConnectionHandlesEnabled = ShowConnectionHandles;
         }
     }
 
@@ -767,6 +787,7 @@ public sealed class DiagramCanvas : Control
             session.Editor.Changed += OnSessionChanged;
             session.Viewport.Changed += OnSessionChanged;
             session.Interaction.OverlayChanged += OnOverlayChanged;
+            session.Interaction.ConnectionHandlesEnabled = ShowConnectionHandles;
             UpdateViewportSize();
         }
 
