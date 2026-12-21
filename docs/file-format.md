@@ -29,10 +29,11 @@ What is **not** in the file: the zoom and pan of the view, the selection and the
 
 Every shape is an object with a `"type"` discriminator naming its kind. Version 1 knows:
 
-| `type`  | Record |
-|---------|--------|
-| `shape` | [GeometricShape](#geometricshape) — a standard outline with a text. |
-| `icon`  | [IconShape](#iconshape) — a glyph from the icon set, stretched over the box. |
+| `type`          | Record |
+|-----------------|--------|
+| `shape`         | [GeometricShape](#geometricshape) — a standard outline with a text. |
+| `icon`          | [IconShape](#iconshape) — a glyph from the icon set, stretched over the box. |
+| `umlClassifier` | [UmlClassifierShape](#umlclassifiershape) — a UML class, interface or enumeration. |
 
 Properties common to every shape:
 
@@ -65,6 +66,32 @@ Properties common to every shape:
 
 An icon is drawn in the theme's text colour for `default`, else in the palette entry's outline colour.
 The application keeps its proportions when it is resized.
+
+### UmlClassifierShape
+
+| Property     | Type                             | Default   | Meaning |
+|--------------|----------------------------------|-----------|---------|
+| `kind`       | string                           | `"class"` | One of the [classifier kinds](#classifier-kinds). |
+| `isAbstract` | boolean                          | `false`   | An abstract class: its name is drawn in italics. Only a `class` can be abstract. |
+| `name`       | string                           | `"Class"` | The name, drawn bold and centred. |
+| `attributes` | array of [UmlMember](#umlmember) | `[]`      | The attribute compartment of a `class` or an `interface`. |
+| `operations` | array of [UmlMember](#umlmember) | `[]`      | The operation compartment of a `class` or an `interface`. |
+| `literals`   | array of string                  | `[]`      | The literal compartment of an `enumeration`. |
+
+A classifier is drawn in UML notation: an `interface` carries `«interface»` above its name, an
+`enumeration` `«enumeration»`; a line separates the compartments; a class or an interface always
+shows both member compartments, even empty. The application sizes it to its content when it opens
+or changes it: `height` is always the content's height, and `width` never less than the content's
+width — so the values stored are only a starting point.
+
+#### UmlMember
+
+| Property     | Type    | Default  | Meaning |
+|--------------|---------|----------|---------|
+| `visibility` | string  | `"none"` | One of the [visibilities](#visibilities), drawn as its symbol before the signature. |
+| `signature`  | string  | `""`     | The rest of the line: `name: Type = default` for an attribute, `name(p: T): R` for an operation. |
+| `isStatic`   | boolean | `false`  | Drawn underlined. |
+| `isAbstract` | boolean | `false`  | Drawn in italics. |
 
 ## Connector
 
@@ -104,6 +131,14 @@ Standard: `line`, `arrow`, `doubleArrow`, `dashedLine`, `dashedArrow`.
 UML: `association`, `directedAssociation`, `inheritance`, `implementation`, `dependency`,
 `aggregation`, `composition`.
 
+### Classifier kinds
+
+`class`, `interface`, `enumeration`.
+
+### Visibilities
+
+`none` (no symbol), `public` (`+`), `private` (`-`), `protected` (`#`), `package` (`~`).
+
 ### Icon weights
 
 `thin`, `light`, `regular`, `bold`, `fill`, `duotone`.
@@ -129,7 +164,9 @@ A file that parses is then normalized, in this order:
 4. `rotation` is brought into `[0, 360)`.
 5. `cornerRadius` is clamped to `[0, min(width, height) / 2]`; a null `text` becomes `""`. A null or
    blank `icon` becomes `"question"`; an icon name spelled in another case style (`ArrowRight`,
-   `arrowRight`) is rewritten in kebab-case.
+   `arrowRight`) is rewritten in kebab-case. In a classifier, a null `name` or `signature` becomes
+   `""`, a null list becomes empty, null members and literals are dropped, and `isAbstract` is
+   cleared unless `kind` is `class`.
 6. A connector is dropped when its `id` is missing or already used, an end is missing, an end has
    neither a known `shapeId` nor a finite `point`, or both ends are attached to the same shape. An
    end naming an unknown shape but holding a finite `point` becomes a free end. Null labels become

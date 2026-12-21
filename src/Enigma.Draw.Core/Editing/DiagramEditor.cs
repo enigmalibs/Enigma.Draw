@@ -4,6 +4,8 @@ using System.Collections.Immutable;
 using System.Linq;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Uml;
 
 namespace Enigma.Draw.Core.Editing;
 
@@ -24,6 +26,7 @@ public sealed class DiagramEditor
     public const double CascadeStep = 16;
 
     private readonly Func<string> _idFactory;
+    private readonly ITextMeasurer _measurer;
     private readonly UndoHistory<DiagramDocument> _history = new();
     private DiagramDocument _saved;
     private string? _lastPasted;
@@ -35,12 +38,19 @@ public sealed class DiagramEditor
     /// </summary>
     /// <param name="document">The document as opened; it is the saved state.</param>
     /// <param name="idFactory">Makes new element ids; <see cref="IdGenerator.NewId"/> by default.</param>
-    public DiagramEditor(DiagramDocument document, Func<string>? idFactory = null)
+    /// <param name="measurer">
+    /// Measures the texts that size UML classifiers; <see cref="ApproximateTextMeasurer"/> by default.
+    /// Every document the editor takes on has its classifiers sized to their content.
+    /// </param>
+    public DiagramEditor(DiagramDocument document, Func<string>? idFactory = null, ITextMeasurer? measurer = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        Document = document;
-        _saved = document;
+        _measurer = measurer ?? ApproximateTextMeasurer.Instance;
+
+        // Sized before it becomes the saved state: opening a file never makes it dirty.
+        Document = UmlNormalizer.Normalize(document, _measurer);
+        _saved = Document;
         _idFactory = idFactory ?? IdGenerator.NewId;
     }
 
@@ -108,6 +118,8 @@ public sealed class DiagramEditor
             return false;
         }
 
+        next = UmlNormalizer.Normalize(next, _measurer);
+
         _history.Push(Document);
         SetDocument(next);
 
@@ -168,7 +180,7 @@ public sealed class DiagramEditor
         ArgumentNullException.ThrowIfNull(editFromBase);
 
         DiagramDocument start = _previewBase ?? throw new InvalidOperationException("No preview is under way.");
-        DiagramDocument next = editFromBase(start);
+        DiagramDocument next = UmlNormalizer.Normalize(editFromBase(start), _measurer);
 
         if (!ReferenceEquals(next, Document))
         {

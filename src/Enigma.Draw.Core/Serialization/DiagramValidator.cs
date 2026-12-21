@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Uml;
 using Enigma.Icons.Phosphor;
 
 namespace Enigma.Draw.Core.Serialization;
@@ -107,6 +109,7 @@ public static class DiagramValidator
         {
             GeometricShape geometric => NormalizeGeometric(geometric),
             IconShape icon => NormalizeIcon(icon),
+            UmlClassifierShape classifier => NormalizeClassifier(classifier),
             _ => result,
         };
     }
@@ -130,6 +133,56 @@ public static class DiagramValidator
         IconWeight weight = Enum.IsDefined(shape.Weight) ? shape.Weight : IconWeight.Regular;
 
         return icon == shape.Icon && weight == shape.Weight ? shape : shape with { Icon = icon, Weight = weight };
+    }
+
+    // A hand-edited file may hold nulls or undefined values; only a class can be abstract.
+    private static UmlClassifierShape NormalizeClassifier(UmlClassifierShape shape)
+    {
+        UmlClassifierKind kind = Enum.IsDefined(shape.Kind) ? shape.Kind : UmlClassifierKind.Class;
+        bool isAbstract = shape.IsAbstract && kind == UmlClassifierKind.Class;
+        string name = shape.Name ?? string.Empty;
+        ImmutableList<UmlMember> attributes = NormalizeMembers(shape.Attributes);
+        ImmutableList<UmlMember> operations = NormalizeMembers(shape.Operations);
+        ImmutableList<string> literals = shape.Literals is null ? []
+            : shape.Literals.Contains(null!) ? [.. shape.Literals.Where(literal => literal is not null)]
+            : shape.Literals;
+
+        return kind == shape.Kind && isAbstract == shape.IsAbstract && ReferenceEquals(name, shape.Name)
+            && ReferenceEquals(attributes, shape.Attributes) && ReferenceEquals(operations, shape.Operations) && ReferenceEquals(literals, shape.Literals)
+                ? shape
+                : shape with { Kind = kind, IsAbstract = isAbstract, Name = name, Attributes = attributes, Operations = operations, Literals = literals };
+    }
+
+    private static ImmutableList<UmlMember> NormalizeMembers(ImmutableList<UmlMember>? members)
+    {
+        if (members is null)
+        {
+            return [];
+        }
+
+        ImmutableList<UmlMember>.Builder result = ImmutableList.CreateBuilder<UmlMember>();
+        bool changed = false;
+
+        foreach (UmlMember? member in members)
+        {
+            if (member is null)
+            {
+                changed = true;
+                continue;
+            }
+
+            UmlMember normalized = member.Signature is null || !Enum.IsDefined(member.Visibility)
+                ? member with
+                {
+                    Signature = member.Signature ?? string.Empty,
+                    Visibility = Enum.IsDefined(member.Visibility) ? member.Visibility : UmlVisibility.None,
+                }
+                : member;
+            changed |= !ReferenceEquals(normalized, member);
+            result.Add(normalized);
+        }
+
+        return changed ? result.ToImmutable() : members;
     }
 
     private static Connector? NormalizeConnector(Connector connector, HashSet<string> shapeIds)

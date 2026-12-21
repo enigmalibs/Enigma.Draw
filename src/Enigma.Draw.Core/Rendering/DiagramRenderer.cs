@@ -5,6 +5,7 @@ using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Uml;
 using Enigma.Icons;
 using Enigma.Icons.Phosphor;
 
@@ -145,6 +146,44 @@ public sealed class DiagramRenderer
         }
     }
 
+    // The box, a line across the top of every compartment but the name block, then each row.
+    private void RenderClassifier(UmlClassifierShape classifier, IDrawingSurface surface, DiagramTheme theme)
+    {
+        ShapeStyle style = theme.Resolve(classifier.Color);
+        UmlLayout layout = UmlClassifierLayout.Compute(classifier, _measurer);
+        Stroke stroke = new(style.Stroke, ShapeStrokeThickness);
+        double width = classifier.Width;
+
+        surface.PushTransform(ShapeBounds.LocalToWorld(classifier));
+
+        try
+        {
+            surface.DrawPath(new PathBuilder().Polygon(new(0, 0), new(width, 0), new(width, classifier.Height), new(0, classifier.Height)).Build(), style.Fill, stroke);
+
+            foreach (UmlCompartment compartment in layout.Compartments.Skip(1))
+            {
+                surface.DrawPath(new PathBuilder().MoveTo(0, compartment.Bounds.Y).LineTo(width, compartment.Bounds.Y).Build(), null, stroke);
+            }
+
+            foreach (UmlRow row in layout.Rows)
+            {
+                if (row.Text.Length == 0)
+                {
+                    continue;
+                }
+
+                TextMetrics metrics = _measurer.Measure(row.Text, row.Style);
+                double x = row.Centered ? (width - metrics.Width) / 2 : UmlClassifierLayout.PaddingX;
+                double y = row.Bounds.Y + ((row.Bounds.Height - metrics.Height) / 2);
+                surface.DrawText(new TextLine(row.Text, new Point2D(x, y), metrics.Baseline), row.Style, theme.Text);
+            }
+        }
+        finally
+        {
+            surface.PopTransform();
+        }
+    }
+
     /// <summary>
     /// Draws one connector, in world coordinates; nothing when it has no route.
     /// </summary>
@@ -263,6 +302,12 @@ public sealed class DiagramRenderer
         if (shape is IconShape icon)
         {
             RenderIcon(icon, surface, theme);
+            return;
+        }
+
+        if (shape is UmlClassifierShape classifier)
+        {
+            RenderClassifier(classifier, surface, theme);
             return;
         }
 

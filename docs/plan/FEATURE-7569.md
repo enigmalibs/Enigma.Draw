@@ -1,6 +1,6 @@
 # FEATURE-7569 — UML class diagrams
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch:** `feature/feature-7569-<phase>-<slug>` (one per phase)
 **Run:** feature/2026-12-20-feature-0407-plus-6
@@ -69,7 +69,7 @@ Content width = `max(MinWidth, ceil(2 × PaddingX + widest row text))`.
 
 ## PHASE01 — Classifier model, layout & rendering
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-7569-phase01-classifier-model-rendering`
 
 ### Steps

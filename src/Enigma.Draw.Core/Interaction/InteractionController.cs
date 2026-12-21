@@ -6,6 +6,7 @@ using Enigma.Draw.Core.Connectors;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Uml;
 
 namespace Enigma.Draw.Core.Interaction;
 
@@ -580,7 +581,8 @@ public sealed class InteractionController
         {
             bool keepAspect = input.Modifiers.HasFlag(InputModifiers.Shift)
                 || ShapeCapabilities.GetResizeMode(shape) == ResizeMode.Uniform;
-            Rect2D bounds = ResizeMath.Resize(shape, _handle, world, keepAspect);
+            Size2D? minimum = shape is UmlClassifierShape classifier ? UmlClassifierLayout.Compute(classifier, _session.Measurer).MinSize : null;
+            Rect2D bounds = ResizeMath.Resize(shape, _handle, world, keepAspect, minimum);
             changed = shape with { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
         }
 

@@ -20,6 +20,7 @@
     <!-- The sample diagram, loaded by the canvas tests. -->
     <None Include="../../docs/samples/shapes.edraw" Link="docs/samples/shapes.edraw" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/samples/connectors.edraw" Link="docs/samples/connectors.edraw" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/samples/uml-class.edraw" Link="docs/samples/uml-class.edraw" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Enigma.Draw.Desktop/Enigma.Draw.Desktop.csproj" />

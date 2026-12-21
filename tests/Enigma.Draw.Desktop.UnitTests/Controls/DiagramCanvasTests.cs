@@ -261,4 +261,35 @@ public sealed class DiagramCanvasTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
+
+    [Fact]
+    public void TheUmlSample_OpensClean_WithItsFourClassifiers()
+        => fixture.Run(() =>
+        {
+            string path = Path.Combine(System.AppContext.BaseDirectory, "docs", "samples", "uml-class.edraw");
+            DiagramDocument document = DiagramSerializer.Deserialize(File.ReadAllText(path));
+            DiagramEditor editor = new(document, measurer: new AvaloniaTextMeasurer());
+
+            Assert.Equal(4, editor.Document.Shapes.OfType<UmlClassifierShape>().Count());
+            Assert.Equal(4, editor.Document.Connectors.Count);
+            Assert.False(editor.IsDirty);
+            Assert.All(
+                editor.Document.Shapes.OfType<UmlClassifierShape>(),
+                shape => Assert.Equal(Core.Uml.UmlClassifierLayout.Compute(shape, new AvaloniaTextMeasurer()).MinSize.Height, shape.Height));
+
+            DiagramCanvas canvas = new() { Session = new DiagramSession(editor, new AvaloniaTextMeasurer()), ShowGrid = false };
+            Window window = new() { Content = canvas, Width = 1000, Height = 600 };
+            window.Show();
+            window.UpdateLayout();
+
+            using (RenderedFrame frame = RenderedFrame.Capture(window))
+            {
+                // Inside the enumeration's box, left of its text: its fill.
+                ColorValue fill = DiagramTheme.Light.Resolve(ShapeColor.Yellow).Fill;
+                Assert.Equal(Argb(fill), frame.At(canvas, new Point(703, 150)));
+            }
+
+            window.Close();
+        });
 }
+

@@ -14,6 +14,7 @@ namespace Enigma.Draw.Core.Model;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(GeometricShape), "shape")]
 [JsonDerivedType(typeof(IconShape), "icon")]
+[JsonDerivedType(typeof(UmlClassifierShape), "umlClassifier")]
 public abstract record Shape
 {
     /// <summary>

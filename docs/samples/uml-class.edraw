@@ -1,0 +1,207 @@
+{
+  "format": "enigma-draw",
+  "version": 1,
+  "shapes": [
+    {
+      "type": "umlClassifier",
+      "id": "drawable",
+      "x": 40,
+      "y": 60,
+      "width": 240,
+      "height": 88,
+      "rotation": 0,
+      "color": "green",
+      "pinned": false,
+      "kind": "interface",
+      "isAbstract": false,
+      "name": "IDrawable",
+      "attributes": [],
+      "operations": [
+        {
+          "visibility": "public",
+          "signature": "Draw(surface: ISurface): void",
+          "isStatic": false,
+          "isAbstract": false
+        }
+      ],
+      "literals": []
+    },
+    {
+      "type": "umlClassifier",
+      "id": "shape",
+      "x": 340,
+      "y": 40,
+      "width": 276,
+      "height": 128,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "class",
+      "isAbstract": true,
+      "name": "Shape",
+      "attributes": [
+        {
+          "visibility": "protected",
+          "signature": "id: string",
+          "isStatic": false,
+          "isAbstract": false
+        },
+        {
+          "visibility": "private",
+          "signature": "position: Point = (0, 0)",
+          "isStatic": false,
+          "isAbstract": false
+        }
+      ],
+      "operations": [
+        {
+          "visibility": "public",
+          "signature": "Move(dx: double, dy: double): void",
+          "isStatic": false,
+          "isAbstract": false
+        },
+        {
+          "visibility": "public",
+          "signature": "Area(): double",
+          "isStatic": false,
+          "isAbstract": true
+        }
+      ],
+      "literals": []
+    },
+    {
+      "type": "umlClassifier",
+      "id": "color",
+      "x": 700,
+      "y": 60,
+      "width": 140,
+      "height": 116,
+      "rotation": 0,
+      "color": "yellow",
+      "pinned": false,
+      "kind": "enumeration",
+      "isAbstract": false,
+      "name": "Color",
+      "attributes": [],
+      "operations": [],
+      "literals": [
+        "Red",
+        "Green",
+        "Blue"
+      ]
+    },
+    {
+      "type": "umlClassifier",
+      "id": "group",
+      "x": 340,
+      "y": 340,
+      "width": 240,
+      "height": 128,
+      "rotation": 0,
+      "color": "blue",
+      "pinned": false,
+      "kind": "class",
+      "isAbstract": false,
+      "name": "Group",
+      "attributes": [
+        {
+          "visibility": "public",
+          "signature": "MaxDepth: int = 8",
+          "isStatic": true,
+          "isAbstract": false
+        },
+        {
+          "visibility": "private",
+          "signature": "children: List<Shape>",
+          "isStatic": false,
+          "isAbstract": false
+        }
+      ],
+      "operations": [
+        {
+          "visibility": "public",
+          "signature": "Add(child: Shape): void",
+          "isStatic": false,
+          "isAbstract": false
+        },
+        {
+          "visibility": "public",
+          "signature": "Area(): double",
+          "isStatic": false,
+          "isAbstract": false
+        }
+      ],
+      "literals": []
+    }
+  ],
+  "connectors": [
+    {
+      "id": "implements",
+      "kind": "implementation",
+      "routing": "straight",
+      "source": {
+        "shapeId": "shape",
+        "side": "left"
+      },
+      "target": {
+        "shapeId": "drawable",
+        "side": "right"
+      },
+      "label": "",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "uses",
+      "kind": "dependency",
+      "routing": "straight",
+      "source": {
+        "shapeId": "shape",
+        "side": "right"
+      },
+      "target": {
+        "shapeId": "color",
+        "side": "left"
+      },
+      "label": "uses",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "extends",
+      "kind": "inheritance",
+      "routing": "straight",
+      "source": {
+        "shapeId": "group",
+        "side": "top"
+      },
+      "target": {
+        "shapeId": "shape",
+        "side": "bottom"
+      },
+      "label": "",
+      "sourceLabel": "",
+      "targetLabel": "",
+      "color": "default"
+    },
+    {
+      "id": "contains",
+      "kind": "composition",
+      "routing": "bezier",
+      "source": {
+        "shapeId": "group",
+        "side": "right"
+      },
+      "target": {
+        "shapeId": "shape",
+        "side": "right"
+      },
+      "label": "children",
+      "sourceLabel": "1",
+      "targetLabel": "0..*",
+      "color": "default"
+    }
+  ]
+}

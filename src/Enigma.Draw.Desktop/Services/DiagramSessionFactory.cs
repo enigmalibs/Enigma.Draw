@@ -28,6 +28,6 @@ public sealed class DiagramSessionFactory
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        return new DiagramSession(new DiagramEditor(document), _measurer);
+        return new DiagramSession(new DiagramEditor(document, measurer: _measurer), _measurer);
     }
 }

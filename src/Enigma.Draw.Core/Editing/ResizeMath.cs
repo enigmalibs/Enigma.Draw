@@ -19,10 +19,14 @@ public static class ResizeMath
     /// <param name="handle">The handle dragged; <see cref="HandleKind.Rotate"/> changes nothing.</param>
     /// <param name="worldPointer">Where the handle is now, in world units.</param>
     /// <param name="keepAspect">Whether a corner keeps the aspect ratio; ignored for an edge.</param>
+    /// <param name="minimumSize">The smallest box the shape may take, beyond <see cref="Shape.MinSize"/>: a classifier's content.</param>
     /// <returns>The new bounds, rounded to two decimals.</returns>
-    public static Rect2D Resize(Shape shape, HandleKind handle, Point2D worldPointer, bool keepAspect)
+    public static Rect2D Resize(Shape shape, HandleKind handle, Point2D worldPointer, bool keepAspect, Size2D? minimumSize = null)
     {
         ArgumentNullException.ThrowIfNull(shape);
+
+        double minWidth = Math.Max(Shape.MinSize, minimumSize?.Width ?? 0);
+        double minHeight = Math.Max(Shape.MinSize, minimumSize?.Height ?? 0);
 
         if (handle == HandleKind.Rotate)
         {
@@ -38,21 +42,21 @@ public static class ResizeMath
 
         double newWidth = fx switch
         {
-            1 => Math.Max(Shape.MinSize, w - local.X),  // A left handle; the right edge stays.
-            0 => Math.Max(Shape.MinSize, local.X),      // A right handle; the left edge stays.
+            1 => Math.Max(minWidth, w - local.X),  // A left handle; the right edge stays.
+            0 => Math.Max(minWidth, local.X),      // A right handle; the left edge stays.
             _ => w,                                      // Top or bottom: the width is unchanged.
         };
 
         double newHeight = fy switch
         {
-            1 => Math.Max(Shape.MinSize, h - local.Y),
-            0 => Math.Max(Shape.MinSize, local.Y),
+            1 => Math.Max(minHeight, h - local.Y),
+            0 => Math.Max(minHeight, local.Y),
             _ => h,
         };
 
         if (keepAspect && SelectionHandles.IsCorner(handle) && w > 0 && h > 0)
         {
-            double scale = Math.Max(Math.Max(newWidth / w, newHeight / h), Math.Max(Shape.MinSize / w, Shape.MinSize / h));
+            double scale = Math.Max(Math.Max(newWidth / w, newHeight / h), Math.Max(minWidth / w, minHeight / h));
             newWidth = w * scale;
             newHeight = h * scale;
         }

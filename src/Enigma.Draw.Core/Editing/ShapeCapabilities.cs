@@ -32,6 +32,11 @@ public static class ShapeCapabilities
     {
         ArgumentNullException.ThrowIfNull(shape);
 
-        return shape is IconShape ? ResizeMode.Uniform : ResizeMode.Free;
+        return shape switch
+        {
+            IconShape => ResizeMode.Uniform,
+            UmlClassifierShape => ResizeMode.HorizontalOnly,
+            _ => ResizeMode.Free,
+        };
     }
 }
