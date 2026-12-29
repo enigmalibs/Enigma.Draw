@@ -63,3 +63,5 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE03    | Vendor the Enigma.Msi worker             | DONE   | (in FEATURE-BA25.md)      |
 | - PHASE04    | Windows MSI build script                 | DONE   | (in FEATURE-BA25.md)      |
 | FEATURE-6024 | Release 1.0.0                            | DONE   | docs/plan/FEATURE-6024.md |
+| BUG-5645     | Windows package ships native symbols     | DONE   | docs/plan/BUG-5645.md     |
+| FEATURE-41B6 | 1.0.0 docs for a public repository       | DONE   | docs/plan/FEATURE-41B6.md |
