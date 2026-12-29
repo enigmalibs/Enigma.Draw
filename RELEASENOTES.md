@@ -1,6 +1,6 @@
 # Enigma Draw v1.0.0 Release Notes
 
-*Released 2026-12-21.*
+*Released 2026-12-29.*
 
 The first release of **Enigma Draw**, a desktop diagram editor for Linux and Windows: flowcharts,
 box-and-arrow diagrams and UML class diagrams, drawn on an infinite canvas and saved as readable JSON

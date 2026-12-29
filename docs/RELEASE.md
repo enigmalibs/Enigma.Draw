@@ -19,6 +19,7 @@ Run from the repository root, on the branch that will be merged:
 - [ ] `<Version>X.Y.Z</Version>` set in `Directory.Build.props`.
 - [ ] `RELEASENOTES.md` has a top `X.Y.Z` section, dated, describing the release (newest first).
 - [ ] The README's *what's new* callout reflects `X.Y.Z`.
+- [ ] The supported version in `SECURITY.md` is `X.Y.x`.
 - [ ] Clean, warning-free build:
       ```bash
       dotnet build Enigma.Draw.slnx -c Release
@@ -56,8 +57,6 @@ git tag X.Y.Z
 ```
 
 ## 4. Push
-
-Only once the repository has a remote — 1.0.0 was cut without one:
 
 ```bash
 git push origin develop main
@@ -151,8 +150,8 @@ it from *Installed apps* leaves `%APPDATA%\Enigma.Draw` (the settings and the lo
 - [ ] The window and the taskbar show the Enigma Draw icon.
 - [ ] The **About** dialog says `Version X.Y.Z`, and its build line names the tagged commit.
 - [ ] A sample from `docs/samples/` opens, and a diagram saved, closed and reopened comes back the same.
-- [ ] `git tag` lists `X.Y.Z` on the merge commit on `main` (and, once there is a remote, the tag is
-      on it).
+- [ ] `git tag` lists `X.Y.Z` on the merge commit on `main`, and `git ls-remote --tags origin` lists
+      it too.
 
 ## The Windows installer's identity
 

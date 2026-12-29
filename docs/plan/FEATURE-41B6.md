@@ -1,6 +1,6 @@
 # FEATURE-41B6 — 1.0.0 docs for a public repository
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-41b6-public-release-docs`
 **Run:** bugfix/2026-12-29-release-1-0-0
