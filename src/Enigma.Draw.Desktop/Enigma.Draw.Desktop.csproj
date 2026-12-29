@@ -50,6 +50,15 @@
   <ItemGroup>
     <None Update="Assets/app.ico" CopyToOutputDirectory="PreserveNewest" TargetPath="app.ico" />
   </ItemGroup>
+  <!-- SkiaSharp and HarfBuzzSharp ship the debug symbols of their Windows natives beside them, 105 MB
+       that the publish, and the MSI built from it, would carry for nothing. The application's own
+       .pdb files are not native assets: they stay, for the line numbers in the log. -->
+  <Target Name="RemoveNativeSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.AssetType)' == 'native' and '%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
   <!-- The composition root stays internal; the unit-test project drives it. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Enigma.Draw.Desktop.UnitTests" />
