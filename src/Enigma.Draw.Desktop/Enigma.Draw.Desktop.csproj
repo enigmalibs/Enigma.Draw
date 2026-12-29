@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- WinExe suppresses the console window on Windows; on Linux and macOS it behaves like Exe. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Enigma.Draw.Desktop</RootNamespace>
+    <!-- Required by Avalonia's Windows backend (drag & drop, native dialogs). -->
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- Compiled bindings are the default in Avalonia 12; making it explicit documents that every view
+         root and DataTemplate must carry x:DataType, or the XAML compiler fails (AVLN2100). -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Windows-only: gives the .exe its icon in Explorer and the taskbar. The running window's icon
+         is set separately on MainWindow, which is what Linux uses. -->
+    <ApplicationIcon>Assets/app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors and the product <Version> are
+       deliberately absent: they come from Directory.Build.props. No Version attribute on a
+       PackageReference either — versions live in Directory.Packages.props (CPM). -->
+  <ItemGroup>
+    <!-- Version-coupled Avalonia set (12.1.4): bump them together, never one alone. -->
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <!-- Avalonia.Diagnostics was removed in 12; this is its replacement, and it is Debug-only:
+         outside Debug the assets are dropped so no dev-tools code ships in a Release build. -->
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Enigma.Avalonia.Desktop" />
+    <PackageReference Include="Enigma.Icons.Avalonia" />
+    <!-- Supplies Microsoft.Extensions.DependencyInjection, which Enigma.Avalonia.Desktop does not
+         bring transitively. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- NLog-backed ILogger<T> writing the application's file log. -->
+    <PackageReference Include="Enigma.Logging.NLog" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Enigma.Draw.Core/Enigma.Draw.Core.csproj" />
+  </ItemGroup>
+  <!-- The application icon (Branding/Apps/final3/draw): app.ico for the window and the executable,
+       app-256.png, its largest frame, for the About dialog. -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
+  <!-- The icon as a file too, beside the executable in the build output and the publish folder, for
+       shortcuts, launchers and installers to point at. -->
+  <ItemGroup>
+    <None Update="Assets/app.ico" CopyToOutputDirectory="PreserveNewest" TargetPath="app.ico" />
+  </ItemGroup>
+  <!-- SkiaSharp and HarfBuzzSharp ship the debug symbols of their Windows natives beside them, 105 MB
+       that the publish, and the MSI built from it, would carry for nothing. The application's own
+       .pdb files are not native assets: they stay, for the line numbers in the log. -->
+  <Target Name="RemoveNativeSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.AssetType)' == 'native' and '%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+  <!-- The composition root stays internal; the unit-test project drives it. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Enigma.Draw.Desktop.UnitTests" />
+  </ItemGroup>
+</Project>

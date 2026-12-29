@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             x:Class="Enigma.Draw.Desktop.Views.AboutView"
+             x:DataType="vm:AboutViewModel"
+             Width="380">
+
+  <!-- The Enigma apps' About view, at the same size and in the same style, so they introduce
+       themselves alike. -->
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.productName">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
+    </Style>
+    <!-- Selectable so the version and build can be copied straight into a bug report. -->
+    <Style Selector="SelectableTextBlock.version">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.copyright">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="14">
+    <!-- The PNG rather than app.ico: which frame Skia picks out of an icon is unspecified, and the
+         256-pixel one is the only frame worth showing at this size. -->
+    <Image x:Name="AppIcon"
+           Source="/Assets/app-256.png"
+           Width="96"
+           Height="96"
+           HorizontalAlignment="Center"
+           AutomationProperties.Name="Enigma Draw" />
+
+    <StackPanel Spacing="3">
+      <TextBlock x:Name="ProductName" Classes="productName" Text="{Binding DisplayName}" />
+      <SelectableTextBlock x:Name="VersionLine" Classes="version" Text="{Binding VersionLine}" />
+    </StackPanel>
+
+    <TextBlock x:Name="CopyrightLine"
+               Classes="copyright"
+               TextWrapping="Wrap"
+               IsVisible="{Binding HasCopyright}"
+               Text="{Binding Copyright}" />
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,361 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:controls="using:Enigma.Draw.Desktop.Controls"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:connectors="using:Enigma.Draw.Core.Connectors"
+             x:Class="Enigma.Draw.Desktop.Views.InspectorView"
+             x:DataType="vm:InspectorViewModel"
+             Width="260">
+
+  <UserControl.Resources>
+    <!-- One attribute or operation: its visibility and signature, then its flags and the row buttons. -->
+    <DataTemplate x:Key="UmlMemberRow" x:DataType="vm:UmlMemberRowViewModel">
+      <Border Classes="umlRow">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="52,4,*">
+            <ComboBox Grid.Column="0"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Visibilities}"
+                      SelectedItem="{Binding Visibility}"
+                      AutomationProperties.Name="Visibility">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:UmlVisibilityChoice">
+                  <TextBlock MinWidth="12" Text="{Binding Symbol}" ToolTip.Tip="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox Grid.Column="2"
+                     Text="{Binding Signature, UpdateSourceTrigger=LostFocus}"
+                     AutomationProperties.Name="Signature" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,4,Auto,*,Auto,Auto,Auto">
+            <ToggleButton Grid.Column="0" Classes="row" IsChecked="{Binding IsStatic}"
+                          ToolTip.Tip="Static" AutomationProperties.Name="Static">
+              <TextBlock Text="S" TextDecorations="Underline" />
+            </ToggleButton>
+            <ToggleButton Grid.Column="2" Classes="row" IsChecked="{Binding IsAbstract}" IsVisible="{Binding IsOperation}"
+                          ToolTip.Tip="Abstract" AutomationProperties.Name="Abstract">
+              <TextBlock Text="A" FontStyle="Italic" />
+            </ToggleButton>
+            <Button Grid.Column="4" Classes="row" Command="{Binding MoveUpCommand}"
+                    ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
+              <ei:Icon Kind="CaretUp" Size="14" />
+            </Button>
+            <Button Grid.Column="5" Classes="row" Command="{Binding MoveDownCommand}"
+                    ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
+              <ei:Icon Kind="CaretDown" Size="14" />
+            </Button>
+            <Button Grid.Column="6" Classes="row" Command="{Binding RemoveCommand}"
+                    ToolTip.Tip="Remove" AutomationProperties.Name="Remove">
+              <ei:Icon Kind="Trash" Size="14" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.swatch">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,2,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector="Button.arrange">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,2,2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="editors|TextEditor">
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="editors|DoubleEditor">
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Button.row, ToggleButton.row">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.umlRow">
+      <Setter Property="Padding" Value="0,0,0,6" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource EnigmaSurfaceBrush}"
+          BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+          BorderThickness="1,0,0,0">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="14,12">
+        <TextBlock x:Name="Heading" Classes="heading" Text="{Binding Heading}" />
+
+        <TextBlock Classes="hint"
+                   IsVisible="{Binding !HasSelection}"
+                   Text="Select a shape or a connector to see and change its style, text and geometry." />
+
+        <StackPanel IsVisible="{Binding HasSelection}">
+          <TextBlock Classes="section" Text="Style" />
+          <ItemsControl x:Name="Swatches" ItemsSource="{Binding Colors}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ColorSwatchViewModel">
+                <Button Classes="swatch"
+                        Focusable="False"
+                        Command="{Binding SelectCommand}"
+                        ToolTip.Tip="{Binding Name}"
+                        AutomationProperties.Name="{Binding Name}">
+                  <controls:ColorSwatch Color="{Binding Color}" IsCurrent="{Binding IsCurrent}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel x:Name="ArrangeSection" IsVisible="{Binding IsMultipleShapes}">
+            <TextBlock Classes="section" Text="Arrange" />
+            <WrapPanel Orientation="Horizontal">
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignLeftCommand}"
+                      ToolTip.Tip="Align left" AutomationProperties.Name="Align left">
+                <ei:Icon Kind="AlignLeft" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignCenterCommand}"
+                      ToolTip.Tip="Align centre" AutomationProperties.Name="Align centre">
+                <ei:Icon Kind="AlignCenterHorizontal" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignRightCommand}"
+                      ToolTip.Tip="Align right" AutomationProperties.Name="Align right">
+                <ei:Icon Kind="AlignRight" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignTopCommand}"
+                      ToolTip.Tip="Align top" AutomationProperties.Name="Align top">
+                <ei:Icon Kind="AlignTop" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignMiddleCommand}"
+                      ToolTip.Tip="Align middle" AutomationProperties.Name="Align middle">
+                <ei:Icon Kind="AlignCenterVertical" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.AlignBottomCommand}"
+                      ToolTip.Tip="Align bottom" AutomationProperties.Name="Align bottom">
+                <ei:Icon Kind="AlignBottom" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.DistributeHorizontallyCommand}"
+                      ToolTip.Tip="Distribute horizontally" AutomationProperties.Name="Distribute horizontally">
+                <ei:Icon Kind="ArrowsOutLineHorizontal" Size="18" />
+              </Button>
+              <Button Classes="arrange" Focusable="False" Command="{Binding Arrange.DistributeVerticallyCommand}"
+                      ToolTip.Tip="Distribute vertically" AutomationProperties.Name="Distribute vertically">
+                <ei:Icon Kind="ArrowsOutLineVertical" Size="18" />
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+
+          <CheckBox x:Name="PinnedBox"
+                    Margin="0,10,0,0"
+                    Content="Pinned"
+                    IsVisible="{Binding HasShapes}"
+                    IsChecked="{Binding IsPinned, Mode=OneWay}"
+                    Command="{Binding Arrange.TogglePinCommand}" />
+
+          <StackPanel x:Name="IconSection" IsVisible="{Binding ShowIcon}">
+            <TextBlock Classes="section" Text="Icon" />
+            <Grid ColumnDefinitions="*,8,Auto">
+              <TextBlock Grid.Column="0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding IconName}" />
+              <Button x:Name="ChangeIconButton" Grid.Column="2" Content="Change…" Command="{Binding ChangeIconCommand}" />
+            </Grid>
+            <ComboBox x:Name="IconWeightBox"
+                      Margin="0,6,0,0"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding IconWeights}"
+                      SelectedItem="{Binding IconWeight}"
+                      AutomationProperties.Name="Icon weight" />
+          </StackPanel>
+
+          <StackPanel x:Name="UmlSection" IsVisible="{Binding Uml.IsVisible}">
+            <TextBlock Classes="section" Text="UML" />
+            <ComboBox x:Name="UmlKindBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Uml.Kinds}"
+                      SelectedItem="{Binding Uml.Kind}"
+                      AutomationProperties.Name="Classifier kind" />
+            <CheckBox x:Name="UmlAbstractBox"
+                      Margin="0,6,0,0"
+                      Content="Abstract"
+                      IsVisible="{Binding Uml.CanBeAbstract}"
+                      IsChecked="{Binding Uml.IsAbstract}" />
+            <editors:TextEditor x:Name="UmlNameField"
+                                Margin="0,6,0,6"
+                                Title="Name"
+                                Text="{Binding Uml.Name, UpdateSourceTrigger=LostFocus}" />
+
+            <StackPanel IsVisible="{Binding Uml.HasMembers}">
+              <TextBlock Classes="section" Text="Attributes" />
+              <ItemsControl x:Name="UmlAttributes" ItemsSource="{Binding Uml.Attributes}" ItemTemplate="{StaticResource UmlMemberRow}" />
+              <Button x:Name="AddAttributeButton" Content="Add attribute" Command="{Binding Uml.AddAttributeCommand}" />
+
+              <TextBlock Classes="section" Text="Operations" />
+              <ItemsControl x:Name="UmlOperations" ItemsSource="{Binding Uml.Operations}" ItemTemplate="{StaticResource UmlMemberRow}" />
+              <Button x:Name="AddOperationButton" Content="Add operation" Command="{Binding Uml.AddOperationCommand}" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding Uml.IsEnumeration}">
+              <TextBlock Classes="section" Text="Literals" />
+              <ItemsControl x:Name="UmlLiterals" ItemsSource="{Binding Uml.Literals}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:UmlLiteralRowViewModel">
+                    <Grid Margin="0,0,0,4" ColumnDefinitions="*,4,Auto,Auto,Auto">
+                      <TextBox Grid.Column="0"
+                               Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                               AutomationProperties.Name="Literal" />
+                      <Button Grid.Column="2" Classes="row" Command="{Binding MoveUpCommand}"
+                              ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
+                        <ei:Icon Kind="CaretUp" Size="14" />
+                      </Button>
+                      <Button Grid.Column="3" Classes="row" Command="{Binding MoveDownCommand}"
+                              ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
+                        <ei:Icon Kind="CaretDown" Size="14" />
+                      </Button>
+                      <Button Grid.Column="4" Classes="row" Command="{Binding RemoveCommand}"
+                              ToolTip.Tip="Remove" AutomationProperties.Name="Remove">
+                        <ei:Icon Kind="Trash" Size="14" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button x:Name="AddLiteralButton" Content="Add literal" Command="{Binding Uml.AddLiteralCommand}" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="ConnectorSection" IsVisible="{Binding IsConnectorSelection}">
+            <TextBlock Classes="section" Text="Connector" />
+            <ComboBox x:Name="ConnectorKindBox"
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding ConnectorKinds}"
+                      SelectedItem="{Binding ConnectorKind}"
+                      AutomationProperties.Name="Connector kind">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="connectors:ConnectorTemplate">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <controls:ConnectorThumbnail Kind="{Binding Kind}" Width="40" Height="16" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding DisplayName}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
+              <RadioButton x:Name="BezierRadio" GroupName="inspectorRouting" Content="Bezier" IsChecked="{Binding IsBezier}" />
+              <RadioButton x:Name="StraightRadio" GroupName="inspectorRouting" Content="Straight" IsChecked="{Binding IsStraight}" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding IsSingleConnector}">
+              <TextBlock Classes="section" Text="Labels" />
+              <editors:TextEditor x:Name="LabelField" Title="Label"
+                                  Text="{Binding Label, UpdateSourceTrigger=LostFocus}" />
+              <editors:TextEditor x:Name="SourceLabelField" Title="Source label"
+                                  Text="{Binding SourceLabel, UpdateSourceTrigger=LostFocus}" />
+              <editors:TextEditor x:Name="TargetLabelField" Title="Target label"
+                                  Text="{Binding TargetLabel, UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+
+            <Button x:Name="ReverseButton"
+                    Margin="0,8,0,0"
+                    Content="Reverse direction"
+                    Command="{Binding ReverseCommand}" />
+          </StackPanel>
+
+          <!-- Geometric shapes and UML classifiers: the text of a single geometric shape, and the font of
+               one or several ("Mixed" when they differ). -->
+          <StackPanel x:Name="TextSection" IsVisible="{Binding ShowFont}">
+            <TextBlock Classes="section" Text="Text" />
+            <editors:MultiLineTextEditor x:Name="TextField"
+                                         Height="72"
+                                         IsVisible="{Binding ShowText}"
+                                         Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
+            <editors:DoubleEditor x:Name="FontSizeField" Title="Font size" Unit="px"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
+                                  Value="{Binding FontSize, UpdateSourceTrigger=LostFocus}" />
+            <ComboBox x:Name="FontFamilyBox"
+                      Margin="0,6,0,0"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Mixed"
+                      ItemsSource="{Binding FontFamilies}"
+                      SelectedItem="{Binding FontFamily}"
+                      ToolTip.Tip="Font family"
+                      AutomationProperties.Name="Font family">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:FontFamilyChoice">
+                  <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+
+          <!-- One or several shapes: a field shows the value they share, or "Mixed" when they differ;
+               a value typed goes to them all, and an empty field changes nothing. -->
+          <StackPanel x:Name="GeometrySection" IsVisible="{Binding IsGeometryVisible}" IsEnabled="{Binding IsGeometryEditable}">
+            <TextBlock Classes="section" Text="Geometry" />
+            <Grid ColumnDefinitions="*,8,*">
+              <editors:DoubleEditor x:Name="XField" Grid.Column="0" Title="X" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
+                                    Value="{Binding X, UpdateSourceTrigger=LostFocus}" />
+              <editors:DoubleEditor x:Name="YField" Grid.Column="2" Title="Y" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
+                                    Value="{Binding Y, UpdateSourceTrigger=LostFocus}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,8,*">
+              <editors:DoubleEditor x:Name="WidthField" Grid.Column="0" Title="Width" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
+                                    Value="{Binding Width, UpdateSourceTrigger=LostFocus}" />
+              <editors:DoubleEditor x:Name="HeightField" Grid.Column="2" Title="Height" Unit="px"
+                                    NullWhenEmpty="True" PlaceholderText="Mixed"
+                                    Value="{Binding Height, UpdateSourceTrigger=LostFocus}" />
+            </Grid>
+            <editors:DoubleEditor x:Name="RotationField" Title="Rotation" Unit="°"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
+                                  Value="{Binding Rotation, UpdateSourceTrigger=LostFocus}" />
+            <editors:DoubleEditor x:Name="CornerRadiusField" Title="Corner radius" Unit="px"
+                                  NullWhenEmpty="True" PlaceholderText="Mixed"
+                                  IsVisible="{Binding ShowCornerRadius}"
+                                  Value="{Binding CornerRadius, UpdateSourceTrigger=LostFocus}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

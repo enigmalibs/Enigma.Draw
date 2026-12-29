@@ -1,8 +1,9 @@
 # FEATURE-D886 — Export & copy as image
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-d886-<phase>-<slug>` (one per phase)
+**Run:** feature/2026-12-20-feature-0407-plus-6
 
 ## Objective
 
@@ -41,7 +42,7 @@ Get diagrams out of the application:
 
 ## PHASE01 — SVG export & copy as SVG
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-d886-phase01-svg-export`
 
 ### Steps
@@ -104,7 +105,7 @@ Get diagrams out of the application:
 
 ## PHASE02 — PNG export, copy as image & options
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-d886-phase02-png-export-options`
 
 ### Steps

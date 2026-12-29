@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:controls="using:Enigma.Draw.Desktop.Controls"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:model="using:Enigma.Draw.Core.Model"
+             x:Class="Enigma.Draw.Desktop.Views.PaletteView"
+             x:DataType="vm:PaletteViewModel"
+             Width="208">
+
+  <UserControl.Styles>
+    <Style Selector="Button.paletteItem">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Margin" Value="2" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.connectorItem">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Margin" Value="2" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.routing">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="4,3" />
+    </Style>
+    <!-- The shape being placed, and the kind and routing the next connector is drawn with. -->
+    <Style Selector="Button.paletteItem.active, Button.connectorItem.active, Button.routing.active">
+      <Setter Property="Background" Value="{DynamicResource EnigmaSelectionBrush}" />
+    </Style>
+    <Style Selector="TextBlock.connectorGroup">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="Margin" Value="2,4,0,2" />
+    </Style>
+    <Style Selector="Expander.paletteCategory">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,2,6,6" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource EnigmaSurfaceBrush}"
+          BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+          BorderThickness="0,0,1,0">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <ItemsControl x:Name="CategoryList" ItemsSource="{Binding Categories}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PaletteCategoryViewModel">
+              <Expander Classes="paletteCategory" Header="{Binding Name}" IsExpanded="True">
+                <ItemsControl ItemsSource="{Binding Entries}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="vm:PaletteItemViewModel">
+                      <!-- Not focusable: a click arms the shape's placement and leaves the focus on the
+                           canvas, where the next click places it and Esc gives up. -->
+                      <Button Classes="paletteItem"
+                              Classes.active="{Binding IsPlacing}"
+                              Focusable="False"
+                              Command="{Binding PlaceCommand}"
+                              ToolTip.Tip="{Binding DisplayName}"
+                              AutomationProperties.Name="{Binding DisplayName}">
+                        <controls:ShapeThumbnail Shape="{Binding Prototype}" Width="40" Height="40" />
+                      </Button>
+                    </DataTemplate>
+                    <DataTemplate DataType="vm:PaletteIconButtonViewModel">
+                      <Button x:Name="IconButton"
+                              Classes="paletteItem"
+                              Classes.active="{Binding IsPlacing}"
+                              Focusable="False"
+                              Command="{Binding Command}"
+                              ToolTip.Tip="Icon…"
+                              AutomationProperties.Name="Icon…">
+                        <ei:Icon Kind="Smiley" Size="26" />
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.DataTemplates>
+                </ItemsControl>
+              </Expander>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- A kind arms the drawing of a connector: the next drag from one shape to another connects
+             them, and the armed kind is marked. The routing is that of every new connector; a choice
+             also converts the selected connectors. -->
+        <Expander x:Name="ConnectorsExpander" Classes="paletteCategory" Header="Connectors" IsExpanded="True">
+          <StackPanel>
+            <ItemsControl x:Name="ConnectorGroupList" ItemsSource="{Binding ConnectorGroups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ConnectorGroupViewModel">
+                  <StackPanel>
+                    <TextBlock Classes="connectorGroup" Text="{Binding Name}" />
+                    <ItemsControl ItemsSource="{Binding Items}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConnectorItemViewModel">
+                          <Button Classes="connectorItem"
+                                  Classes.active="{Binding IsActive}"
+                                  Focusable="False"
+                                  Command="{Binding StartCommand}"
+                                  ToolTip.Tip="{Binding DisplayName}"
+                                  AutomationProperties.Name="{Binding DisplayName}">
+                            <controls:ConnectorThumbnail Kind="{Binding Kind}" Width="40" Height="24" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid ColumnDefinitions="*,4,*" Margin="2,8,2,0">
+              <Button x:Name="BezierButton"
+                      Grid.Column="0"
+                      Classes="routing"
+                      Classes.active="{Binding IsBezier}"
+                      Focusable="False"
+                      Content="Bezier"
+                      Command="{Binding SelectRoutingCommand}"
+                      CommandParameter="{x:Static model:ConnectorRouting.Bezier}" />
+              <Button x:Name="StraightButton"
+                      Grid.Column="2"
+                      Classes="routing"
+                      Classes.active="{Binding IsStraight}"
+                      Focusable="False"
+                      Content="Straight"
+                      Command="{Binding SelectRoutingCommand}"
+                      CommandParameter="{x:Static model:ConnectorRouting.Straight}" />
+            </Grid>
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

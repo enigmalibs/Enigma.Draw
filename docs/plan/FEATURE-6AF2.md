@@ -1,8 +1,9 @@
 # FEATURE-6AF2 — Canvas, viewport & selection
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-6af2-<phase>-<slug>` (one per phase)
+**Run:** feature/2026-12-20-feature-0407-plus-6
 
 ## Objective
 
@@ -84,7 +85,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE01 — Rendering pipeline & canvas control
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase01-rendering-canvas`
 
 ### Steps
@@ -181,7 +182,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE02 — Zoom, pan & grid
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase02-zoom-pan-grid`
 
 ### Steps
@@ -233,7 +234,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE03 — Selection, hit testing & undo
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase03-selection-undo`
 
 ### Steps
@@ -280,7 +281,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE04 — Pointer & keyboard interaction
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase04-pointer-keyboard`
 
 ### Steps
@@ -332,7 +333,7 @@ Text drawn on a shape uses the theme's `Text` colour in every palette entry.
 
 ## PHASE05 — Resize & rotate handles
 
-**Status:** TODO
+**Status:** DONE
 **Branch:** `feature/feature-6af2-phase05-resize-rotate`
 
 ### Steps

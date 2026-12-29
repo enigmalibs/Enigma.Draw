@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <!-- TFM deviation from the house library default (netstandard2.0;net8.0;net10.0): this library is
+         app-internal and never published as a NuGet package. It exists to keep the diagram model, its
+         file format, geometry, editing and rendering description free of any UI-framework dependency,
+         so it is consumed only by Enigma.Draw.Desktop and its tests, and targets the app's own TFM
+         alone. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Enigma.Draw.Core</RootNamespace>
+    <!-- GenerateDocumentationFile is deliberately absent: an app-internal library ships no XML doc
+         file, and enabling it under TreatWarningsAsErrors would demand an XML comment on every public
+         member (CS1591). -->
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Read/write JSON settings. Brings only Microsoft.Extensions.DependencyInjection.Abstractions. -->
+    <PackageReference Include="Enigma.Configuration" />
+    <!-- The glyphs of icon shapes, as SVG path data. Brings only Enigma.Icons; no UI framework. -->
+    <PackageReference Include="Enigma.Icons.Phosphor" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- For the few seams a test needs and the public API should not offer. -->
+    <InternalsVisibleTo Include="Enigma.Draw.Core.UnitTests" />
+  </ItemGroup>
+  <!-- LangVersion / Nullable / ImplicitUsings / TreatWarningsAsErrors and the product <Version> are
+       deliberately absent: they come from Directory.Build.props — this library ships only inside the
+       Desktop app, so the two carry one version. No Version attribute on a PackageReference either —
+       versions live in Directory.Packages.props (CPM). -->
+</Project>

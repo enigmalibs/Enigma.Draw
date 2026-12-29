@@ -1,0 +1,312 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+        xmlns:views="using:Enigma.Draw.Desktop.Views"
+        xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
+        xmlns:app="using:Enigma.Draw.Desktop.Controls"
+        xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
+        xmlns:infoBar="using:Enigma.Avalonia.Desktop.Controls.InfoBar"
+        x:Class="Enigma.Draw.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/app.ico"
+        Width="1200" Height="800"
+        MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource EnigmaBackgroundBrush}">
+
+  <Window.Resources>
+    <!-- One value of a radio group, for every menu and flyout that offers a choice of values: the item says what the
+         value is, its mark shows whether it is in force, and its command puts it in force. One more value is one more
+         entry in the view-model's list. -->
+    <ControlTheme x:Key="MenuChoiceItem"
+                  TargetType="MenuItem"
+                  BasedOn="{StaticResource {x:Type MenuItem}}"
+                  x:DataType="vm:MenuChoice">
+      <Setter Property="Header" Value="{Binding Header}" />
+      <Setter Property="ToggleType" Value="Radio" />
+      <Setter Property="GroupName" Value="{Binding Group}" />
+      <Setter Property="IsChecked" Value="{Binding IsCurrent, Mode=OneWay}" />
+      <Setter Property="Command" Value="{Binding Command}" />
+    </ControlTheme>
+  </Window.Resources>
+
+  <Window.Styles>
+    <!-- A side panel's draggable border: a transparent strip straddling the panel's inner edge, mostly
+         over the canvas so the panel keeps its scroll bar, with an accent line while it is hovered or
+         dragged. -->
+    <Style Selector="app|PanelResizer">
+      <Setter Property="Width" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="ZIndex" Value="1" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Border x:Name="PART_Line" Width="2" HorizontalAlignment="Center" Background="Transparent" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="app|PanelResizer:pointerover /template/ Border#PART_Line, app|PanelResizer:pressed /template/ Border#PART_Line">
+      <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
+    </Style>
+    <!-- The menu bar: separated from the content by the same hairline as the status bar. -->
+    <Style Selector="Border.menuBar">
+      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <!-- The status bar: one quiet strip under the content, with a hairline between the two. -->
+    <Style Selector="Border.statusBar">
+      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Button.statusItem">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="Margin" Value="7,0,0,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.statusItem">
+      <Setter Property="Margin" Value="14,0,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.statusBar TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+
+  <!-- The window's shortcuts. Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Shift+Z and the keypad's Ctrl+Add /
+       Ctrl+Subtract have no menu item; the rest are shown in the menus. Delete has no binding here: the
+       canvas handles it, so a text box keeps its own. -->
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding Workspace.NewCommand}" />
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding Workspace.OpenCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding Workspace.SaveCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding Workspace.SaveAsCommand}" />
+    <KeyBinding Gesture="Ctrl+W" Command="{Binding Workspace.CloseTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Tab" Command="{Binding Workspace.NextTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding Workspace.PreviousTabCommand}" />
+    <KeyBinding Gesture="Ctrl+Z" Command="{Binding Edit.UndoCommand}" />
+    <KeyBinding Gesture="Ctrl+Y" Command="{Binding Edit.RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+Z" Command="{Binding Edit.RedoCommand}" />
+    <KeyBinding Gesture="Ctrl+A" Command="{Binding Edit.SelectAllCommand}" />
+    <KeyBinding Gesture="Ctrl+X" Command="{Binding Edit.CutCommand}" />
+    <KeyBinding Gesture="Ctrl+C" Command="{Binding Edit.CopyCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+C" Command="{Binding Export.CopyAsPngCommand}" />
+    <KeyBinding Gesture="Ctrl+V" Command="{Binding Edit.PasteCommand}" />
+    <KeyBinding Gesture="Ctrl+D" Command="{Binding Edit.DuplicateCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding Arrange.BringToFrontCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+B" Command="{Binding Arrange.SendToBackCommand}" />
+    <KeyBinding Gesture="Ctrl+L" Command="{Binding Arrange.TogglePinCommand}" />
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding Arrange.RotateClockwiseCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+R" Command="{Binding Arrange.ResetRotationCommand}" />
+    <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding View.ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+Add" Command="{Binding View.ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding View.ZoomOutCommand}" />
+    <KeyBinding Gesture="Ctrl+Subtract" Command="{Binding View.ZoomOutCommand}" />
+    <KeyBinding Gesture="Ctrl+D0" Command="{Binding View.ResetZoomCommand}" />
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding View.ZoomToFitCommand}" />
+    <KeyBinding Gesture="Ctrl+Home" Command="{Binding View.GoToOriginCommand}" />
+    <KeyBinding Gesture="F1" Command="{Binding ShortcutsCommand}" />
+  </Window.KeyBindings>
+
+  <Panel>
+    <!-- Top to bottom: the menu bar, the content and the status bar. The title bar is the
+         platform's own, so the window looks like every other application on the desktop. -->
+    <DockPanel x:Name="Shell">
+      <Border DockPanel.Dock="Top" Classes="menuBar">
+        <Menu x:Name="MainMenu">
+          <MenuItem Header="_File">
+            <MenuItem Header="_New" Command="{Binding Workspace.NewCommand}" InputGesture="Ctrl+N" />
+            <MenuItem Header="_Open…" Command="{Binding Workspace.OpenCommand}" InputGesture="Ctrl+O" />
+            <Separator />
+            <MenuItem Header="_Save" Command="{Binding Workspace.SaveCommand}" InputGesture="Ctrl+S" />
+            <MenuItem Header="Save _As…" Command="{Binding Workspace.SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+            <Separator />
+            <MenuItem x:Name="ExportMenu" Header="_Export">
+              <MenuItem Header="Diagram as _PNG…" Command="{Binding Export.ExportDiagramPngCommand}" />
+              <MenuItem Header="_Diagram as SVG…" Command="{Binding Export.ExportDiagramSvgCommand}" />
+              <Separator />
+              <MenuItem Header="Selection as P_NG…" Command="{Binding Export.ExportSelectionPngCommand}" />
+              <MenuItem Header="_Selection as SVG…" Command="{Binding Export.ExportSelectionSvgCommand}" />
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="_Close Tab" Command="{Binding Workspace.CloseTabCommand}" InputGesture="Ctrl+W" />
+            <Separator />
+            <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" />
+          </MenuItem>
+          <MenuItem Header="_Edit">
+            <MenuItem Header="_Undo" Command="{Binding Edit.UndoCommand}" InputGesture="Ctrl+Z" />
+            <MenuItem Header="_Redo" Command="{Binding Edit.RedoCommand}" InputGesture="Ctrl+Y" />
+            <Separator />
+            <MenuItem Header="Cu_t" Command="{Binding Edit.CutCommand}" InputGesture="Ctrl+X" />
+            <MenuItem Header="_Copy" Command="{Binding Edit.CopyCommand}" InputGesture="Ctrl+C" />
+            <MenuItem Header="_Paste" Command="{Binding Edit.PasteCommand}" InputGesture="Ctrl+V" />
+            <MenuItem Header="D_uplicate" Command="{Binding Edit.DuplicateCommand}" InputGesture="Ctrl+D" />
+            <MenuItem Header="_Delete" Command="{Binding Edit.DeleteCommand}" InputGesture="Delete" />
+            <MenuItem Header="Select _All" Command="{Binding Edit.SelectAllCommand}" InputGesture="Ctrl+A" />
+            <Separator />
+            <MenuItem Header="Copy as P_NG" Command="{Binding Export.CopyAsPngCommand}" InputGesture="Ctrl+Shift+C" />
+            <MenuItem Header="Copy as S_VG" Command="{Binding Export.CopyAsSvgCommand}" />
+          </MenuItem>
+          <MenuItem Header="_View">
+            <MenuItem Header="Zoom _In" Command="{Binding View.ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
+            <MenuItem Header="Zoom _Out" Command="{Binding View.ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
+            <MenuItem Header="_Reset Zoom" Command="{Binding View.ResetZoomCommand}" InputGesture="Ctrl+D0" />
+            <MenuItem Header="Zoom to _Fit" Command="{Binding View.ZoomToFitCommand}" InputGesture="Ctrl+D1" />
+            <MenuItem Header="Go to _Origin" Command="{Binding View.GoToOriginCommand}" InputGesture="Ctrl+Home" />
+            <Separator />
+            <MenuItem x:Name="ShowPaletteItem"
+                      Header="_Shapes Panel"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding View.ShowPalette, Mode=OneWay}"
+                      Command="{Binding View.TogglePaletteCommand}" />
+            <MenuItem x:Name="ShowInspectorItem"
+                      Header="_Inspector Panel"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding View.ShowInspector, Mode=OneWay}"
+                      Command="{Binding View.ToggleInspectorCommand}" />
+            <MenuItem x:Name="ShowGridItem"
+                      Header="Show _Grid"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding View.ShowGrid, Mode=OneWay}"
+                      Command="{Binding View.ToggleGridCommand}" />
+          </MenuItem>
+          <MenuItem Header="_Arrange">
+            <MenuItem Header="_Align">
+              <MenuItem Header="_Left" Command="{Binding Arrange.AlignLeftCommand}" />
+              <MenuItem Header="_Centre" Command="{Binding Arrange.AlignCenterCommand}" />
+              <MenuItem Header="_Right" Command="{Binding Arrange.AlignRightCommand}" />
+              <Separator />
+              <MenuItem Header="_Top" Command="{Binding Arrange.AlignTopCommand}" />
+              <MenuItem Header="_Middle" Command="{Binding Arrange.AlignMiddleCommand}" />
+              <MenuItem Header="_Bottom" Command="{Binding Arrange.AlignBottomCommand}" />
+            </MenuItem>
+            <MenuItem Header="_Distribute">
+              <MenuItem Header="_Horizontally" Command="{Binding Arrange.DistributeHorizontallyCommand}" />
+              <MenuItem Header="_Vertically" Command="{Binding Arrange.DistributeVerticallyCommand}" />
+            </MenuItem>
+            <MenuItem x:Name="ConnectionPointsItem" Header="Connection Po_ints">
+              <MenuItem Header="_Distribute Evenly" Command="{Binding Arrange.DistributeConnectionPointsCommand}" />
+              <MenuItem Header="_Regroup in the Middle" Command="{Binding Arrange.RegroupConnectionPointsCommand}" />
+              <MenuItem Header="_Automatic" Command="{Binding Arrange.ResetConnectionPointsCommand}" />
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="Bring to _Front" Command="{Binding Arrange.BringToFrontCommand}" InputGesture="Ctrl+Shift+F" />
+            <MenuItem Header="Send to _Back" Command="{Binding Arrange.SendToBackCommand}" InputGesture="Ctrl+Shift+B" />
+            <Separator />
+            <MenuItem x:Name="PinItem" Header="{Binding Arrange.PinHeader}" Command="{Binding Arrange.TogglePinCommand}" InputGesture="Ctrl+L" />
+            <Separator />
+            <MenuItem Header="Rotate 90° _Clockwise" Command="{Binding Arrange.RotateClockwiseCommand}" InputGesture="Ctrl+R" />
+            <MenuItem Header="Rotate 90° Counter-c_lockwise" Command="{Binding Arrange.RotateCounterClockwiseCommand}" />
+            <MenuItem Header="_Reset Rotation" Command="{Binding Arrange.ResetRotationCommand}" InputGesture="Ctrl+Shift+R" />
+          </MenuItem>
+          <MenuItem Header="_Settings">
+            <MenuItem Header="_Theme"
+                      ItemsSource="{Binding Settings.ThemeChoices}"
+                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+            <MenuItem x:Name="ConnectionHandlesItem"
+                      Header="Connection _Handles"
+                      ToggleType="CheckBox"
+                      IsChecked="{Binding Settings.ShowConnectionHandles, Mode=OneWay}"
+                      Command="{Binding Settings.ToggleConnectionHandlesCommand}" />
+            <MenuItem x:Name="ExportSettingsMenu" Header="_Export">
+              <MenuItem Header="PNG _Scale"
+                        ItemsSource="{Binding Settings.ExportScaleChoices}"
+                        ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+              <MenuItem Header="_Background"
+                        ItemsSource="{Binding Settings.ExportBackgroundChoices}"
+                        ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+              <MenuItem Header="_Theme"
+                        ItemsSource="{Binding Settings.ExportThemeChoices}"
+                        ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+            </MenuItem>
+          </MenuItem>
+          <MenuItem Header="_Help">
+            <MenuItem x:Name="ShortcutsItem" Header="_Keyboard &amp; Mouse" Command="{Binding ShortcutsCommand}" InputGesture="F1" />
+            <Separator />
+            <MenuItem x:Name="AboutItem" Header="_About Enigma Draw" Command="{Binding AboutCommand}" />
+          </MenuItem>
+        </Menu>
+      </Border>
+
+      <Border DockPanel.Dock="Bottom" Classes="statusBar">
+        <DockPanel>
+          <!-- The active document's zoom; its menu offers the usual levels. -->
+          <TextBlock x:Name="SelectionStatus"
+                     DockPanel.Dock="Right"
+                     Classes="statusItem"
+                     Text="{Binding StatusBar.SelectionText}" />
+          <Button x:Name="ZoomStatus"
+                  DockPanel.Dock="Right"
+                  Focusable="False"
+                  Classes="statusItem"
+                  IsVisible="{Binding StatusBar.HasSession}"
+                  Content="{Binding StatusBar.ZoomText}"
+                  ToolTip.Tip="Zoom"
+                  AutomationProperties.Name="Zoom">
+            <Button.Flyout>
+              <MenuFlyout ItemsSource="{Binding StatusBar.ZoomPresets}"
+                          ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+            </Button.Flyout>
+          </Button>
+          <TextBlock Text="{Binding StatusBar.Messages.Current}"
+                     TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+        </DockPanel>
+      </Border>
+
+      <!-- Each side panel's width follows the settings; the strip over its inner edge resizes it and
+           saves the width when it is let go. -->
+      <Grid x:Name="ContentArea" ColumnDefinitions="Auto,*,Auto">
+        <views:PaletteView x:Name="Palette"
+                           Grid.Column="0"
+                           DataContext="{Binding Palette}"
+                           Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.PaletteWidth}"
+                           IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowPalette}" />
+        <views:WorkspaceView x:Name="Workspace" Grid.Column="1" DataContext="{Binding Workspace}" />
+        <views:InspectorView x:Name="Inspector"
+                             Grid.Column="2"
+                             DataContext="{Binding Inspector}"
+                             Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.InspectorWidth}"
+                             IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowInspector}" />
+        <app:PanelResizer x:Name="PaletteResizer"
+                          Grid.Column="0"
+                          HorizontalAlignment="Right"
+                          Margin="0,0,-4,0"
+                          Edge="Right"
+                          PanelWidth="{Binding View.PaletteWidth}"
+                          CompletedCommand="{Binding View.SavePanelWidthsCommand}"
+                          IsVisible="{Binding View.ShowPalette}"
+                          AutomationProperties.Name="Resize the shapes panel" />
+        <app:PanelResizer x:Name="InspectorResizer"
+                          Grid.Column="2"
+                          HorizontalAlignment="Left"
+                          Margin="-4,0,0,0"
+                          Edge="Left"
+                          PanelWidth="{Binding View.InspectorWidth}"
+                          CompletedCommand="{Binding View.SavePanelWidthsCommand}"
+                          IsVisible="{Binding View.ShowInspector}"
+                          AutomationProperties.Name="Resize the inspector panel" />
+      </Grid>
+    </DockPanel>
+
+    <!-- The three hosts, last so they overlay everything. -->
+    <contentDialog:ContentDialog x:Name="HostDialog"
+                                 KeyboardNavigation.TabNavigation="Cycle"
+                                 DialogMinWidth="360"
+                                 DialogMaxWidth="860"
+                                 DialogMaxHeight="640" />
+    <controls:Overlay x:Name="HostOverlay" />
+    <infoBar:InfoBar x:Name="HostInfoBar" />
+  </Panel>
+</Window>

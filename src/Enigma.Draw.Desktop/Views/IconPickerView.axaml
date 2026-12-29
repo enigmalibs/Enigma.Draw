@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             x:Class="Enigma.Draw.Desktop.Views.IconPickerView"
+             x:DataType="vm:IconPickerViewModel">
+  <!-- No fixed size: the dialog sizes the picker to the window, and the icon list takes what the
+       search row and the summary leave. -->
+  <Grid RowDefinitions="Auto,*,Auto" MinWidth="320" MinHeight="240">
+    <Grid Grid.Row="0" ColumnDefinitions="*,8,120" Margin="0,0,0,8">
+      <TextBox x:Name="SearchBox"
+               Grid.Column="0"
+               PlaceholderText="Search icons"
+               Text="{Binding Search}"
+               AutomationProperties.Name="Search icons" />
+      <ComboBox x:Name="WeightBox"
+                Grid.Column="2"
+                HorizontalAlignment="Stretch"
+                ItemsSource="{Binding Weights}"
+                SelectedItem="{Binding Weight}"
+                AutomationProperties.Name="Weight" />
+    </Grid>
+
+    <ListBox x:Name="IconList"
+             Grid.Row="1"
+             ItemsSource="{Binding Results}"
+             SelectedItem="{Binding Selected}"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="Width" Value="40" />
+          <Setter Property="Height" Value="40" />
+          <Setter Property="Padding" Value="0" />
+          <Setter Property="HorizontalContentAlignment" Value="Center" />
+          <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:IconEntry">
+          <ei:Icon Kind="{Binding Kind}"
+                   Size="24"
+                   Weight="{Binding $parent[ListBox].((vm:IconPickerViewModel)DataContext).Weight}"
+                   ToolTip.Tip="{Binding Name}"
+                   AutomationProperties.Name="{Binding Name}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <TextBlock x:Name="Summary"
+               Grid.Row="2"
+               Margin="0,8,0,0"
+               Text="{Binding ResultSummary}"
+               Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </Grid>
+</UserControl>

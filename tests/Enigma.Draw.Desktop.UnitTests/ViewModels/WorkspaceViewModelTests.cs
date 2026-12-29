@@ -1,0 +1,274 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Serialization;
+using Enigma.Draw.Desktop.Services;
+using Enigma.Draw.Desktop.UnitTests.Infrastructure;
+using Enigma.Draw.Desktop.ViewModels;
+using Xunit;
+
+namespace Enigma.Draw.Desktop.UnitTests.ViewModels;
+
+/// <summary>
+/// The workspace's rules, over real files in a temporary folder.
+/// </summary>
+public sealed class WorkspaceViewModelTests
+{
+    private static readonly DiagramDocument OneShape = DiagramDocument.Empty with { Shapes = [new GeometricShape { Id = "a" }] };
+
+    private static async Task<string> WriteDiagramAsync(WorkspaceHarness harness, string name, DiagramDocument? document = null)
+    {
+        string path = harness.Folder.PathOf(name);
+        await harness.Store.SaveAsync(path, document ?? OneShape, TestContext.Current.CancellationToken);
+
+        return path;
+    }
+
+    private static void Edit(DocumentTabViewModel tab)
+        => tab.Session.Editor.Apply(document => document with { Shapes = document.Shapes.Add(new GeometricShape { Id = Guid.NewGuid().ToString("N") }) });
+
+    [Fact]
+    public async Task APathAlreadyOpen_ActivatesItsTab()
+    {
+        using WorkspaceHarness harness = new();
+        string a = await WriteDiagramAsync(harness, "a.edraw");
+        string b = await WriteDiagramAsync(harness, "b.edraw");
+        await harness.Workspace.OpenFilesAsync([a, b]);
+
+        await harness.Workspace.OpenFilesAsync([a]);
+
+        Assert.Equal(2, harness.Workspace.Tabs.Count);
+        Assert.Equal(a, harness.Workspace.ActiveTab!.FilePath);
+    }
+
+    [Fact]
+    public async Task AFailedLoad_OpensNoTab()
+    {
+        using WorkspaceHarness harness = new();
+        string broken = harness.Folder.Write("broken.edraw", "{ nonsense");
+
+        await harness.Workspace.OpenFilesAsync([broken]);
+
+        Assert.Empty(harness.Workspace.Tabs);
+        Assert.Equal("Could not open broken.edraw", Assert.Single(harness.Messages.Errors).Title);
+    }
+
+    [Fact]
+    public async Task Start_OpensEveryExistingFileInOrder_AndReportsAMissingOne()
+    {
+        using WorkspaceHarness harness = new();
+        string a = await WriteDiagramAsync(harness, "a.edraw");
+        string b = await WriteDiagramAsync(harness, "b.edraw");
+        string missing = harness.Folder.PathOf("missing.edraw");
+        StartupFiles startup = StartupFiles.Parse([a, missing, b], harness.Folder.Root, File.Exists, Directory.Exists);
+
+        await harness.Workspace.StartAsync(startup);
+
+        Assert.Equal([a, b], harness.Workspace.Tabs.Select(tab => tab.FilePath));
+        (string title, string message) = Assert.Single(harness.Messages.Errors);
+        Assert.Equal("Could not open missing.edraw", title);
+        Assert.Contains("File not found", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Start_WithNothingOpened_CreatesUntitled1()
+    {
+        using WorkspaceHarness harness = new();
+
+        await harness.Workspace.StartAsync(StartupFiles.Parse([], harness.Folder.Root, File.Exists, Directory.Exists));
+
+        Assert.Equal("Untitled-1", Assert.Single(harness.Workspace.Tabs).Title);
+    }
+
+    [Fact]
+    public async Task SaveOnAnUntitledTab_IsSaveAs_AndSetsThePath()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        Edit(tab);
+        string target = harness.Folder.PathOf("saved.edraw");
+        harness.Prompts.SavePaths.Enqueue(target);
+
+        await harness.Workspace.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, harness.Prompts.SaveQuestions);
+        Assert.Equal("Untitled-1.edraw", harness.Prompts.LastSuggestedName);
+        Assert.Equal(target, tab.FilePath);
+        Assert.False(tab.IsDirty);
+        Assert.Single((await harness.Store.LoadAsync(target, TestContext.Current.CancellationToken)).Shapes);
+    }
+
+    [Fact]
+    public async Task ACancelledPicker_ChangesNothing()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        Edit(tab);
+
+        await harness.Workspace.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.Null(tab.FilePath);
+        Assert.True(tab.IsDirty);
+    }
+
+    [Fact]
+    public async Task AFailedWrite_LeavesTheTabDirty_AndItsPathUnchanged()
+    {
+        using WorkspaceHarness harness = new();
+        string a = await WriteDiagramAsync(harness, "a.edraw");
+        await harness.Workspace.OpenFilesAsync([a]);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        Edit(tab);
+        harness.Prompts.SavePaths.Enqueue(Path.Combine(harness.Folder.Root, "no-such-folder", "b.edraw"));
+
+        await harness.Workspace.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.Equal(a, tab.FilePath);
+        Assert.True(tab.IsDirty);
+        Assert.Single(harness.Messages.Errors);
+    }
+
+    [Fact]
+    public async Task ASuccessfulSave_MarksTheDocumentSaved()
+    {
+        using WorkspaceHarness harness = new();
+        string a = await WriteDiagramAsync(harness, "a.edraw");
+        await harness.Workspace.OpenFilesAsync([a]);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        Edit(tab);
+
+        await harness.Workspace.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(tab.IsDirty);
+        Assert.Equal(0, harness.Prompts.SaveQuestions);
+        Assert.Equal(2, (await harness.Store.LoadAsync(a, TestContext.Current.CancellationToken)).Shapes.Count);
+        Assert.Equal($"Saved {a}", harness.Status.Current);
+    }
+
+    [Theory]
+    [InlineData(UnsavedChangesChoice.Cancel, true)]
+    [InlineData(UnsavedChangesChoice.Discard, false)]
+    public async Task ClosingADirtyTab_Asks_AndCancelKeepsIt(UnsavedChangesChoice answer, bool kept)
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        Edit(harness.Workspace.ActiveTab!);
+        harness.Unsaved.Answers.Enqueue(answer);
+
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Untitled-1"], harness.Unsaved.AskedAbout);
+        Assert.Equal(kept, harness.Workspace.Tabs.Count == 1);
+    }
+
+    [Fact]
+    public async Task SaveThatIsCancelledOrFails_KeepsTheTab()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        Edit(harness.Workspace.ActiveTab!);
+        harness.Unsaved.Answers.Enqueue(UnsavedChangesChoice.Save);
+        harness.Unsaved.Answers.Enqueue(UnsavedChangesChoice.Save);
+        harness.Prompts.SavePaths.Enqueue(null);
+        harness.Prompts.SavePaths.Enqueue(Path.Combine(harness.Folder.Root, "no-such-folder", "b.edraw"));
+
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(null);
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(null);
+
+        Assert.Single(harness.Workspace.Tabs);
+    }
+
+    [Fact]
+    public async Task SaveThenClose_ClosesTheTab()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        Edit(harness.Workspace.ActiveTab!);
+        harness.Unsaved.Answers.Enqueue(UnsavedChangesChoice.Save);
+        harness.Prompts.SavePaths.Enqueue(harness.Folder.PathOf("kept.edraw"));
+
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(null);
+
+        Assert.Empty(harness.Workspace.Tabs);
+        Assert.True(File.Exists(harness.Folder.PathOf("kept.edraw")));
+    }
+
+    [Fact]
+    public async Task Closing_ActivatesTheRightNeighbour_ElseTheLeft()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        harness.Workspace.NewCommand.Execute(null);
+        harness.Workspace.NewCommand.Execute(null);
+        DocumentTabViewModel[] tabs = [.. harness.Workspace.Tabs];
+
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(tabs[1]);
+        Assert.Same(tabs[2], harness.Workspace.ActiveTab);
+
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(tabs[2]);
+        Assert.Same(tabs[0], harness.Workspace.ActiveTab);
+
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(null);
+        Assert.Null(harness.Workspace.ActiveTab);
+        Assert.False(harness.Workspace.HasActiveTab);
+    }
+
+    [Fact]
+    public async Task UntitledNumbers_CountUpForTheWindowsLife()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        await harness.Workspace.CloseTabCommand.ExecuteAsync(null);
+
+        harness.Workspace.NewCommand.Execute(null);
+        harness.Workspace.NewCommand.Execute(null);
+
+        Assert.Equal(["Untitled-2", "Untitled-3"], harness.Workspace.Tabs.Select(tab => tab.Title));
+    }
+
+    [Fact]
+    public async Task CloseAll_StopsAtTheFirstCancel()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        harness.Workspace.NewCommand.Execute(null);
+        Edit(harness.Workspace.ActiveTab!);
+        harness.Workspace.NewCommand.Execute(null);
+        harness.Unsaved.Answers.Enqueue(UnsavedChangesChoice.Cancel);
+
+        Assert.False(await harness.Workspace.TryCloseAllAsync());
+
+        Assert.Equal(["Untitled-2", "Untitled-3"], harness.Workspace.Tabs.Select(tab => tab.Title));
+        Assert.True(harness.Workspace.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task OpenCommand_OpensWhatThePickerChose()
+    {
+        using WorkspaceHarness harness = new();
+        string a = await WriteDiagramAsync(harness, "a.edraw");
+        harness.Prompts.FilesToOpen.Enqueue([a]);
+
+        await harness.Workspace.OpenCommand.ExecuteAsync(null);
+
+        Assert.Equal(a, Assert.Single(harness.Workspace.Tabs).FilePath);
+    }
+
+    [Fact]
+    public void NextAndPrevious_Cycle()
+    {
+        using WorkspaceHarness harness = new();
+        harness.Workspace.NewCommand.Execute(null);
+        harness.Workspace.NewCommand.Execute(null);
+
+        harness.Workspace.NextTabCommand.Execute(null);
+        Assert.Equal("Untitled-1", harness.Workspace.ActiveTab!.Title);
+
+        harness.Workspace.PreviousTabCommand.Execute(null);
+        Assert.Equal("Untitled-2", harness.Workspace.ActiveTab!.Title);
+    }
+}
