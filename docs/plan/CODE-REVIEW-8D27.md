@@ -1,6 +1,6 @@
 # CODE-REVIEW-8D27 — [Critical] Save loses text being typed
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-8d27-pending-text`
 **Run:** feature/2026-12-31-release-1-1-0

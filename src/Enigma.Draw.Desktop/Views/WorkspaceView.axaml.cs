@@ -27,6 +27,11 @@ public partial class WorkspaceView : UserControl
         Tabs.AddHandler(ContextRequestedEvent, OnTabsContextRequested, RoutingStrategies.Tunnel);
     }
 
+    /// <summary>
+    /// Ends the text edit in progress on the canvas, if any, and keeps its text.
+    /// </summary>
+    internal void CommitPendingInput() => Diagram.CommitPendingInput();
+
     private static DocumentTabViewModel? TabUnder(object? source)
         => (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as DocumentTabViewModel;
 

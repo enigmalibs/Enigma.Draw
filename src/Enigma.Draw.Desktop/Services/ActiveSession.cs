@@ -31,6 +31,18 @@ public sealed class ActiveSession
     public string? Title => TitleSource?.Invoke();
 
     /// <summary>
+    /// Gets or sets what puts the text being typed into the document. The window supplies it: a text box
+    /// hands its text over when it loses the focus, and a keyboard shortcut does not take the focus.
+    /// </summary>
+    public Action? PendingInputCommitter { get; set; }
+
+    /// <summary>
+    /// Puts the text being typed, if any, into the active document. For a command to call before it reads
+    /// a document or leaves it.
+    /// </summary>
+    public void CommitPendingInput() => PendingInputCommitter?.Invoke();
+
+    /// <summary>
     /// Gets or sets the active tab's session; <see langword="null"/> when no tab is open.
     /// </summary>
     public DiagramSession? Current

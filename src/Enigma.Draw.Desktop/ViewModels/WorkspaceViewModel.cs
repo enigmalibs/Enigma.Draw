@@ -74,6 +74,14 @@ public sealed class WorkspaceViewModel : ObservableObject
         get;
         set
         {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            // The text being typed belongs to the tab that is left.
+            _active.CommitPendingInput();
+
             if (SetProperty(ref field, value))
             {
                 _active.TitleSource = value is null ? null : () => value.Title;
@@ -246,6 +254,8 @@ public sealed class WorkspaceViewModel : ObservableObject
 
     private async Task<bool> WriteAsync(DocumentTabViewModel tab, string path)
     {
+        _active.CommitPendingInput();
+
         // The document as it is when the write starts is the one marked saved.
         DiagramDocument document = tab.Session.Editor.Document;
 
@@ -268,6 +278,8 @@ public sealed class WorkspaceViewModel : ObservableObject
         {
             return true;
         }
+
+        _active.CommitPendingInput();
 
         if (tab.IsDirty)
         {

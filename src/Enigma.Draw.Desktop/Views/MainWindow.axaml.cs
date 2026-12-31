@@ -19,10 +19,22 @@ public partial class MainWindow : Window
     /// </summary>
     public MainWindow() => InitializeComponent();
 
+    /// <summary>
+    /// Puts the text being typed, on the canvas or in the inspector, into the document.
+    /// </summary>
+    internal void CommitPendingInput()
+    {
+        Workspace.CommitPendingInput();
+        Inspector.CommitPendingInput();
+    }
+
     /// <inheritdoc />
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
+
+        // Before the question whether anything is unsaved: the text being typed would be.
+        CommitPendingInput();
 
         if (e.Cancel || _closeConfirmed || DataContext is not MainWindowViewModel { MustConfirmClose: true } viewModel)
         {

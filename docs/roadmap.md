@@ -67,7 +67,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-41B6     | 1.0.0 docs for a public repository        | DONE   | docs/plan/FEATURE-41B6.md     |
 | FEATURE-FFC1     | Enigma.Avalonia.Desktop 1.4.0             | DONE   | docs/plan/FEATURE-FFC1.md     |
 | FEATURE-F3F9     | Latest version of the other packages      | DONE   | docs/plan/FEATURE-F3F9.md     |
-| CODE-REVIEW-8D27 | [Critical] Save loses text being typed    | TODO   | docs/plan/CODE-REVIEW-8D27.md |
+| CODE-REVIEW-8D27 | [Critical] Save loses text being typed    | DONE   | docs/plan/CODE-REVIEW-8D27.md |
 | CODE-REVIEW-287A | [High] Unknown enum value breaks drawing  | TODO   | docs/plan/CODE-REVIEW-287A.md |
 | CODE-REVIEW-7EB2 | [High] Save As onto a file already open   | TODO   | docs/plan/CODE-REVIEW-7EB2.md |
 | CODE-REVIEW-8A99 | [High] Close drops edits during a save    | TODO   | docs/plan/CODE-REVIEW-8A99.md |

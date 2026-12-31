@@ -148,4 +148,19 @@ public sealed class ExportServiceSvgTests : IDisposable
 
         Assert.Equal("The clipboard is not available", _status.Current);
     }
+
+    [Fact]
+    public async Task TextBeingTyped_IsPartOfTheExportAndOfTheCopy()
+    {
+        int step = 0;
+        _active.PendingInputCommitter = () => _session.Editor.SetText("a", $"Typed {++step}");
+        string path = _folder.PathOf("plan.svg");
+        _prompts.ExportPaths.Enqueue(path);
+
+        await _export.ExportSvgAsync(ExportScope.Diagram);
+        Assert.Contains("Typed 1", Texts(File.ReadAllText(path)));
+
+        await _export.CopySvgAsync();
+        Assert.Equal(2, step);
+    }
 }

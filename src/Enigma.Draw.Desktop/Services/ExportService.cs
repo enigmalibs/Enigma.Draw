@@ -83,6 +83,8 @@ public sealed class ExportService : IExportService
     /// <inheritdoc />
     public async Task ExportSvgAsync(ExportScope scope)
     {
+        _active.CommitPendingInput();
+
         if (_active.Current is not { } session)
         {
             return;
@@ -113,6 +115,8 @@ public sealed class ExportService : IExportService
     /// <inheritdoc />
     public async Task CopySvgAsync()
     {
+        _active.CommitPendingInput();
+
         if (_active.Current is not { } session)
         {
             return;
@@ -138,6 +142,8 @@ public sealed class ExportService : IExportService
     /// <inheritdoc />
     public async Task ExportPngAsync(ExportScope scope)
     {
+        _active.CommitPendingInput();
+
         if (_active.Current is not { } session)
         {
             return;
@@ -181,6 +187,8 @@ public sealed class ExportService : IExportService
     /// <inheritdoc />
     public async Task CopyPngAsync()
     {
+        _active.CommitPendingInput();
+
         if (_active.Current is not { } session)
         {
             return;
