@@ -1,6 +1,6 @@
 # CODE-REVIEW-2F35 — [High] Save resets mode and symlinks
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-2f35-save-file-identity`
 **Run:** feature/2026-12-31-release-1-1-0
