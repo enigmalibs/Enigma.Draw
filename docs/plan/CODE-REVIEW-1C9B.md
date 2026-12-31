@@ -1,6 +1,6 @@
 # CODE-REVIEW-1C9B — [Medium] PNG encoding blocks the window
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-1c9b-png-off-ui`
 **Run:** feature/2026-12-31-release-1-1-0

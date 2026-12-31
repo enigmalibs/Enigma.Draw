@@ -3,7 +3,6 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Media.Imaging;
 using Enigma.Draw.Core.Files;
 
 namespace Enigma.Draw.Desktop.Services;
@@ -73,14 +72,7 @@ public sealed class ExportService : IExportService
 
         using ExportImage image = _renderer.ToImage(drawing);
 
-        if (await TryWriteAsync(
-            path,
-            (stream, _) =>
-            {
-                image.Bitmap.Save(stream, PngBitmapEncoderOptions.Default);
-
-                return Task.CompletedTask;
-            }))
+        if (await TryWriteAsync(path, image.SaveAsync))
         {
             _status.Show(image.Describe("Exported", $"Exported {path}"));
         }
