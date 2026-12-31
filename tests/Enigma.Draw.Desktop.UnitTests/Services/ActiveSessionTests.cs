@@ -68,4 +68,17 @@ public sealed class ActiveSessionTests
         harness.Workspace.CloseTabCommand.Execute(null);
         Assert.Null(harness.Active.Current);
     }
+
+    [Fact]
+    public void CommitPendingInput_RunsTheCommitter_AndNothingWithoutOne()
+    {
+        ActiveSession active = new();
+        int commits = 0;
+
+        active.CommitPendingInput();
+        active.PendingInputCommitter = () => commits++;
+        active.CommitPendingInput();
+
+        Assert.Equal(1, commits);
+    }
 }

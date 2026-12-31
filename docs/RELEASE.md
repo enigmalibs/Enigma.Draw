@@ -76,7 +76,7 @@ Substitute the runtime identifier for the target platform — `linux-arm64`, `wi
 
 **Always pass `-r`.** A publish with no runtime identifier carries the Skia and HarfBuzz natives for
 *every* platform in a `runtimes/` tree; with one, the natives sit beside the assemblies and the result
-is about 116 MB self-contained, or 37 MB against an installed runtime (`--self-contained false`).
+is about 114 MB self-contained, or 34 MB against an installed runtime (`--self-contained false`).
 
 The publish scripts run that publish from any directory, compiled ReadyToRun, against an installed
 .NET 10 runtime: `packaging/windows/publish.ps1` and `publish.bat` for `win-x64`,

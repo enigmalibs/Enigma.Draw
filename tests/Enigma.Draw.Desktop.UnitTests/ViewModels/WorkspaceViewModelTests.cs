@@ -3,10 +3,12 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Enigma.Draw.Desktop.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Enigma.Draw.Desktop.UnitTests.ViewModels;
@@ -270,5 +272,79 @@ public sealed class WorkspaceViewModelTests
 
         harness.Workspace.PreviousTabCommand.Execute(null);
         Assert.Equal("Untitled-2", harness.Workspace.ActiveTab!.Title);
+    }
+
+    [Fact]
+    public async Task SaveAs_OntoAFileOpenInAnotherTab_IsRefused()
+    {
+        using WorkspaceHarness harness = new();
+        string path = harness.Folder.PathOf("open.edraw");
+        await harness.Store.SaveAsync(path, OneShape, TestContext.Current.CancellationToken);
+        await harness.Workspace.OpenFilesAsync([path]);
+        byte[] before = File.ReadAllBytes(path);
+
+        harness.Workspace.NewCommand.Execute(null);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        harness.Prompts.SavePaths.Enqueue(path);
+        await harness.Workspace.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.Null(tab.FilePath);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        (string title, string message) = Assert.Single(harness.Messages.Errors);
+        Assert.Equal("Could not save open.edraw", title);
+        Assert.Contains("another tab", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveAs_OntoTheTabsOwnFile_Saves()
+    {
+        using WorkspaceHarness harness = new();
+        string path = harness.Folder.PathOf("own.edraw");
+        await harness.Store.SaveAsync(path, OneShape, TestContext.Current.CancellationToken);
+        await harness.Workspace.OpenFilesAsync([path]);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        tab.Session.Editor.AddShape(new GeometricShape { Id = "second" });
+
+        harness.Prompts.SavePaths.Enqueue(path);
+        await harness.Workspace.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.False(tab.IsDirty);
+        Assert.Empty(harness.Messages.Errors);
+        Assert.Equal(2, (await harness.Store.LoadAsync(path, TestContext.Current.CancellationToken)).Shapes.Count);
+    }
+
+    [Theory]
+    [InlineData(UnsavedChangesChoice.Cancel, true, 1)]
+    [InlineData(UnsavedChangesChoice.Discard, false, 1)]
+    [InlineData(UnsavedChangesChoice.Save, false, 2)]
+    public async Task AnEditMadeDuringTheSaveOfAClosingTab_IsAskedAbout(UnsavedChangesChoice second, bool kept, int saves)
+    {
+        FakeDiagramStore store = new();
+        FakeUnsavedChangesPrompt unsaved = new();
+        WorkspaceViewModel workspace = new(
+            new DocumentFiles(store, new FileFailures(new FakeMessageService(), new FailureText("/logs/app.log"), NullLogger<FileFailures>.Instance), new StatusMessages()),
+            new DiagramSessionFactory(ApproximateTextMeasurer.Instance),
+            new FakeFilePrompts(),
+            unsaved,
+            new ActiveSession());
+        workspace.NewCommand.Execute(null);
+        DocumentTabViewModel tab = workspace.ActiveTab!;
+        tab.FilePath = "plan.edraw";
+        Edit(tab);
+        unsaved.Answers.Enqueue(UnsavedChangesChoice.Save);
+        unsaved.Answers.Enqueue(second);
+        TaskCompletionSource writing = new();
+        store.SaveGate = writing.Task;
+
+        Task close = workspace.CloseTabCommand.ExecuteAsync(tab);
+        Edit(tab);
+        store.SaveGate = Task.CompletedTask;
+        writing.SetResult();
+        await close;
+
+        Assert.Equal(["plan.edraw", "plan.edraw"], unsaved.AskedAbout);
+        Assert.Equal(kept, workspace.Tabs.Contains(tab));
+        Assert.Equal(saves, store.Saved.Count);
+        Assert.Equal(saves, store.Saved[^1].Shapes.Count);
     }
 }

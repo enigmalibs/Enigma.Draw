@@ -4,9 +4,9 @@
 [Avalonia](https://avaloniaui.net/) 12 on .NET 10: flowcharts, box-and-arrow diagrams and UML class
 diagrams on an infinite canvas, saved as readable JSON `.edraw` files.
 
-> **What's new in 1.0** — the first release: shapes, icon shapes, connectors that attach anywhere
-> along a side, UML class diagrams, PNG and SVG export, a Linux installer and a Windows MSI. See
-> [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.1** — the 21 issues found by a review of the whole application are fixed, among them
+> four ways to lose work; large diagrams respond much faster; every package is at its latest version.
+> See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Features
 

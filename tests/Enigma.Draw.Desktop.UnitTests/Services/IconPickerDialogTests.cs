@@ -2,6 +2,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -63,6 +65,38 @@ public sealed class IconPickerDialogTests(HeadlessAvaloniaFixture fixture)
                 (double.NaN, double.NaN, 360d, 860d, 0d, 640d),
                 (dialog.DialogWidth, dialog.DialogHeight, dialog.DialogMinWidth, dialog.DialogMaxWidth, dialog.DialogMinHeight, dialog.DialogMaxHeight));
 
+            window.Close();
+        });
+    }
+
+    // The dialog focuses its first button that can be pressed, which is Cancel while no icon is chosen:
+    // without a focus of its own, the picker would close on Enter.
+    [Fact]
+    public void ThePicker_OpensWithTheFocusInTheSearchBox()
+    {
+        using TempFolder folder = new();
+
+        fixture.RunAsync(async () =>
+        {
+            using IHost host = CompositionRootTests.BuildHost(folder);
+            MainWindow window = host.Services.GetRequiredService<MainWindow>();
+            window.DataContext = host.Services.GetRequiredService<MainWindowViewModel>();
+            App.RegisterHosts(host.Services, window);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Task<IconChoice?> pick = host.Services.GetRequiredService<IIconPicker>().PickAsync(null);
+            await UiWait.UntilAsync(() => window.HostDialog.IsOpen, "the picker is open");
+            await UiWait.SettleAsync();
+
+            Assert.Equal("SearchBox", (window.FocusManager!.GetFocusedElement() as Control)?.Name);
+
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            await UiWait.SettleAsync();
+            Assert.True(window.HostDialog.IsOpen);
+
+            await host.Services.GetRequiredService<IContentDialogService>().HideAsync();
+            Assert.Null(await pick);
             window.Close();
         });
     }

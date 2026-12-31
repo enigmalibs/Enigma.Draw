@@ -111,7 +111,7 @@ public static class DiagramSerializer
             TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { MakeNothingRequired } },
         };
 
-        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        options.Converters.Add(new EnumNameConverter());
         options.MakeReadOnly();
 
         return options;

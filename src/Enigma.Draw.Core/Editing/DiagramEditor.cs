@@ -5,6 +5,7 @@ using System.Linq;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Core.Uml;
 
 namespace Enigma.Draw.Core.Editing;
@@ -746,8 +747,9 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
-    /// Changes one unpinned shape, as one undo step. The result is rounded and its rotation normalized; it is
-    /// refused — nothing changes — when a side is below <see cref="Shape.MinSize"/> or a value is not finite.
+    /// Changes one unpinned shape, as one undo step. The result is rounded, its rotation normalized, and its
+    /// size and position kept within the limits of a file (<see cref="DiagramValidator.MaxSize"/>,
+    /// <see cref="DiagramValidator.MaxCoordinate"/>); it is refused — nothing changes — when a side is below <see cref="Shape.MinSize"/> or a value is not finite.
     /// </summary>
     /// <param name="id">The shape's id.</param>
     /// <param name="update">The change.</param>
@@ -762,7 +764,8 @@ public sealed class DiagramEditor
 
     /// <summary>
     /// Changes several shapes the same way, as one undo step. Pinned shapes and unknown ids are skipped.
-    /// Each result is rounded and its rotation normalized; a result with a side below
+    /// Each result is rounded, its rotation normalized, and its size and position kept within the limits of a
+    /// file; a result with a side below
     /// <see cref="Shape.MinSize"/> or a value that is not finite is refused for its shape alone, which
     /// stays as it was while the others change.
     /// </summary>
@@ -776,23 +779,12 @@ public sealed class DiagramEditor
 
         ImmutableHashSet<string> targets = [.. ids];
 
-        return Apply(document =>
-        {
-            DiagramDocument result = document;
-
-            foreach (Shape shape in document.Shapes)
-            {
-                if (targets.Contains(shape.Id) && !shape.Pinned && Checked(update(shape)) is { } changed)
-                {
-                    result = DocumentEdits.ReplaceShape(result, changed);
-                }
-            }
-
-            return result;
-        });
+        return Apply(document => DocumentEdits.ChangeShapes(
+            document,
+            shape => targets.Contains(shape.Id) && !shape.Pinned ? Checked(update(shape)) : null));
     }
 
-    // A changed shape rounded, its rotation in [0, 360); null when it is invalid.
+    // A changed shape rounded, its rotation in [0, 360), within what a file keeps; null when it is invalid.
     private static Shape? Checked(Shape changed)
     {
         if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
@@ -806,10 +798,10 @@ public sealed class DiagramEditor
 
         return changed with
         {
-            X = GeometryRounding.Round(changed.X),
-            Y = GeometryRounding.Round(changed.Y),
-            Width = GeometryRounding.Round(changed.Width),
-            Height = GeometryRounding.Round(changed.Height),
+            X = GeometryRounding.Round(Math.Clamp(changed.X, -DiagramValidator.MaxCoordinate, DiagramValidator.MaxCoordinate)),
+            Y = GeometryRounding.Round(Math.Clamp(changed.Y, -DiagramValidator.MaxCoordinate, DiagramValidator.MaxCoordinate)),
+            Width = GeometryRounding.Round(Math.Min(changed.Width, DiagramValidator.MaxSize)),
+            Height = GeometryRounding.Round(Math.Min(changed.Height, DiagramValidator.MaxSize)),
             Rotation = rotation >= 360 ? 0 : rotation,
         };
     }
@@ -869,32 +861,15 @@ public sealed class DiagramEditor
     {
         ImmutableHashSet<string> selection = Selection;
 
-        return Apply(document =>
-        {
-            DiagramDocument result = document;
-
-            foreach (Shape shape in document.Shapes)
+        return Apply(document => DocumentEdits.ChangeShapes(
+            document,
+            shape => shape switch
             {
-                if (!selection.Contains(shape.Id))
-                {
-                    continue;
-                }
-
-                Shape? restyled = shape switch
-                {
-                    GeometricShape geometric => restyle(geometric),
-                    UmlClassifierShape classifier => restyleClassifier(classifier),
-                    _ => null,
-                };
-
-                if (restyled is not null)
-                {
-                    result = DocumentEdits.ReplaceShape(result, restyled);
-                }
-            }
-
-            return result;
-        });
+                _ when !selection.Contains(shape.Id) => null,
+                GeometricShape geometric => restyle(geometric),
+                UmlClassifierShape classifier => restyleClassifier(classifier),
+                _ => null,
+            }));
     }
 
     /// <summary>
@@ -911,21 +886,11 @@ public sealed class DiagramEditor
 
         ImmutableHashSet<string> selection = Selection;
 
-        return Apply(document =>
-        {
-            DiagramDocument result = document;
-
-            foreach (Shape shape in document.Shapes)
-            {
-                if (selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle, Pinned: false } rectangle)
-                {
-                    double clamped = GeometryRounding.Round(Math.Clamp(radius, 0, Math.Min(rectangle.Width, rectangle.Height) / 2));
-                    result = DocumentEdits.ReplaceShape(result, rectangle with { CornerRadius = clamped });
-                }
-            }
-
-            return result;
-        });
+        return Apply(document => DocumentEdits.ChangeShapes(
+            document,
+            shape => selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle, Pinned: false } rectangle
+                ? rectangle with { CornerRadius = GeometryRounding.Round(Math.Clamp(radius, 0, Math.Min(rectangle.Width, rectangle.Height) / 2)) }
+                : null));
     }
 
     private bool Exists(string id)

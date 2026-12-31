@@ -19,7 +19,14 @@ public partial class IconPickerView : UserControl
     /// <summary>
     /// Initializes a new instance of the <see cref="IconPickerView"/> class.
     /// </summary>
-    public IconPickerView() => InitializeComponent();
+    public IconPickerView()
+    {
+        InitializeComponent();
+
+        // The search comes first. Left alone, the dialog would focus Cancel, its only button that can be
+        // pressed until an icon is chosen.
+        Loaded += (_, _) => SearchBox.Focus();
+    }
 
     /// <inheritdoc />
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

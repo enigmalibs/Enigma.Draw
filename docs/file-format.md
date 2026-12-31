@@ -158,8 +158,8 @@ UML: `association`, `directedAssociation`, `inheritance`, `implementation`, `dep
 
 A file larger than **32 MiB** is refused. A file whose `format` is not `"enigma-draw"` is refused as
 *not a diagram*; a higher `version` as *written by a newer version*; anything that is not valid JSON
-of this shape (an unknown `type`, an enumeration value spelled wrongly, nesting deeper than 32 levels)
-as *malformed*. Unknown properties are ignored. The `type` of a shape may appear anywhere in its
+of this shape (an unknown `type`, an enumeration value that is not exactly one of its names, nesting
+deeper than 32 levels) as *malformed*. Unknown properties are ignored. The `type` of a shape may appear anywhere in its
 object.
 
 A file that parses is then normalized, in this order:
@@ -176,8 +176,9 @@ A file that parses is then normalized, in this order:
    cleared unless `kind` is `class`.
 6. A connector is dropped when its `id` is missing or already used, an end is missing, an end has
    neither a known `shapeId` nor a finite `point`, or both ends are attached to the same shape. An
-   end naming an unknown shape but holding a finite `point` becomes a free end. Null labels become
-   `""`.
+   end naming an unknown shape but holding a finite `point` becomes a free end. The `point` of a free
+   end is clamped like the position of a shape. Null labels become `""`.
+7. In every text and label, `\r\n` and a lone `\r` become `\n`.
 
 ## Example
 

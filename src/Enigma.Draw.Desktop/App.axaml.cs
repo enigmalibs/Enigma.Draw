@@ -102,6 +102,7 @@ public partial class App : Application
         builder.Services.AddAppSettings(settings);
         builder.Services.AddAppLogging(logFilePath);
         builder.Services.AddEnigmaServices();
+        builder.Services.AddSingleton(new FailureText(logFilePath));
         builder.Services.AddShell();
 
         return builder.Build();
@@ -124,6 +125,7 @@ public partial class App : Application
         services.GetRequiredService<IFileDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<ClipboardService>().SetClipboard(window.Clipboard);
+        services.GetRequiredService<ActiveSession>().PendingInputCommitter = window.CommitPendingInput;
     }
 
     // The safety net: a command or a posted callback that throws is reported and the application stays

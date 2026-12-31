@@ -19,7 +19,10 @@ public static class PngSizing
     /// </summary>
     /// <param name="content">The size of the area exported, in diagram units.</param>
     /// <param name="requestedScale">The scale asked for.</param>
-    /// <returns>The scale asked for when the image fits the limits; otherwise the largest one, to the hundredth, that does.</returns>
+    /// <returns>
+    /// The scale asked for when the image fits the limits; otherwise the largest one that does, to the
+    /// hundredth, or to the ten-thousandth when it is below a hundredth.
+    /// </returns>
     public static double Fit(Size2D content, double requestedScale)
     {
         if (requestedScale <= 0 || !double.IsFinite(requestedScale))
@@ -32,14 +35,15 @@ public static class PngSizing
             return requestedScale;
         }
 
-        double scale = Math.Min(requestedScale, Math.Min(MaxSide / content.Width, MaxSide / content.Height));
-        scale = Math.Min(scale, Math.Sqrt(MaxPixels / (content.Width * content.Height)));
-        scale = Math.Floor(scale * 100) / 100;
+        double largest = Math.Min(requestedScale, Math.Min(MaxSide / content.Width, MaxSide / content.Height));
+        largest = Math.Min(largest, Math.Sqrt(MaxPixels / (content.Width * content.Height)));
 
-        // The pixel sizes are rounded up: step down until they fit too.
-        while (scale > 0.01 && !Fits(content, scale))
+        // A scale of 0 gives no image: a very wide diagram needs more decimals.
+        double scale = 0;
+
+        for (int decimals = 2; scale <= 0; decimals += 2)
         {
-            scale = Math.Round(scale - 0.01, 2);
+            scale = RoundDown(content, largest, decimals);
         }
 
         return scale;
@@ -50,9 +54,23 @@ public static class PngSizing
     /// </summary>
     /// <param name="content">The size of the area exported, in diagram units.</param>
     /// <param name="scale">The scale.</param>
-    /// <returns>The pixel width and height, rounded up.</returns>
+    /// <returns>The pixel width and height, rounded up; at least one pixel.</returns>
     public static (int Width, int Height) PixelSize(Size2D content, double scale)
-        => ((int)Math.Ceiling(content.Width * scale), (int)Math.Ceiling(content.Height * scale));
+        => (Math.Max(1, (int)Math.Ceiling(content.Width * scale)), Math.Max(1, (int)Math.Ceiling(content.Height * scale)));
+
+    private static double RoundDown(Size2D content, double largest, int decimals)
+    {
+        double parts = Math.Pow(10, decimals);
+        double scale = Math.Floor(largest * parts) / parts;
+
+        // The pixel sizes are rounded up: step down until they fit too.
+        while (scale > 0 && !Fits(content, scale))
+        {
+            scale = Math.Round(scale - (1 / parts), decimals);
+        }
+
+        return scale;
+    }
 
     private static bool Fits(Size2D content, double scale)
     {

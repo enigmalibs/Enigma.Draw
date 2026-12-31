@@ -15,7 +15,7 @@ public sealed class ExportCommandsViewModelTests
     private readonly RecordingExport _export = new();
     private readonly ExportCommandsViewModel _commands;
 
-    public ExportCommandsViewModelTests() => _commands = new ExportCommandsViewModel(_export, _active);
+    public ExportCommandsViewModelTests() => _commands = new ExportCommandsViewModel(_export, _export, _active);
 
     [Fact]
     public async Task TheCommands_FollowTheSessionAndTheSelection()
@@ -45,7 +45,7 @@ public sealed class ExportCommandsViewModelTests
         Assert.Equal(["svg Diagram", "svg Selection", "copy svg", "png Diagram", "png Selection", "copy png"], _export.Calls);
     }
 
-    private sealed class RecordingExport : IExportService
+    private sealed class RecordingExport : IExportService, ICopyService
     {
         public List<string> Calls { get; } = [];
 

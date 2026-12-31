@@ -339,6 +339,11 @@ public partial class DiagramView : UserControl
         _ => "Shape text",
     };
 
+    /// <summary>
+    /// Ends the text edit in progress, if any, and keeps its text, as clicking elsewhere does.
+    /// </summary>
+    internal void CommitPendingInput() => Commit(CommitReason.FocusLost);
+
     private void Commit(CommitReason reason)
     {
         if (_editing is not { } target || _session is not { } session)
