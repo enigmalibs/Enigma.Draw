@@ -80,4 +80,22 @@ public sealed class DocumentEditsTests
 
         Assert.Equal("d", added.Shapes[^1].Id);
     }
+
+    [Fact]
+    public void ChangeShapes_ReplacesInPlace_AndKeepsTheOthers()
+    {
+        DiagramDocument changed = DocumentEdits.ChangeShapes(Document, shape => shape.Id == "b" ? null : shape with { Y = 7 });
+
+        Assert.Equal(["a", "b", "c"], changed.Shapes.ConvertAll(shape => shape.Id));
+        Assert.Equal([7, 0, 7], changed.Shapes.ConvertAll(shape => shape.Y));
+        Assert.Same(Document.Shapes[1], changed.Shapes[1]);
+        Assert.Same(Document.Connectors, changed.Connectors);
+    }
+
+    [Fact]
+    public void ChangeShapes_WithNothingChanged_GivesTheSameDocument()
+    {
+        Assert.Same(Document, DocumentEdits.ChangeShapes(Document, _ => null));
+        Assert.Same(Document, DocumentEdits.ChangeShapes(Document, shape => shape with { }));
+    }
 }

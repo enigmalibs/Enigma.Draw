@@ -776,20 +776,9 @@ public sealed class DiagramEditor
 
         ImmutableHashSet<string> targets = [.. ids];
 
-        return Apply(document =>
-        {
-            DiagramDocument result = document;
-
-            foreach (Shape shape in document.Shapes)
-            {
-                if (targets.Contains(shape.Id) && !shape.Pinned && Checked(update(shape)) is { } changed)
-                {
-                    result = DocumentEdits.ReplaceShape(result, changed);
-                }
-            }
-
-            return result;
-        });
+        return Apply(document => DocumentEdits.ChangeShapes(
+            document,
+            shape => targets.Contains(shape.Id) && !shape.Pinned ? Checked(update(shape)) : null));
     }
 
     // A changed shape rounded, its rotation in [0, 360); null when it is invalid.
@@ -869,32 +858,15 @@ public sealed class DiagramEditor
     {
         ImmutableHashSet<string> selection = Selection;
 
-        return Apply(document =>
-        {
-            DiagramDocument result = document;
-
-            foreach (Shape shape in document.Shapes)
+        return Apply(document => DocumentEdits.ChangeShapes(
+            document,
+            shape => shape switch
             {
-                if (!selection.Contains(shape.Id))
-                {
-                    continue;
-                }
-
-                Shape? restyled = shape switch
-                {
-                    GeometricShape geometric => restyle(geometric),
-                    UmlClassifierShape classifier => restyleClassifier(classifier),
-                    _ => null,
-                };
-
-                if (restyled is not null)
-                {
-                    result = DocumentEdits.ReplaceShape(result, restyled);
-                }
-            }
-
-            return result;
-        });
+                _ when !selection.Contains(shape.Id) => null,
+                GeometricShape geometric => restyle(geometric),
+                UmlClassifierShape classifier => restyleClassifier(classifier),
+                _ => null,
+            }));
     }
 
     /// <summary>
@@ -911,21 +883,11 @@ public sealed class DiagramEditor
 
         ImmutableHashSet<string> selection = Selection;
 
-        return Apply(document =>
-        {
-            DiagramDocument result = document;
-
-            foreach (Shape shape in document.Shapes)
-            {
-                if (selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle, Pinned: false } rectangle)
-                {
-                    double clamped = GeometryRounding.Round(Math.Clamp(radius, 0, Math.Min(rectangle.Width, rectangle.Height) / 2));
-                    result = DocumentEdits.ReplaceShape(result, rectangle with { CornerRadius = clamped });
-                }
-            }
-
-            return result;
-        });
+        return Apply(document => DocumentEdits.ChangeShapes(
+            document,
+            shape => selection.Contains(shape.Id) && shape is GeometricShape { Kind: ShapeKind.Rectangle, Pinned: false } rectangle
+                ? rectangle with { CornerRadius = GeometryRounding.Round(Math.Clamp(radius, 0, Math.Min(rectangle.Width, rectangle.Height) / 2)) }
+                : null));
     }
 
     private bool Exists(string id)

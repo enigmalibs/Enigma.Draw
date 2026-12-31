@@ -46,6 +46,36 @@ public static class DocumentEdits
     }
 
     /// <summary>
+    /// Changes any number of shapes, each in its place, in one pass.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <param name="change">
+    /// Gives the new version of a shape, with the same id; <see langword="null"/> leaves the shape as it is.
+    /// </param>
+    /// <returns>The edited document; the same one when no shape changes.</returns>
+    public static DiagramDocument ChangeShapes(DiagramDocument document, Func<Shape, Shape?> change)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(change);
+
+        ImmutableList<Shape>.Builder? shapes = null;
+        int index = 0;
+
+        foreach (Shape shape in document.Shapes)
+        {
+            if (change(shape) is { } changed && !changed.Equals(shape))
+            {
+                shapes ??= document.Shapes.ToBuilder();
+                shapes[index] = changed;
+            }
+
+            index++;
+        }
+
+        return shapes is null ? document : document with { Shapes = shapes.ToImmutable() };
+    }
+
+    /// <summary>
     /// Moves shapes by a distance; pinned shapes stay where they are. Positions are rounded to two decimals.
     /// </summary>
     /// <param name="document">The document.</param>
