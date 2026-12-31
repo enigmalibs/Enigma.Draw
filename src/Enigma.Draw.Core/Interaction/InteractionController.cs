@@ -41,10 +41,9 @@ public sealed class InteractionController
     /// <summary>How far, in screen pixels, a classifier's "+" handles sit right of its right edge.</summary>
     public const double AddHandleOffset = 14;
 
-    // The id of the connector being drawn; it never reaches the document.
-    private const string PreviewId = "preview";
-
     private readonly DiagramSession _session;
+    private readonly ConnectorGestures _connectors;
+    private readonly ShapeHandleGestures _shapeHandles;
     private Gesture _gesture;
     private PointerButton _gestureButton;
     private Point2D _pressScreen;
@@ -52,13 +51,6 @@ public sealed class InteractionController
     private Point2D? _rightPress;
     private ImmutableHashSet<string> _gestureSelection = [];
     private bool _marqueeAdds;
-    private HandleKind _handle;
-    private Shape? _handleShape;
-    private Point2D _handleGrabOffset;
-    private string? _connectShapeId;
-    private AnchorSide _connectSide;
-    private string? _endConnectorId;
-    private bool _endIsSource;
     private bool _pointerOver;
     private Shape? _ghostPrototype;
 
@@ -67,7 +59,11 @@ public sealed class InteractionController
     /// </summary>
     /// <param name="session">The session it drives.</param>
     public InteractionController(DiagramSession session)
-        => _session = session ?? throw new ArgumentNullException(nameof(session));
+    {
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _connectors = new ConnectorGestures(session, RaiseOverlayChanged);
+        _shapeHandles = new ShapeHandleGestures(session);
+    }
 
     /// <summary>
     /// Raised when what the canvas draws over the diagram, or its cursor, changes.
@@ -160,7 +156,7 @@ public sealed class InteractionController
     /// selected — with a "+" per member compartment for a classifier — else none.
     /// </summary>
     public IReadOnlyList<HandlePosition> Handles
-        => HandleTarget() is { } shape ? [.. SelectionHandles.For(shape, Viewport), .. AddHandles(shape)] : [];
+        => _shapeHandles.Handles;
 
     /// <summary>
     /// Gets the shape whose connection handles show: the one under the pointer while no gesture is
@@ -202,23 +198,20 @@ public sealed class InteractionController
     /// Gets the connector being drawn from a connection handle, which is not in the document yet;
     /// <see langword="null"/> when there is none.
     /// </summary>
-    public Connector? PreviewConnector { get; private set; }
+    public Connector? PreviewConnector => _connectors.Preview;
 
     /// <summary>
     /// Gets the shape a dragged connector end would attach to if released now, or, while the connector
     /// tool is armed, the shape a drag would start from; <see langword="null"/> when there is none.
     /// </summary>
-    public string? TargetShapeId { get; private set; }
+    public string? TargetShapeId => _connectors.TargetShapeId;
 
     /// <summary>
     /// Gets the handles on the two ends of the selected connector, when exactly one connector is
     /// selected and it has a route; else none.
     /// </summary>
     public IReadOnlyList<ConnectorEndHandle> EndHandles
-        => Editor.Selection.Count == 1 && Editor.SelectedConnectors is [{ } connector]
-            && ConnectorGeometry.TryRoute(connector, Editor.Document, out ConnectorRoute route)
-                ? [new ConnectorEndHandle(true, Viewport.ToScreen(route.Start)), new ConnectorEndHandle(false, Viewport.ToScreen(route.End))]
-                : [];
+        => _connectors.EndHandles;
 
     /// <summary>
     /// Gets a value indicating whether a gesture is under way.
@@ -240,6 +233,9 @@ public sealed class InteractionController
             }
         }
     }
+
+    // The kind of the connector being drawn: the armed tool's, else the session's.
+    private ConnectorKind DrawnKind => ConnectorTool ?? _session.ActiveConnectorKind;
 
     private DiagramEditor Editor => _session.Editor;
 
@@ -296,14 +292,14 @@ public sealed class InteractionController
             return;
         }
 
-        if (input.Button == PointerButton.Left && HandleTarget() is { } target
+        if (input.Button == PointerButton.Left && _shapeHandles.Target is { } target
             && SelectionHandles.HandleAt(Handles, input.Screen) is { } handle)
         {
             PressHandle(target, handle, input);
             return;
         }
 
-        if (input.Button == PointerButton.Left && EndHandleAt(input.Screen) is { } end)
+        if (input.Button == PointerButton.Left && _connectors.EndHandleAt(input.Screen) is { } end)
         {
             StartEndDrag(end, input);
             return;
@@ -312,7 +308,7 @@ public sealed class InteractionController
         UpdateHover(input.Screen);
 
         if (input.Button == PointerButton.Left && FindShape(HoveredShapeId) is { } hovered
-            && ConnectionHandles.HandleAt(ConnectionHandles.For(hovered, Viewport), input.Screen) is { } side)
+            && _connectors.ConnectionHandleAt(hovered, input.Screen) is { } side)
         {
             StartConnecting(hovered, side, input);
             return;
@@ -338,15 +334,11 @@ public sealed class InteractionController
 
         bool adds = (input.Modifiers & (InputModifiers.Shift | InputModifiers.Control)) != 0;
 
-        if (hit is not null && input.ClickCount >= 2 && !adds && FindShape(hit) is var shape && shape is null or GeometricShape or UmlClassifierShape)
+        if (hit is not null && input.ClickCount >= 2 && !adds
+            && TextEditTargets.At(hit, FindShape(hit), Viewport.ToWorld(input.Screen), _session.Measurer) is { } text)
         {
             Editor.Select([hit]);
-            TextEditRequested?.Invoke(this, shape switch
-            {
-                null => new TextEditTarget(hit, TextEditPart.ConnectorLabel),
-                UmlClassifierShape classifier => UmlTargetAt(classifier, Viewport.ToWorld(input.Screen)),
-                _ => new TextEditTarget(hit, TextEditPart.ShapeText),
-            });
+            TextEditRequested?.Invoke(this, text);
             return;
         }
 
@@ -404,7 +396,7 @@ public sealed class InteractionController
                 if (ConnectorTool is not null)
                 {
                     // The shape a drag would start from is outlined.
-                    SetTargetShape(HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(input.Screen))?.Id);
+                    _connectors.SetTarget(HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(input.Screen))?.Id);
                 }
                 else
                 {
@@ -430,15 +422,15 @@ public sealed class InteractionController
 
             case Gesture.Resizing:
             case Gesture.Rotating:
-                PreviewHandleDrag(input);
+                _shapeHandles.Drag(input);
                 break;
 
             case Gesture.Connecting:
-                UpdateConnecting(input.Screen);
+                _connectors.Draw(input.Screen, DrawnKind);
                 break;
 
             case Gesture.DraggingEnd:
-                PreviewEndDrag(input.Screen);
+                _connectors.DragEnd(input.Screen);
                 break;
 
             case Gesture.Marquee:
@@ -501,11 +493,16 @@ public sealed class InteractionController
                 break;
 
             case Gesture.Connecting:
-                FinishConnecting(input.Screen);
+                // The connector tool draws one connector; a failed drag leaves it armed.
+                if (_connectors.FinishDrawing(input.Screen, DrawnKind))
+                {
+                    CancelTool();
+                }
+
                 break;
 
             case Gesture.DraggingEnd:
-                FinishEndDrag(input.Screen);
+                _connectors.FinishEndDrag(input.Screen);
                 break;
         }
 
@@ -562,7 +559,7 @@ public sealed class InteractionController
         }
 
         ConnectorTool = null;
-        SetTargetShape(null);
+        _connectors.SetTarget(null);
         PlacementPrototype = prototype;
 
         // A classifier is drawn at the size the editor will give it.
@@ -598,7 +595,7 @@ public sealed class InteractionController
         ConnectorTool = kind;
         _session.ActiveConnectorKind = kind;
         SetHovered(null);
-        SetTargetShape(_pointerOver ? HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(_lastScreen))?.Id : null);
+        _connectors.SetTarget(_pointerOver ? HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(_lastScreen))?.Id : null);
         ToolChanged?.Invoke(this, EventArgs.Empty);
         RefreshCursor();
         RaiseOverlayChanged();
@@ -620,8 +617,9 @@ public sealed class InteractionController
 
         if (_gesture == Gesture.None)
         {
-            SetTargetShape(null);
+            _connectors.SetTarget(null);
         }
+
         ToolChanged?.Invoke(this, EventArgs.Empty);
         RefreshCursor();
         RaiseOverlayChanged();
@@ -688,30 +686,14 @@ public sealed class InteractionController
     /// <returns><see langword="true"/> when an edit was requested.</returns>
     public bool RequestTextEdit()
     {
-        if (_gesture != Gesture.None || Editor.Selection.Count != 1)
+        if (_gesture != Gesture.None || TextEditTargets.ForSelection(Editor) is not { } target)
         {
             return false;
         }
 
-        if (Editor.SelectedShapes is [GeometricShape shape])
-        {
-            TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, TextEditPart.ShapeText));
-            return true;
-        }
+        TextEditRequested?.Invoke(this, target);
 
-        if (Editor.SelectedShapes is [UmlClassifierShape classifier])
-        {
-            TextEditRequested?.Invoke(this, new TextEditTarget(classifier.Id, TextEditPart.UmlName));
-            return true;
-        }
-
-        if (Editor.SelectedConnectors is [{ } connector])
-        {
-            TextEditRequested?.Invoke(this, new TextEditTarget(connector.Id, TextEditPart.ConnectorLabel));
-            return true;
-        }
-
-        return false;
+        return true;
     }
 
     /// <summary>
@@ -722,16 +704,34 @@ public sealed class InteractionController
     /// <returns><see langword="true"/> when exactly one classifier is selected and has that compartment.</returns>
     public bool RequestNewRow(TextEditPart part)
     {
-        if (Editor is not { Selection.Count: 1 } || Editor.SelectedShapes is not [UmlClassifierShape classifier]
-            || (part == TextEditPart.UmlLiteral) != (classifier.Kind == UmlClassifierKind.Enumeration)
-            || part is not (TextEditPart.UmlAttribute or TextEditPart.UmlOperation or TextEditPart.UmlLiteral))
+        if (TextEditTargets.NewRow(Editor, part) is not { } target)
         {
             return false;
         }
 
-        TextEditRequested?.Invoke(this, new TextEditTarget(classifier.Id, part, -1, IsNew: true));
+        TextEditRequested?.Invoke(this, target);
 
         return true;
+    }
+
+    private void PressHandle(Shape shape, HandleKind handle, PointerInput input)
+    {
+        if (ShapeHandleGestures.AddedBy(handle) is { } part)
+        {
+            TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, part, -1, IsNew: true));
+            return;
+        }
+
+        if (handle == HandleKind.Rotate && input.ClickCount >= 2)
+        {
+            Editor.ResetRotation();
+            return;
+        }
+
+        Start(handle == HandleKind.Rotate ? Gesture.Rotating : Gesture.Resizing, input);
+        _shapeHandles.Start(shape, handle, input.Screen);
+        SetCursor(ShapeHandleGestures.CursorFor(handle));
+        Editor.BeginPreview();
     }
 
     private void Start(Gesture gesture, PointerInput input)
@@ -746,16 +746,8 @@ public sealed class InteractionController
     {
         _gesture = Gesture.None;
         _gestureButton = PointerButton.None;
-        _handleShape = null;
-        _connectShapeId = null;
-        _endConnectorId = null;
-
-        if (PreviewConnector is not null || TargetShapeId is not null)
-        {
-            PreviewConnector = null;
-            TargetShapeId = null;
-            RaiseOverlayChanged();
-        }
+        _shapeHandles.End();
+        _connectors.End();
 
         if (MarqueeScreen is not null)
         {
@@ -764,131 +756,6 @@ public sealed class InteractionController
         }
 
         UpdateCursor(_lastScreen);
-    }
-
-    private static CursorKind CursorFor(HandleKind handle) => handle switch
-    {
-        HandleKind.AddAttribute or HandleKind.AddOperation or HandleKind.AddLiteral => CursorKind.Hand,
-        HandleKind.TopLeft or HandleKind.BottomRight => CursorKind.SizeNWSE,
-        HandleKind.TopRight or HandleKind.BottomLeft => CursorKind.SizeNESW,
-        HandleKind.Left or HandleKind.Right => CursorKind.SizeWE,
-        HandleKind.Top or HandleKind.Bottom => CursorKind.SizeNS,
-        _ => CursorKind.Cross,
-    };
-
-    // The shape whose handles show: the only element selected, a shape, not pinned.
-    private Shape? HandleTarget()
-    {
-        if (Editor.Selection.Count != 1)
-        {
-            return null;
-        }
-
-        IReadOnlyList<Shape> selected = Editor.SelectedShapes;
-
-        return selected.Count == 1 && !selected[0].Pinned ? selected[0] : null;
-    }
-
-    private void PressHandle(Shape shape, HandleKind handle, PointerInput input)
-    {
-        if (handle is HandleKind.AddAttribute or HandleKind.AddOperation or HandleKind.AddLiteral)
-        {
-            TextEditPart part = handle switch
-            {
-                HandleKind.AddAttribute => TextEditPart.UmlAttribute,
-                HandleKind.AddOperation => TextEditPart.UmlOperation,
-                _ => TextEditPart.UmlLiteral,
-            };
-            TextEditRequested?.Invoke(this, new TextEditTarget(shape.Id, part, -1, IsNew: true));
-            return;
-        }
-
-        if (handle == HandleKind.Rotate && input.ClickCount >= 2)
-        {
-            Editor.ResetRotation();
-            return;
-        }
-
-        Start(handle == HandleKind.Rotate ? Gesture.Rotating : Gesture.Resizing, input);
-        _handle = handle;
-        _handleShape = shape;
-
-        // The pointer rarely lands on the handle's exact centre: the handle keeps that offset.
-        Point2D handleScreen = SelectionHandles.For(shape, Viewport).First(position => position.Kind == handle).Screen;
-        _handleGrabOffset = Viewport.ToWorld(handleScreen) - Viewport.ToWorld(input.Screen);
-
-        SetCursor(CursorFor(handle));
-        Editor.BeginPreview();
-    }
-
-    private void PreviewHandleDrag(PointerInput input)
-    {
-        if (_handleShape is not { } shape)
-        {
-            return;
-        }
-
-        Point2D world = Viewport.ToWorld(input.Screen) + _handleGrabOffset;
-        Shape changed;
-
-        if (_gesture == Gesture.Rotating)
-        {
-            changed = shape with { Rotation = RotateMath.Snap(RotateMath.AngleTo(shape.Center, world), input.Modifiers) };
-        }
-        else
-        {
-            bool keepAspect = input.Modifiers.HasFlag(InputModifiers.Shift)
-                || ShapeCapabilities.GetResizeMode(shape) == ResizeMode.Uniform;
-            Size2D? minimum = shape is UmlClassifierShape classifier ? UmlClassifierLayout.Compute(classifier, _session.Measurer).MinSize : null;
-            Rect2D bounds = ResizeMath.Resize(shape, _handle, world, keepAspect, minimum);
-            changed = shape with { X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height };
-        }
-
-        Editor.Preview(document => DocumentEdits.ReplaceShape(document, changed));
-    }
-
-    // One "+" per member compartment, just right of the right edge, turned with the shape.
-    private IEnumerable<HandlePosition> AddHandles(Shape shape)
-    {
-        if (shape is not UmlClassifierShape classifier)
-        {
-            yield break;
-        }
-
-        Matrix2D toWorld = ShapeBounds.LocalToWorld(classifier);
-        Point2D right = toWorld.TransformVector(new Point2D(1, 0)).Normalized();
-
-        foreach (UmlCompartment compartment in UmlClassifierLayout.Compute(classifier, _session.Measurer).Compartments)
-        {
-            HandleKind? kind = compartment.Part switch
-            {
-                UmlPart.Attribute => HandleKind.AddAttribute,
-                UmlPart.Operation => HandleKind.AddOperation,
-                UmlPart.Literal => HandleKind.AddLiteral,
-                _ => null,
-            };
-
-            if (kind is { } add)
-            {
-                Point2D edge = Viewport.ToScreen(toWorld.Transform(new Point2D(classifier.Width, compartment.Bounds.Center.Y)));
-                yield return new HandlePosition(add, edge + (right * AddHandleOffset));
-            }
-        }
-    }
-
-    // A double-click on a classifier edits what is under it: a row, a new row in an empty part of a
-    // compartment, else the name.
-    private TextEditTarget UmlTargetAt(UmlClassifierShape classifier, Point2D world)
-    {
-        UmlLayout layout = UmlClassifierLayout.Compute(classifier, _session.Measurer);
-
-        return UmlClassifierLayout.HitTest(layout, ShapeBounds.WorldToLocal(classifier, world)) switch
-        {
-            (UmlPart.Attribute, int index) => new TextEditTarget(classifier.Id, TextEditPart.UmlAttribute, index, IsNew: index < 0),
-            (UmlPart.Operation, int index) => new TextEditTarget(classifier.Id, TextEditPart.UmlOperation, index, IsNew: index < 0),
-            (UmlPart.Literal, int index) => new TextEditTarget(classifier.Id, TextEditPart.UmlLiteral, index, IsNew: index < 0),
-            _ => new TextEditTarget(classifier.Id, TextEditPart.UmlName),
-        };
     }
 
     private void RaiseContextRequested(ContextTarget target)
@@ -959,14 +826,14 @@ public sealed class InteractionController
 
         UpdateHover(screen);
 
-        if (HandleTarget() is not null && SelectionHandles.HandleAt(Handles, screen) is { } handle)
+        if (_shapeHandles.Target is not null && SelectionHandles.HandleAt(Handles, screen) is { } handle)
         {
-            SetCursor(CursorFor(handle));
+            SetCursor(ShapeHandleGestures.CursorFor(handle));
             return;
         }
 
-        if (EndHandleAt(screen) is not null
-            || (FindShape(HoveredShapeId) is { } hovered && ConnectionHandles.HandleAt(ConnectionHandles.For(hovered, Viewport), screen) is not null))
+        if (_connectors.EndHandleAt(screen) is not null
+            || (FindShape(HoveredShapeId) is { } hovered && _connectors.ConnectionHandleAt(hovered, screen) is not null))
         {
             SetCursor(CursorKind.Cross);
             return;
@@ -995,7 +862,7 @@ public sealed class InteractionController
             // The ghost and the outline are drawn only while the pointer is over the canvas.
             if (IsToolArmed)
             {
-                SetTargetShape(null);
+                _connectors.SetTarget(null);
                 RaiseOverlayChanged();
             }
         }
@@ -1006,34 +873,8 @@ public sealed class InteractionController
     private string? ElementAt(Point2D screen)
         => HitTester.ElementAt(Editor.Document, Viewport.ToWorld(screen), ConnectorHitTolerance / Viewport.Zoom);
 
-    // The hovered shape keeps its handles reachable: they lie outside it.
     private void UpdateHover(Point2D screen)
-    {
-        if (!ConnectionHandlesEnabled)
-        {
-            SetHovered(null);
-            return;
-        }
-
-        if (FindShape(HoveredShapeId) is { } current && ConnectionHandles.HandleAt(ConnectionHandles.For(current, Viewport), screen) is not null)
-        {
-            return;
-        }
-
-        Shape? hovered = HitTester.ShapeAt(Editor.Document, Viewport.ToWorld(screen));
-
-        for (int i = Editor.Document.Shapes.Count - 1; hovered is null && i >= 0; i--)
-        {
-            Shape shape = Editor.Document.Shapes[i];
-
-            if (ConnectionHandles.HandleAt(ConnectionHandles.For(shape, Viewport), screen) is not null)
-            {
-                hovered = shape;
-            }
-        }
-
-        SetHovered(hovered?.Id);
-    }
+        => SetHovered(ConnectionHandlesEnabled ? _connectors.ShapeToConnectAt(screen, FindShape(HoveredShapeId))?.Id : null);
 
     private void SetHovered(string? id)
     {
@@ -1044,167 +885,21 @@ public sealed class InteractionController
         }
     }
 
-    private ConnectorEndHandle? EndHandleAt(Point2D screen)
-    {
-        foreach (ConnectorEndHandle handle in EndHandles)
-        {
-            if ((handle.Screen - screen).Length <= EndHandleRadius)
-            {
-                return handle;
-            }
-        }
-
-        return null;
-    }
-
-    // Where a dragged connector end lands: on the topmost shape under it, unless that is the shape
-    // excluded (the connector's other end), else free at the pointer.
-    private (ConnectorEnd End, Shape? Target, bool OnExcluded) Drop(Point2D screen, string? excluded)
-    {
-        Point2D world = Viewport.ToWorld(screen);
-        Shape? hit = HitTester.ShapeAt(Editor.Document, world);
-
-        return hit is not null && hit.Id != excluded
-            ? (ConnectorEnd.Attached(hit.Id, ConnectionHandles.SnapSide(hit, Viewport, screen)), hit, false)
-            : (ConnectorEnd.Free(GeometryRounding.Round(world)), null, hit is not null);
-    }
-
-    // Where a moved connector end lands (not a connector being drawn, which keeps Drop): at the point
-    // of a side of the topmost shape near the pointer; on the automatic side when dropped inside a
-    // shape away from its sides; else free. The connector's other shape refuses it.
-    private (ConnectorEnd End, Shape? Target, bool OnExcluded) PlaceEnd(Point2D screen, string? excluded)
-    {
-        Point2D world = Viewport.ToWorld(screen);
-        double reach = ConnectionHandles.FaceDistance / Viewport.Zoom;
-        IReadOnlyList<Shape> shapes = Editor.Document.Shapes;
-
-        for (int i = shapes.Count - 1; i >= 0; i--)
-        {
-            Shape shape = shapes[i];
-            Point2D local = ShapeBounds.WorldToLocal(shape, world);
-
-            if (local.X < -reach || local.Y < -reach || local.X > shape.Width + reach || local.Y > shape.Height + reach)
-            {
-                continue;
-            }
-
-            bool inside = local.X >= 0 && local.Y >= 0 && local.X <= shape.Width && local.Y <= shape.Height;
-            ConnectorEnd? end = ConnectionHandles.SideAt(shape, Viewport, screen) is { } placed
-                ? ConnectorEnd.Attached(shape.Id, placed.Side, placed.Position)
-                : inside ? ConnectorEnd.Attached(shape.Id) : null;
-
-            // Near the box but far from the outline (an ellipse's corner): look at the shapes below.
-            if (end is null)
-            {
-                continue;
-            }
-
-            return shape.Id == excluded ? (ConnectorEnd.Free(GeometryRounding.Round(world)), null, true) : (end, shape, false);
-        }
-
-        return (ConnectorEnd.Free(GeometryRounding.Round(world)), null, false);
-    }
-
     private void StartConnecting(Shape shape, AnchorSide side, PointerInput input)
     {
         Start(Gesture.Connecting, input);
-        _connectShapeId = shape.Id;
-        _connectSide = side;
+        _connectors.StartDrawing(shape, side, input.Screen);
         SetHovered(null);
         SetCursor(CursorKind.Cross);
-        UpdateConnecting(input.Screen);
-    }
-
-    private void UpdateConnecting(Point2D screen)
-    {
-        if (_connectShapeId is not { } source)
-        {
-            return;
-        }
-
-        (ConnectorEnd end, Shape? target, _) = Drop(screen, source);
-        TargetShapeId = target?.Id;
-        PreviewConnector = new Connector
-        {
-            Id = PreviewId,
-            Kind = ConnectorTool ?? _session.ActiveConnectorKind,
-            Routing = _session.ActiveRouting,
-            Source = ConnectorEnd.Attached(source, _connectSide),
-            Target = end,
-        };
-        RaiseOverlayChanged();
-    }
-
-    private void FinishConnecting(Point2D screen)
-    {
-        UpdateConnecting(screen);
-
-        if (PreviewConnector is not { } preview || (screen - _pressScreen).Length < ConnectThreshold || Drop(screen, _connectShapeId).OnExcluded)
-        {
-            return;
-        }
-
-        Editor.AddConnector(preview with { Id = Editor.NewId() });
-
-        // The connector tool draws one connector; a failed drag leaves it armed.
-        CancelTool();
+        _connectors.Draw(input.Screen, DrawnKind);
     }
 
     private void StartEndDrag(ConnectorEndHandle handle, PointerInput input)
     {
         Start(Gesture.DraggingEnd, input);
-        _endConnectorId = Editor.SelectedConnectors[0].Id;
-        _endIsSource = handle.IsSource;
+        _connectors.StartEndDrag(handle, input.Screen);
         SetCursor(CursorKind.Cross);
         Editor.BeginPreview();
-    }
-
-    // Where the dragged end goes; null on the connector's other shape, which it may not join.
-    private ConnectorEnd? DraggedEnd(Point2D screen, DiagramDocument document)
-    {
-        if (document.Connectors.FirstOrDefault(connector => connector.Id == _endConnectorId) is not { } connector)
-        {
-            return null;
-        }
-
-        (ConnectorEnd end, Shape? target, bool onOtherShape) = PlaceEnd(screen, (_endIsSource ? connector.Target : connector.Source).ShapeId);
-        TargetShapeId = target?.Id;
-
-        return onOtherShape ? null : end;
-    }
-
-    private void PreviewEndDrag(Point2D screen)
-    {
-        if (!PastThreshold(screen) || _endConnectorId is not { } id)
-        {
-            return;
-        }
-
-        bool source = _endIsSource;
-        Editor.Preview(document => DraggedEnd(screen, document) is { } end
-            && document.Connectors.FirstOrDefault(connector => connector.Id == id) is { } connector
-                ? DocumentEdits.ReplaceConnector(document, source ? connector with { Source = end } : connector with { Target = end })
-                : document);
-        RaiseOverlayChanged();
-    }
-
-    private void FinishEndDrag(Point2D screen)
-    {
-        Editor.CancelPreview();
-
-        if (PastThreshold(screen) && _endConnectorId is { } id && DraggedEnd(screen, Editor.Document) is { } end)
-        {
-            Editor.SetConnectorEnd(id, _endIsSource, end);
-        }
-    }
-
-    private void SetTargetShape(string? id)
-    {
-        if (TargetShapeId != id)
-        {
-            TargetShapeId = id;
-            RaiseOverlayChanged();
-        }
     }
 
     private void SetCursor(CursorKind cursor)

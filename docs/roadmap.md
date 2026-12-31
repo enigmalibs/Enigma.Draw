@@ -80,7 +80,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-3E87 | [Medium] Free connector ends unbounded    | DONE   | docs/plan/CODE-REVIEW-3E87.md |
 | CODE-REVIEW-1C9B | [Medium] PNG encoding blocks the window   | DONE   | docs/plan/CODE-REVIEW-1C9B.md |
 | CODE-REVIEW-1471 | [Medium] Quadratic shape lookups          | DONE   | docs/plan/CODE-REVIEW-1471.md |
-| CODE-REVIEW-B05B | [Medium] Interaction controller too big   | TODO   | docs/plan/CODE-REVIEW-B05B.md |
+| CODE-REVIEW-B05B | [Medium] Interaction controller too big   | DONE   | docs/plan/CODE-REVIEW-B05B.md |
 | CODE-REVIEW-9098 | [Low] Out-of-range values not kept        | TODO   | docs/plan/CODE-REVIEW-9098.md |
 | CODE-REVIEW-2C72 | [Low] Very wide diagram fails as PNG      | TODO   | docs/plan/CODE-REVIEW-2C72.md |
 | CODE-REVIEW-6427 | [Low] Carriage return in loaded labels    | TODO   | docs/plan/CODE-REVIEW-6427.md |

@@ -1,6 +1,6 @@
 # CODE-REVIEW-B05B — [Medium] Interaction controller too big
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-b05b-split-interaction`
 **Run:** feature/2026-12-31-release-1-1-0
