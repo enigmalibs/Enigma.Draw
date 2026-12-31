@@ -1,6 +1,6 @@
 # FEATURE-F3F9 — Latest version of the other packages
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-f3f9-other-packages`
 **Run:** feature/2026-12-31-release-1-1-0

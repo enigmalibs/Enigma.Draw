@@ -66,7 +66,7 @@ completion records live in `docs/done/<ID>.md`.
 | BUG-5645         | Windows package ships native symbols      | DONE   | docs/plan/BUG-5645.md         |
 | FEATURE-41B6     | 1.0.0 docs for a public repository        | DONE   | docs/plan/FEATURE-41B6.md     |
 | FEATURE-FFC1     | Enigma.Avalonia.Desktop 1.4.0             | DONE   | docs/plan/FEATURE-FFC1.md     |
-| FEATURE-F3F9     | Latest version of the other packages      | TODO   | docs/plan/FEATURE-F3F9.md     |
+| FEATURE-F3F9     | Latest version of the other packages      | DONE   | docs/plan/FEATURE-F3F9.md     |
 | CODE-REVIEW-8D27 | [Critical] Save loses text being typed    | TODO   | docs/plan/CODE-REVIEW-8D27.md |
 | CODE-REVIEW-287A | [High] Unknown enum value breaks drawing  | TODO   | docs/plan/CODE-REVIEW-287A.md |
 | CODE-REVIEW-7EB2 | [High] Save As onto a file already open   | TODO   | docs/plan/CODE-REVIEW-7EB2.md |
