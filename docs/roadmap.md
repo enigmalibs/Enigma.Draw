@@ -75,7 +75,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-E937 | [Medium] ExportService does too much      | DONE   | docs/plan/CODE-REVIEW-E937.md |
 | CODE-REVIEW-7000 | [Medium] Export failures are not logged   | DONE   | docs/plan/CODE-REVIEW-7000.md |
 | CODE-REVIEW-6D00 | [Medium] Failed export truncates the file | DONE   | docs/plan/CODE-REVIEW-6D00.md |
-| CODE-REVIEW-1F97 | [Medium] Window close failure goes unseen | TODO   | docs/plan/CODE-REVIEW-1F97.md |
+| CODE-REVIEW-1F97 | [Medium] Window close failure goes unseen | DONE   | docs/plan/CODE-REVIEW-1F97.md |
 | CODE-REVIEW-4308 | [Medium] SVG export can be malformed      | TODO   | docs/plan/CODE-REVIEW-4308.md |
 | CODE-REVIEW-3E87 | [Medium] Free connector ends unbounded    | TODO   | docs/plan/CODE-REVIEW-3E87.md |
 | CODE-REVIEW-1C9B | [Medium] PNG encoding blocks the window   | DONE   | docs/plan/CODE-REVIEW-1C9B.md |
