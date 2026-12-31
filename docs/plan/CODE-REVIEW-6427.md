@@ -1,6 +1,6 @@
 # CODE-REVIEW-6427 — [Low] Carriage return in loaded labels
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-6427-label-line-ends`
 **Run:** feature/2026-12-31-release-1-1-0

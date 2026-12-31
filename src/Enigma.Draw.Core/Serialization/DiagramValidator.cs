@@ -30,7 +30,8 @@ public static class DiagramValidator
     /// are dropped; sizes, positions, rotation and corner radius are brought into range; a null text
     /// becomes empty; connectors with a missing or duplicate id, a missing end, an end with neither a
     /// known shape nor a finite point, or both ends on one shape are dropped; an end naming an unknown
-    /// shape but holding a finite point becomes free; null labels become empty.
+    /// shape but holding a finite point becomes free; null labels become empty. Lines end with a line feed
+    /// in every text.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <returns>The same instance when nothing needed changing, otherwise the corrected document.</returns>
@@ -125,8 +126,10 @@ public static class DiagramValidator
             : GeometricShape.DefaultFontSize;
         string? family = string.IsNullOrWhiteSpace(shape.FontFamily) ? null : shape.FontFamily.Trim();
 
-        return radius != shape.CornerRadius || shape.Text is null || fontSize != shape.FontSize || family != shape.FontFamily
-            ? shape with { CornerRadius = radius, Text = shape.Text ?? string.Empty, FontSize = fontSize, FontFamily = family }
+        string text = NormalizeText(shape.Text);
+
+        return radius != shape.CornerRadius || !ReferenceEquals(text, shape.Text) || fontSize != shape.FontSize || family != shape.FontFamily
+            ? shape with { CornerRadius = radius, Text = text, FontSize = fontSize, FontFamily = family }
             : shape;
     }
 
@@ -146,11 +149,11 @@ public static class DiagramValidator
     {
         UmlClassifierKind kind = Enum.IsDefined(shape.Kind) ? shape.Kind : UmlClassifierKind.Class;
         bool isAbstract = shape.IsAbstract && kind == UmlClassifierKind.Class;
-        string name = shape.Name ?? string.Empty;
+        string name = NormalizeText(shape.Name);
         ImmutableList<UmlMember> attributes = NormalizeMembers(shape.Attributes);
         ImmutableList<UmlMember> operations = NormalizeMembers(shape.Operations);
         ImmutableList<string> literals = shape.Literals is null ? []
-            : shape.Literals.Contains(null!) ? [.. shape.Literals.Where(literal => literal is not null)]
+            : shape.Literals.Exists(literal => literal is null || literal.Contains('\r')) ? [.. shape.Literals.Where(literal => literal is not null).Select(NormalizeText)]
             : shape.Literals;
         double fontSize = double.IsFinite(shape.FontSize)
             ? Math.Clamp(shape.FontSize, GeometricShape.MinFontSize, GeometricShape.MaxFontSize)
@@ -192,10 +195,11 @@ public static class DiagramValidator
                 continue;
             }
 
-            UmlMember normalized = member.Signature is null || !Enum.IsDefined(member.Visibility)
+            string signature = NormalizeText(member.Signature);
+            UmlMember normalized = !ReferenceEquals(signature, member.Signature) || !Enum.IsDefined(member.Visibility)
                 ? member with
                 {
-                    Signature = member.Signature ?? string.Empty,
+                    Signature = signature,
                     Visibility = Enum.IsDefined(member.Visibility) ? member.Visibility : UmlVisibility.None,
                 }
                 : member;
@@ -216,19 +220,29 @@ public static class DiagramValidator
             return null;
         }
 
-        bool labelsNull = connector.Label is null || connector.SourceLabel is null || connector.TargetLabel is null;
+        string label = NormalizeText(connector.Label);
+        string sourceLabel = NormalizeText(connector.SourceLabel);
+        string targetLabel = NormalizeText(connector.TargetLabel);
 
-        return ReferenceEquals(source, connector.Source) && ReferenceEquals(target, connector.Target) && !labelsNull
+        return ReferenceEquals(source, connector.Source) && ReferenceEquals(target, connector.Target)
+            && ReferenceEquals(label, connector.Label) && ReferenceEquals(sourceLabel, connector.SourceLabel) && ReferenceEquals(targetLabel, connector.TargetLabel)
             ? connector
             : connector with
             {
                 Source = source,
                 Target = target,
-                Label = connector.Label ?? string.Empty,
-                SourceLabel = connector.SourceLabel ?? string.Empty,
-                TargetLabel = connector.TargetLabel ?? string.Empty,
+                Label = label,
+                SourceLabel = sourceLabel,
+                TargetLabel = targetLabel,
             };
     }
+
+    // Lines are split at line feeds only: a carriage return would be measured and drawn. The same
+    // instance when nothing changes.
+    private static string NormalizeText(string? text)
+        => text is null ? string.Empty
+            : text.Contains('\r') ? text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n')
+            : text;
 
     private static ConnectorEnd? NormalizeEnd(ConnectorEnd? end, HashSet<string> shapeIds)
     {

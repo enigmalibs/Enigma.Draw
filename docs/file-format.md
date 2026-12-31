@@ -178,6 +178,7 @@ A file that parses is then normalized, in this order:
    neither a known `shapeId` nor a finite `point`, or both ends are attached to the same shape. An
    end naming an unknown shape but holding a finite `point` becomes a free end. The `point` of a free
    end is clamped like the position of a shape. Null labels become `""`.
+7. In every text and label, `\r\n` and a lone `\r` become `\n`.
 
 ## Example
 

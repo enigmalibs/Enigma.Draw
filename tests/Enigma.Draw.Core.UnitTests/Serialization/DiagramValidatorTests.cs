@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Immutable;
 using Enigma.Draw.Core.Export;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
+using Enigma.Draw.Core.Uml;
 using Xunit;
 
 namespace Enigma.Draw.Core.UnitTests.Serialization;
@@ -221,5 +223,33 @@ public sealed class DiagramValidatorTests
         string svg = SvgExporter.Export(normalized, DiagramTheme.Light, ApproximateTextMeasurer.Instance, includeBackground: true)!;
         Assert.DoesNotContain("NaN", svg, StringComparison.Ordinal);
         Assert.DoesNotContain("Infinity", svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LineEnds_AreLineFeeds_InEveryText()
+    {
+        const string written = "one\r\ntwo\rthree\nfour";
+        const string expected = "one\ntwo\nthree\nfour";
+        ImmutableList<UmlMember> members = [new UmlMember { Signature = written }];
+
+        DiagramDocument document = DiagramValidator.Normalize(DiagramDocument.Empty with
+        {
+            Shapes =
+            [
+                new GeometricShape { Id = "a", Text = written },
+                new UmlClassifierShape { Id = "b", Name = written, Attributes = members, Operations = members, Literals = [written] },
+            ],
+            Connectors =
+            [
+                new Connector { Id = "ab", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b"), Label = written, SourceLabel = written, TargetLabel = written },
+            ],
+        });
+
+        Assert.Equal(expected, Assert.IsType<GeometricShape>(document.Shapes[0]).Text);
+        UmlClassifierShape classifier = Assert.IsType<UmlClassifierShape>(document.Shapes[1]);
+        Assert.Equal([expected, expected, expected, expected], [classifier.Name, classifier.Attributes[0].Signature, classifier.Operations[0].Signature, classifier.Literals[0]]);
+        Connector connector = document.Connectors[0];
+        Assert.Equal([expected, expected, expected], [connector.Label, connector.SourceLabel, connector.TargetLabel]);
+        Assert.Same(document, DiagramValidator.Normalize(document));
     }
 }
