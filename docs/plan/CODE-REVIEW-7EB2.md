@@ -1,6 +1,6 @@
 # CODE-REVIEW-7EB2 — [High] Save As onto a file already open
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7eb2-save-as-open-file`
 **Run:** feature/2026-12-31-release-1-1-0

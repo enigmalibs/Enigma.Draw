@@ -242,12 +242,22 @@ public sealed class WorkspaceViewModel : ObservableObject
             return false;
         }
 
-        if (!await WriteAsync(tab, path))
+        string fullPath = Path.GetFullPath(path);
+
+        // Two tabs on one file would each overwrite what the other saved.
+        if (FindTab(fullPath) is { } other && other != tab)
+        {
+            await _files.ReportOpenElsewhereAsync(fullPath);
+
+            return false;
+        }
+
+        if (!await WriteAsync(tab, fullPath))
         {
             return false;
         }
 
-        tab.FilePath = Path.GetFullPath(path);
+        tab.FilePath = fullPath;
 
         return true;
     }

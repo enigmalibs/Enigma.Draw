@@ -271,4 +271,43 @@ public sealed class WorkspaceViewModelTests
         harness.Workspace.PreviousTabCommand.Execute(null);
         Assert.Equal("Untitled-2", harness.Workspace.ActiveTab!.Title);
     }
+
+    [Fact]
+    public async Task SaveAs_OntoAFileOpenInAnotherTab_IsRefused()
+    {
+        using WorkspaceHarness harness = new();
+        string path = harness.Folder.PathOf("open.edraw");
+        await harness.Store.SaveAsync(path, OneShape, TestContext.Current.CancellationToken);
+        await harness.Workspace.OpenFilesAsync([path]);
+        byte[] before = File.ReadAllBytes(path);
+
+        harness.Workspace.NewCommand.Execute(null);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        harness.Prompts.SavePaths.Enqueue(path);
+        await harness.Workspace.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.Null(tab.FilePath);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        (string title, string message) = Assert.Single(harness.Messages.Errors);
+        Assert.Equal("Could not save open.edraw", title);
+        Assert.Contains("another tab", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveAs_OntoTheTabsOwnFile_Saves()
+    {
+        using WorkspaceHarness harness = new();
+        string path = harness.Folder.PathOf("own.edraw");
+        await harness.Store.SaveAsync(path, OneShape, TestContext.Current.CancellationToken);
+        await harness.Workspace.OpenFilesAsync([path]);
+        DocumentTabViewModel tab = harness.Workspace.ActiveTab!;
+        tab.Session.Editor.AddShape(new GeometricShape { Id = "second" });
+
+        harness.Prompts.SavePaths.Enqueue(path);
+        await harness.Workspace.SaveAsCommand.ExecuteAsync(null);
+
+        Assert.False(tab.IsDirty);
+        Assert.Empty(harness.Messages.Errors);
+        Assert.Equal(2, (await harness.Store.LoadAsync(path, TestContext.Current.CancellationToken)).Shapes.Count);
+    }
 }

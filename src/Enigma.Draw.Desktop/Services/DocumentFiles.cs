@@ -74,6 +74,16 @@ public sealed class DocumentFiles : IDocumentFiles
         return true;
     }
 
+    /// <inheritdoc />
+    public Task ReportOpenElsewhereAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        return _messages.ShowErrorAsync(
+            $"Could not save {Path.GetFileName(path)}",
+            "This file is open in another tab. Close that tab first, or choose another name.");
+    }
+
     /// <summary>
     /// What the user is told about a failure.
     /// </summary>
