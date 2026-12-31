@@ -87,5 +87,5 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-290E | [Low] Raw exception messages shown        | DONE   | docs/plan/CODE-REVIEW-290E.md |
 | CODE-REVIEW-3C48 | [Low] Launcher entry breaks on odd paths  | DONE   | docs/plan/CODE-REVIEW-3C48.md |
 | CODE-REVIEW-9C5C | [Low] Start-up failure leaves no trace    | DONE   | docs/plan/CODE-REVIEW-9C5C.md |
-| CODE-REVIEW-628C | [Low] Error handling services untested    | TODO   | docs/plan/CODE-REVIEW-628C.md |
+| CODE-REVIEW-628C | [Low] Error handling services untested    | DONE   | docs/plan/CODE-REVIEW-628C.md |
 | FEATURE-D5F7     | Release 1.1.0                             | TODO   | docs/plan/FEATURE-D5F7.md     |
