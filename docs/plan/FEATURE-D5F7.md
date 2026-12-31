@@ -1,6 +1,6 @@
 # FEATURE-D5F7 — Release 1.1.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-d5f7-release-1-1-0`
 **Run:** feature/2026-12-31-release-1-1-0

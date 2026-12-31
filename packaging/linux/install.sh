@@ -63,7 +63,7 @@ Options:
   --from DIR              Install an already-published directory instead of building one.
                           DIR must contain the Enigma.Draw.Desktop launcher.
   --framework-dependent   Build against an installed .NET 10 runtime instead of bundling
-                          one: about 37 MB rather than 116 MB, but the machine then needs
+                          one: about 34 MB rather than 114 MB, but the machine then needs
                           the runtime somewhere the application can find it.
   --rid RID               Build for this runtime identifier (default: this machine's).
   -h, --help              Show this and exit.

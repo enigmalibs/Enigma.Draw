@@ -88,4 +88,4 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-3C48 | [Low] Launcher entry breaks on odd paths  | DONE   | docs/plan/CODE-REVIEW-3C48.md |
 | CODE-REVIEW-9C5C | [Low] Start-up failure leaves no trace    | DONE   | docs/plan/CODE-REVIEW-9C5C.md |
 | CODE-REVIEW-628C | [Low] Error handling services untested    | DONE   | docs/plan/CODE-REVIEW-628C.md |
-| FEATURE-D5F7     | Release 1.1.0                             | TODO   | docs/plan/FEATURE-D5F7.md     |
+| FEATURE-D5F7     | Release 1.1.0                             | DONE   | docs/plan/FEATURE-D5F7.md     |

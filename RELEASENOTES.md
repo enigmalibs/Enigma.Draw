@@ -1,3 +1,80 @@
+# Enigma Draw v1.1.0 Release Notes
+
+*Released 2026-12-31.*
+
+A release about not losing work. A review of the whole application found 21 issues, one critical and four of
+high severity; all are fixed. Every package is at its latest version. If you use 1.0.0, upgrade: saving with
+Ctrl+S while a text was still being typed wrote the old text.
+
+## Fixes
+
+### Saving and closing
+
+- Text still being typed, on the canvas or in the inspector, is part of what is saved, exported or copied, and
+  counts as a change when a tab or the window closes.
+- *Save As* onto a file that is open in another tab is refused. The two tabs used to overwrite each other.
+- A change made while a tab is being saved and closed is no longer lost: the question comes back.
+- On Linux, saving keeps the permissions of a file, and a symbolic link stays one. A private diagram used to
+  become readable by everyone.
+- A read-only file is refused instead of being replaced.
+- An error while the window closes is shown, and the window can be closed again.
+
+### Files made elsewhere
+
+- A diagram with a combined or padded enumeration value is refused as damaged. It used to open and then fail to
+  draw or to save.
+- The free end of a connector is kept within the limits of a shape's position. One very far away left the view
+  blank and broke the exports.
+- Windows line ends in a text are read as line breaks. The labels of connectors used to show a stray character.
+- A position or a size typed beyond the limits of the file format is brought within them at once, not when the
+  file is next opened.
+
+### Export
+
+- An export that fails leaves the previous file as it was.
+- The window stays responsive while a PNG is compressed and written.
+- The SVG export leaves out the control characters XML does not allow; browsers refused the whole file.
+- A diagram more than 1.6 million units wide or tall exports as PNG.
+
+### Speed
+
+- Large diagrams respond much faster. Measured on one machine: with 5,000 shapes and as many connectors, finding
+  what is under the pointer takes 14 ms instead of 188; changing the font size of 8,000 shapes takes 5 ms instead
+  of 274.
+
+### Messages and start-up
+
+- Messages say what happened, a full disk or a file in use included, instead of showing the text of an exception.
+  An unexpected error says where the log is.
+- A failed export is written to the log.
+- A failure to start is written to `logs/startup-error.log`, beside the log.
+- The application starts for a user who has no `~/.config` folder yet.
+- The Linux launcher entry works for an installation path that holds `&`, `%`, `$`, `"`, `` ` `` or `\`.
+- The icon picker opens with the focus in its search box.
+
+## Dependencies
+
+| Package | From | To |
+|---|---|---|
+| Avalonia, with its Desktop, Fluent theme and Inter packages | 12.1.4 | 12.2.2 |
+| Enigma.Avalonia.Desktop | 1.3.0 | 1.4.0 |
+| Enigma.Icons.Avalonia, Enigma.Icons.Phosphor | 1.0.0 | 1.1.1 |
+| Microsoft.Extensions.Hosting | 10.0.16 | 11.0.1 |
+
+Enigma.Core and BouncyCastle.Cryptography are no longer installed with the application: Enigma.Avalonia.Desktop
+does not need them any more.
+
+## Compatibility
+
+- Linux x64 (the installer also builds for arm64) and Windows x64, on **.NET 10**, as before.
+- Diagram files: format version 1, unchanged. A file written by hand or by another program is checked more
+  strictly, as said above.
+- The Windows MSI replaces an installed 1.0.0.
+
+## Version
+
+- **1.1.0**, after 1.0.0.
+
 # Enigma Draw v1.0.0 Release Notes
 
 *Released 2026-12-29.*
