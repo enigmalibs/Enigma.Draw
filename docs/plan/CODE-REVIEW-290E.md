@@ -1,6 +1,6 @@
 # CODE-REVIEW-290E — [Low] Raw exception messages shown
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-290e-user-messages`
 **Run:** feature/2026-12-31-release-1-1-0

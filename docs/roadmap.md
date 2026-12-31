@@ -84,7 +84,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-9098 | [Low] Out-of-range values not kept        | DONE   | docs/plan/CODE-REVIEW-9098.md |
 | CODE-REVIEW-2C72 | [Low] Very wide diagram fails as PNG      | DONE   | docs/plan/CODE-REVIEW-2C72.md |
 | CODE-REVIEW-6427 | [Low] Carriage return in loaded labels    | DONE   | docs/plan/CODE-REVIEW-6427.md |
-| CODE-REVIEW-290E | [Low] Raw exception messages shown        | TODO   | docs/plan/CODE-REVIEW-290E.md |
+| CODE-REVIEW-290E | [Low] Raw exception messages shown        | DONE   | docs/plan/CODE-REVIEW-290E.md |
 | CODE-REVIEW-3C48 | [Low] Launcher entry breaks on odd paths  | TODO   | docs/plan/CODE-REVIEW-3C48.md |
 | CODE-REVIEW-9C5C | [Low] Start-up failure leaves no trace    | TODO   | docs/plan/CODE-REVIEW-9C5C.md |
 | CODE-REVIEW-628C | [Low] Error handling services untested    | TODO   | docs/plan/CODE-REVIEW-628C.md |

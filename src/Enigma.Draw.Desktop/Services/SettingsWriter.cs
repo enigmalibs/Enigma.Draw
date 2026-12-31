@@ -15,6 +15,7 @@ public sealed class SettingsWriter : ISettingsWriter
 {
     private readonly IConfig<AppSettings> _settings;
     private readonly IMessageService _messages;
+    private readonly FailureText _text;
     private readonly ILogger<SettingsWriter> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _reported;
@@ -24,11 +25,13 @@ public sealed class SettingsWriter : ISettingsWriter
     /// </summary>
     /// <param name="settings">The settings.</param>
     /// <param name="messages">Where a failure is reported.</param>
+    /// <param name="text">Words a failure.</param>
     /// <param name="logger">Where a failure is logged.</param>
-    public SettingsWriter(IConfig<AppSettings> settings, IMessageService messages, ILogger<SettingsWriter> logger)
+    public SettingsWriter(IConfig<AppSettings> settings, IMessageService messages, FailureText text, ILogger<SettingsWriter> logger)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
+        _text = text ?? throw new ArgumentNullException(nameof(text));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -61,7 +64,7 @@ public sealed class SettingsWriter : ISettingsWriter
             _reported = true;
             await _messages.ShowErrorAsync(
                 "Settings could not be saved",
-                $"Changes apply until the application closes, but will not be remembered. {failure.Message}");
+                $"Changes apply until the application closes, but will not be remembered. {_text.ReasonFor(failure)}");
         }
 
         return false;

@@ -102,6 +102,7 @@ public partial class App : Application
         builder.Services.AddAppSettings(settings);
         builder.Services.AddAppLogging(logFilePath);
         builder.Services.AddEnigmaServices();
+        builder.Services.AddSingleton(new FailureText(logFilePath));
         builder.Services.AddShell();
 
         return builder.Build();

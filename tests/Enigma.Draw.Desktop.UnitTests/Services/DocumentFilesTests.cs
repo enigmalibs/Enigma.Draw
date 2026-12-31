@@ -16,7 +16,7 @@ public sealed class DocumentFilesTests
     private readonly RecordingLogger<FileFailures> _logger = new();
     private readonly StatusMessages _status = new();
 
-    private DocumentFiles Files => new(_store, new FileFailures(_messages, _logger), _status);
+    private DocumentFiles Files => new(_store, new FileFailures(_messages, new FailureText("/logs/app.log"), _logger), _status);
 
     public static TheoryData<Exception, string> LoadFailures => new()
     {
@@ -25,7 +25,7 @@ public sealed class DocumentFilesTests
         { new DiagramFormatException(DiagramFormatError.NewerVersion, "x"), "newer version" },
         { new DiagramFormatException(DiagramFormatError.TooLarge, "x"), "too large" },
         { new FileNotFoundException("x"), "File not found" },
-        { new IOException("The disk is on fire."), "The disk is on fire." },
+        { new IOException("Developer text"), "/logs/app.log" },
         { new UnauthorizedAccessException("x"), "permission" },
     };
 

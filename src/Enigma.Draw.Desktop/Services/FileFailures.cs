@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Enigma.Draw.Core;
-using Enigma.Draw.Core.Serialization;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.Draw.Desktop.Services;
@@ -13,16 +11,19 @@ namespace Enigma.Draw.Desktop.Services;
 public sealed class FileFailures
 {
     private readonly IMessageService _messages;
+    private readonly FailureText _text;
     private readonly ILogger<FileFailures> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileFailures"/> class.
     /// </summary>
     /// <param name="messages">Shows a failure.</param>
+    /// <param name="text">Words a failure.</param>
     /// <param name="logger">Where a failure is logged.</param>
-    public FileFailures(IMessageService messages, ILogger<FileFailures> logger)
+    public FileFailures(IMessageService messages, FailureText text, ILogger<FileFailures> logger)
     {
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
+        _text = text ?? throw new ArgumentNullException(nameof(text));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -41,7 +42,7 @@ public sealed class FileFailures
 
         _logger.LogWarning(exception, "Could not {Action} {Path}.", action, path);
 
-        return ShowAsync(action, path, ReasonFor(exception));
+        return ShowAsync(action, path, _text.ReasonFor(exception));
     }
 
     /// <summary>
@@ -53,15 +54,4 @@ public sealed class FileFailures
     /// <returns>A task that completes once the user has read it.</returns>
     public Task ShowAsync(string action, string path, string reason)
         => _messages.ShowErrorAsync($"Could not {action} {Path.GetFileName(path)}", reason);
-
-    private static string ReasonFor(Exception exception) => exception switch
-    {
-        DiagramFormatException { Error: DiagramFormatError.NotADiagram } => $"The file is not an {AppInfo.DisplayName} diagram.",
-        DiagramFormatException { Error: DiagramFormatError.NewerVersion } => $"It was saved by a newer version of {AppInfo.DisplayName}. Update the application to open it.",
-        DiagramFormatException { Error: DiagramFormatError.TooLarge } => "The file is too large to be a diagram.",
-        DiagramFormatException => "The file is damaged or is not a valid diagram.",
-        FileNotFoundException or DirectoryNotFoundException => "File not found.",
-        UnauthorizedAccessException => "You do not have permission to access this file.",
-        _ => exception.Message,
-    };
 }

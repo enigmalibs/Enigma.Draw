@@ -46,7 +46,7 @@ public sealed class ExportServicePngTests(HeadlessAvaloniaFixture fixture) : IDi
 
         ExportRenderer renderer = new(active, _theme, settings, new PngRenderer());
 
-        return (new ExportService(renderer, _prompts, new FileFailures(new FakeMessageService(), NullLogger<FileFailures>.Instance), _status), new CopyService(renderer, _clipboard, _status), settings, session);
+        return (new ExportService(renderer, _prompts, new FileFailures(new FakeMessageService(), new FailureText("/logs/app.log"), NullLogger<FileFailures>.Instance), _status), new CopyService(renderer, _clipboard, _status), settings, session);
     }
 
     [Fact]

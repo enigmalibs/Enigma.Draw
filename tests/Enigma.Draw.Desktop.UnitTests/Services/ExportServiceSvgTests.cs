@@ -41,7 +41,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     public ExportServiceSvgTests()
     {
         ExportRenderer renderer = new(_active, _theme, SettingsLoader.Load(_settingsFolder.PathOf(AppPaths.SettingsFileName)).Config, new PngRenderer());
-        _export = new ExportService(renderer, _prompts, new FileFailures(_messages, _logger), _status);
+        _export = new ExportService(renderer, _prompts, new FileFailures(_messages, new FailureText("/logs/app.log"), _logger), _status);
         _copy = new CopyService(renderer, _clipboard, _status);
         _active.TitleSource = () => "plan.edraw";
         _active.Current = _session;
