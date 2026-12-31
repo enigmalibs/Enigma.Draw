@@ -5,6 +5,7 @@ using System.Linq;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Core.Uml;
 
 namespace Enigma.Draw.Core.Editing;
@@ -746,8 +747,9 @@ public sealed class DiagramEditor
     }
 
     /// <summary>
-    /// Changes one unpinned shape, as one undo step. The result is rounded and its rotation normalized; it is
-    /// refused — nothing changes — when a side is below <see cref="Shape.MinSize"/> or a value is not finite.
+    /// Changes one unpinned shape, as one undo step. The result is rounded, its rotation normalized, and its
+    /// size and position kept within the limits of a file (<see cref="DiagramValidator.MaxSize"/>,
+    /// <see cref="DiagramValidator.MaxCoordinate"/>); it is refused — nothing changes — when a side is below <see cref="Shape.MinSize"/> or a value is not finite.
     /// </summary>
     /// <param name="id">The shape's id.</param>
     /// <param name="update">The change.</param>
@@ -762,7 +764,8 @@ public sealed class DiagramEditor
 
     /// <summary>
     /// Changes several shapes the same way, as one undo step. Pinned shapes and unknown ids are skipped.
-    /// Each result is rounded and its rotation normalized; a result with a side below
+    /// Each result is rounded, its rotation normalized, and its size and position kept within the limits of a
+    /// file; a result with a side below
     /// <see cref="Shape.MinSize"/> or a value that is not finite is refused for its shape alone, which
     /// stays as it was while the others change.
     /// </summary>
@@ -781,7 +784,7 @@ public sealed class DiagramEditor
             shape => targets.Contains(shape.Id) && !shape.Pinned ? Checked(update(shape)) : null));
     }
 
-    // A changed shape rounded, its rotation in [0, 360); null when it is invalid.
+    // A changed shape rounded, its rotation in [0, 360), within what a file keeps; null when it is invalid.
     private static Shape? Checked(Shape changed)
     {
         if (!double.IsFinite(changed.X) || !double.IsFinite(changed.Y) || !double.IsFinite(changed.Width)
@@ -795,10 +798,10 @@ public sealed class DiagramEditor
 
         return changed with
         {
-            X = GeometryRounding.Round(changed.X),
-            Y = GeometryRounding.Round(changed.Y),
-            Width = GeometryRounding.Round(changed.Width),
-            Height = GeometryRounding.Round(changed.Height),
+            X = GeometryRounding.Round(Math.Clamp(changed.X, -DiagramValidator.MaxCoordinate, DiagramValidator.MaxCoordinate)),
+            Y = GeometryRounding.Round(Math.Clamp(changed.Y, -DiagramValidator.MaxCoordinate, DiagramValidator.MaxCoordinate)),
+            Width = GeometryRounding.Round(Math.Min(changed.Width, DiagramValidator.MaxSize)),
+            Height = GeometryRounding.Round(Math.Min(changed.Height, DiagramValidator.MaxSize)),
             Rotation = rotation >= 360 ? 0 : rotation,
         };
     }

@@ -1,6 +1,6 @@
 # CODE-REVIEW-9098 — [Low] Out-of-range values not kept
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9098-edit-limits`
 **Run:** feature/2026-12-31-release-1-1-0

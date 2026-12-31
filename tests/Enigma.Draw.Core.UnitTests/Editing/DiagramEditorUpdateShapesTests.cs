@@ -1,6 +1,7 @@
 using System.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Serialization;
 using Xunit;
 
 namespace Enigma.Draw.Core.UnitTests.Editing;
@@ -69,5 +70,19 @@ public sealed class DiagramEditorUpdateShapesTests
 
         Assert.Equal(210.13, Shape("b").X);
         Assert.Equal(0, Shape("a").X);
+    }
+
+    [Theory]
+    [InlineData(5_000_000, 100, 1_000_000, 100)]
+    [InlineData(-5_000_000, 100, -1_000_000, 100)]
+    [InlineData(0, 5_000_000, 0, 100_000)]
+    public void AValueBeyondTheLimitsOfTheFile_IsClamped_AndReadBackAsItWasSaved(double place, double size, double expectedPlace, double expectedSize)
+    {
+        _editor.UpdateShape("a", shape => shape with { X = place, Y = place, Width = size, Height = size });
+
+        Shape changed = Shape("a");
+        Assert.Equal((expectedPlace, expectedPlace), (changed.X, changed.Y));
+        Assert.Equal((expectedSize, expectedSize), (changed.Width, changed.Height));
+        Assert.Equal(changed, DiagramSerializer.Deserialize(DiagramSerializer.Serialize(_editor.Document)).Shapes[0]);
     }
 }
