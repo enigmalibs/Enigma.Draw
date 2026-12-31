@@ -38,4 +38,21 @@ public sealed class PngSizingTests
     [Fact]
     public void ThePixelSize_IsRoundedUp()
         => Assert.Equal((199, 124), PngSizing.PixelSize(new Size2D(132.4, 82.1), 1.5));
+
+    [Theory]
+    [InlineData(1_900_000, 82)]
+    [InlineData(82, 1_900_000)]
+    [InlineData(2_100_000, 2_100_000)]
+    public void TheWidestDiagramAllowed_StillGivesAnImage_WithinTheLimits(double contentWidth, double contentHeight)
+    {
+        Size2D content = new(contentWidth, contentHeight);
+
+        double scale = PngSizing.Fit(content, 2);
+
+        (int width, int height) = PngSizing.PixelSize(content, scale);
+        Assert.InRange(scale, 0.001, 0.01);
+        Assert.InRange(width, 1, PngSizing.MaxSide);
+        Assert.InRange(height, 1, PngSizing.MaxSide);
+        Assert.InRange((long)width * height, 1, PngSizing.MaxPixels);
+    }
 }

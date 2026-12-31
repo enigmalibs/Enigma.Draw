@@ -23,7 +23,7 @@ public sealed record ExportImage(Bitmap Bitmap, double Scale, double RequestedSc
     /// <returns>The scale used when it is lower than the settings', else <paramref name="otherwise"/>.</returns>
     public string Describe(string verb, string otherwise)
         => Scale < RequestedScale
-            ? string.Create(CultureInfo.InvariantCulture, $"{verb} at {Scale:0.##}× — the diagram is too large for {RequestedScale:0.##}×")
+            ? string.Create(CultureInfo.InvariantCulture, $"{verb} at {Scale:0.####}× — the diagram is too large for {RequestedScale:0.##}×")
             : otherwise;
 
     /// <summary>

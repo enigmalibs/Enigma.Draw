@@ -3,8 +3,10 @@ using System.IO;
 using Avalonia.Media.Imaging;
 using Enigma.Configuration;
 using Enigma.Draw.Core.Editing;
+using Enigma.Draw.Core.Export;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Rendering;
+using Enigma.Draw.Core.Serialization;
 using Enigma.Draw.Core.Settings;
 using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.Services;
@@ -153,4 +155,21 @@ public sealed class ExportServicePngTests(HeadlessAvaloniaFixture fixture) : IDi
             Assert.Equal(PngSignature, File.ReadAllBytes(path)[..8]);
         });
     }
+
+    [Fact]
+    public void ADiagramAsWideAsAllowed_IsExported()
+        => fixture.RunAsync(async () =>
+        {
+            (ExportService export, _, _, DiagramSession session) = Create();
+            session.Editor.UpdateShape("a", shape => shape with { X = -DiagramValidator.MaxCoordinate });
+            session.Editor.UpdateShape("b", shape => shape with { X = DiagramValidator.MaxCoordinate });
+            string path = _folder.PathOf("widest.png");
+            _prompts.ExportPaths.Enqueue(path);
+
+            await export.ExportPngAsync(ExportScope.Diagram);
+
+            using Bitmap saved = new(path);
+            Assert.InRange(saved.PixelSize.Width, 16_000, PngSizing.MaxSide);
+            Assert.Equal("Exported at 0.0081× — the diagram is too large for 2×", _status.Current);
+        });
 }

@@ -1,6 +1,6 @@
 # CODE-REVIEW-2C72 — [Low] Very wide diagram fails as PNG
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-2c72-png-minimum-scale`
 **Run:** feature/2026-12-31-release-1-1-0
