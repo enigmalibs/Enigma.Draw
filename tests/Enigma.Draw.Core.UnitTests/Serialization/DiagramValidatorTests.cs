@@ -1,5 +1,8 @@
+using System;
+using Enigma.Draw.Core.Export;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
 using Xunit;
 
@@ -196,5 +199,27 @@ public sealed class DiagramValidatorTests
 
         Assert.Same(positioned, connector.Source);
         Assert.Null(connector.Target.Position);
+    }
+
+    [Fact]
+    public void AFreeEndFarAway_IsClampedLikeAShape_AndTheDiagramStillFitsAndExports()
+    {
+        DiagramDocument document = DiagramDocument.Empty with
+        {
+            Connectors = [new Connector { Id = "c", Source = ConnectorEnd.Free(new Point2D(-1e308, 20)), Target = ConnectorEnd.Free(new Point2D(1e308, 1e308)) }],
+        };
+
+        DiagramDocument normalized = DiagramValidator.Normalize(document);
+
+        Connector connector = Assert.Single(normalized.Connectors);
+        Assert.Equal(new Point2D(-1_000_000, 20), connector.Source.Point);
+        Assert.Equal(new Point2D(1_000_000, 1_000_000), connector.Target.Point);
+
+        Rect2D bounds = DiagramExport.ContentBounds(normalized, ApproximateTextMeasurer.Instance)!.Value;
+        Assert.True(double.IsFinite(bounds.X) && double.IsFinite(bounds.Width) && double.IsFinite(bounds.Height));
+
+        string svg = SvgExporter.Export(normalized, DiagramTheme.Light, ApproximateTextMeasurer.Instance, includeBackground: true)!;
+        Assert.DoesNotContain("NaN", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("Infinity", svg, StringComparison.Ordinal);
     }
 }

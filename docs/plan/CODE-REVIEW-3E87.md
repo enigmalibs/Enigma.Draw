@@ -1,6 +1,6 @@
 # CODE-REVIEW-3E87 — [Medium] Free connector ends unbounded
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3e87-free-end-limits`
 **Run:** feature/2026-12-31-release-1-1-0

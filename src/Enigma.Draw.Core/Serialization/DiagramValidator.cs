@@ -246,7 +246,11 @@ public static class DiagramValidator
 
         if (end.Point is { } point && double.IsFinite(point.X) && double.IsFinite(point.Y))
         {
-            return end.ShapeId is null && end.Position is null ? end : end with { ShapeId = null, Position = null };
+            Point2D within = new(Math.Clamp(point.X, -MaxCoordinate, MaxCoordinate), Math.Clamp(point.Y, -MaxCoordinate, MaxCoordinate));
+
+            return end.ShapeId is null && end.Position is null && within == point
+                ? end
+                : end with { ShapeId = null, Position = null, Point = within };
         }
 
         return null;
