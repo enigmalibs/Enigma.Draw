@@ -1,6 +1,6 @@
 # CODE-REVIEW-3C48 — [Low] Launcher entry breaks on odd paths
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3c48-launcher-paths`
 **Run:** feature/2026-12-31-release-1-1-0
