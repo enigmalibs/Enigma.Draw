@@ -1,6 +1,6 @@
 # CODE-REVIEW-E937 — [Medium] ExportService does too much
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e937-split-export`
 **Run:** feature/2026-12-31-release-1-1-0

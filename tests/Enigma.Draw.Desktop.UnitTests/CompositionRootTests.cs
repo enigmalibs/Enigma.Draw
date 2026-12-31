@@ -57,6 +57,8 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(UmlCommandsViewModel))]
     [InlineData(typeof(ExportCommandsViewModel))]
     [InlineData(typeof(IExportService))]
+    [InlineData(typeof(ICopyService))]
+    [InlineData(typeof(ExportRenderer))]
     [InlineData(typeof(PngRenderer))]
     [InlineData(typeof(ShortcutsViewModel))]
     [InlineData(typeof(System.Func<ShortcutsViewModel>))]

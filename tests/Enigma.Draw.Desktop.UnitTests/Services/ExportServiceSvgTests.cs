@@ -28,6 +28,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     private readonly FakeThemeService _theme = new();
     private readonly TempFolder _settingsFolder = new();
     private readonly ExportService _export;
+    private readonly CopyService _copy;
     private readonly DiagramSession _session = new(
         new DiagramEditor(DiagramDocument.Empty with
         {
@@ -37,15 +38,9 @@ public sealed class ExportServiceSvgTests : IDisposable
 
     public ExportServiceSvgTests()
     {
-        _export = new ExportService(
-            _active,
-            _prompts,
-            _clipboard,
-            _messages,
-            _status,
-            _theme,
-            SettingsLoader.Load(_settingsFolder.PathOf(AppPaths.SettingsFileName)).Config,
-            new PngRenderer());
+        ExportRenderer renderer = new(_active, _theme, SettingsLoader.Load(_settingsFolder.PathOf(AppPaths.SettingsFileName)).Config, new PngRenderer());
+        _export = new ExportService(renderer, _prompts, _messages, _status);
+        _copy = new CopyService(renderer, _clipboard, _status);
         _active.TitleSource = () => "plan.edraw";
         _active.Current = _session;
     }
@@ -78,7 +73,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     {
         _theme.IsDark = true;
 
-        await _export.CopySvgAsync();
+        await _copy.CopySvgAsync();
 
         Assert.Contains($"fill=\"{DiagramTheme.Dark.CanvasBackground.ToRgbHex()}\"", _clipboard.Text, StringComparison.Ordinal);
     }
@@ -120,22 +115,22 @@ public sealed class ExportServiceSvgTests : IDisposable
         _active.Current = new DiagramSession(new DiagramEditor(DiagramDocument.Empty), ApproximateTextMeasurer.Instance);
 
         await _export.ExportSvgAsync(ExportScope.Diagram);
-        await _export.CopySvgAsync();
+        await _copy.CopySvgAsync();
 
         Assert.Null(_prompts.LastExport);
         Assert.Empty(_clipboard.Texts);
-        Assert.Equal(ExportService.NothingToExport, _status.Current);
+        Assert.Equal(ExportRenderer.NothingToExport, _status.Current);
     }
 
     [Fact]
     public async Task Copy_PutsTheSelectionOrTheDiagramOnTheClipboard()
     {
-        await _export.CopySvgAsync();
+        await _copy.CopySvgAsync();
         Assert.Equal(["Alpha", "Beta"], Texts(_clipboard.Text!));
         Assert.Equal("Copied as SVG", _status.Current);
 
         _session.Editor.Select(["a"]);
-        await _export.CopySvgAsync();
+        await _copy.CopySvgAsync();
         Assert.Equal(["Alpha"], Texts(_clipboard.Text!));
     }
 
@@ -144,7 +139,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     {
         _clipboard.Throws = new ExternalException("busy");
 
-        await _export.CopySvgAsync();
+        await _copy.CopySvgAsync();
 
         Assert.Equal("The clipboard is not available", _status.Current);
     }
@@ -160,7 +155,7 @@ public sealed class ExportServiceSvgTests : IDisposable
         await _export.ExportSvgAsync(ExportScope.Diagram);
         Assert.Contains("Typed 1", Texts(File.ReadAllText(path)));
 
-        await _export.CopySvgAsync();
+        await _copy.CopySvgAsync();
         Assert.Equal(2, step);
     }
 }
