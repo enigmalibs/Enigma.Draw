@@ -291,7 +291,8 @@ public sealed class WorkspaceViewModel : ObservableObject
 
         _active.CommitPendingInput();
 
-        if (tab.IsDirty)
+        // Again after a save: an edit made while it was being written is not in the file.
+        while (tab.IsDirty && Tabs.Contains(tab))
         {
             ActiveTab = tab;
 
@@ -301,6 +302,9 @@ public sealed class WorkspaceViewModel : ObservableObject
                     return false;
                 case UnsavedChangesChoice.Save when !await SaveAsync(tab):
                     return false;
+                case UnsavedChangesChoice.Discard:
+                    Remove(tab);
+                    return true;
             }
         }
 
@@ -330,6 +334,13 @@ public sealed class WorkspaceViewModel : ObservableObject
     private void Remove(DocumentTabViewModel tab)
     {
         int index = Tabs.IndexOf(tab);
+
+        // Another command closed it while this one was saving.
+        if (index < 0)
+        {
+            return;
+        }
+
         bool wasActive = ReferenceEquals(ActiveTab, tab);
 
         Tabs.RemoveAt(index);

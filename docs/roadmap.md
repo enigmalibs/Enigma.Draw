@@ -70,7 +70,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-8D27 | [Critical] Save loses text being typed    | DONE   | docs/plan/CODE-REVIEW-8D27.md |
 | CODE-REVIEW-287A | [High] Unknown enum value breaks drawing  | DONE   | docs/plan/CODE-REVIEW-287A.md |
 | CODE-REVIEW-7EB2 | [High] Save As onto a file already open   | DONE   | docs/plan/CODE-REVIEW-7EB2.md |
-| CODE-REVIEW-8A99 | [High] Close drops edits during a save    | TODO   | docs/plan/CODE-REVIEW-8A99.md |
+| CODE-REVIEW-8A99 | [High] Close drops edits during a save    | DONE   | docs/plan/CODE-REVIEW-8A99.md |
 | CODE-REVIEW-2F35 | [High] Save resets mode and symlinks      | TODO   | docs/plan/CODE-REVIEW-2F35.md |
 | CODE-REVIEW-E937 | [Medium] ExportService does too much      | TODO   | docs/plan/CODE-REVIEW-E937.md |
 | CODE-REVIEW-7000 | [Medium] Export failures are not logged   | TODO   | docs/plan/CODE-REVIEW-7000.md |

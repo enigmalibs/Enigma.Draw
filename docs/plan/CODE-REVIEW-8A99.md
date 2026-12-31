@@ -1,6 +1,6 @@
 # CODE-REVIEW-8A99 — [High] Close drops edits during a save
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-8a99-close-during-save`
 **Run:** feature/2026-12-31-release-1-1-0
