@@ -322,7 +322,7 @@ public sealed class WorkspaceViewModelTests
         FakeDiagramStore store = new();
         FakeUnsavedChangesPrompt unsaved = new();
         WorkspaceViewModel workspace = new(
-            new DocumentFiles(store, new FakeMessageService(), new StatusMessages(), NullLogger<DocumentFiles>.Instance),
+            new DocumentFiles(store, new FileFailures(new FakeMessageService(), NullLogger<FileFailures>.Instance), new StatusMessages()),
             new DiagramSessionFactory(ApproximateTextMeasurer.Instance),
             new FakeFilePrompts(),
             unsaved,

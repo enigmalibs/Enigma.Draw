@@ -11,6 +11,7 @@ using Enigma.Draw.Core.Settings;
 using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Enigma.Draw.Desktop.UnitTests.Services;
@@ -24,6 +25,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     private readonly FakeFilePrompts _prompts = new();
     private readonly FakeClipboardService _clipboard = new();
     private readonly FakeMessageService _messages = new();
+    private readonly RecordingLogger<FileFailures> _logger = new();
     private readonly StatusMessages _status = new();
     private readonly FakeThemeService _theme = new();
     private readonly TempFolder _settingsFolder = new();
@@ -39,7 +41,7 @@ public sealed class ExportServiceSvgTests : IDisposable
     public ExportServiceSvgTests()
     {
         ExportRenderer renderer = new(_active, _theme, SettingsLoader.Load(_settingsFolder.PathOf(AppPaths.SettingsFileName)).Config, new PngRenderer());
-        _export = new ExportService(renderer, _prompts, _messages, _status);
+        _export = new ExportService(renderer, _prompts, new FileFailures(_messages, _logger), _status);
         _copy = new CopyService(renderer, _clipboard, _status);
         _active.TitleSource = () => "plan.edraw";
         _active.Current = _session;
@@ -107,6 +109,10 @@ public sealed class ExportServiceSvgTests : IDisposable
         await _export.ExportSvgAsync(ExportScope.Diagram);
 
         Assert.Equal("Could not export plan.svg", Assert.Single(_messages.Errors).Title);
+        (LogLevel level, string message, Exception? exception) = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.StartsWith("Could not export ", message, StringComparison.Ordinal);
+        Assert.IsType<DirectoryNotFoundException>(exception);
     }
 
     [Fact]

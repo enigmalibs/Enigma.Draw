@@ -9,6 +9,7 @@ using Enigma.Draw.Core.Settings;
 using Enigma.Draw.Desktop.Rendering;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Enigma.Draw.Desktop.UnitTests.Services;
@@ -43,7 +44,7 @@ public sealed class ExportServicePngTests(HeadlessAvaloniaFixture fixture) : IDi
 
         ExportRenderer renderer = new(active, _theme, settings, new PngRenderer());
 
-        return (new ExportService(renderer, _prompts, new FakeMessageService(), _status), new CopyService(renderer, _clipboard, _status), settings, session);
+        return (new ExportService(renderer, _prompts, new FileFailures(new FakeMessageService(), NullLogger<FileFailures>.Instance), _status), new CopyService(renderer, _clipboard, _status), settings, session);
     }
 
     [Fact]

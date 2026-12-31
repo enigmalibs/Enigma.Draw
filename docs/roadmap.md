@@ -73,7 +73,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-8A99 | [High] Close drops edits during a save    | DONE   | docs/plan/CODE-REVIEW-8A99.md |
 | CODE-REVIEW-2F35 | [High] Save resets mode and symlinks      | DONE   | docs/plan/CODE-REVIEW-2F35.md |
 | CODE-REVIEW-E937 | [Medium] ExportService does too much      | DONE   | docs/plan/CODE-REVIEW-E937.md |
-| CODE-REVIEW-7000 | [Medium] Export failures are not logged   | TODO   | docs/plan/CODE-REVIEW-7000.md |
+| CODE-REVIEW-7000 | [Medium] Export failures are not logged   | DONE   | docs/plan/CODE-REVIEW-7000.md |
 | CODE-REVIEW-6D00 | [Medium] Failed export truncates the file | TODO   | docs/plan/CODE-REVIEW-6D00.md |
 | CODE-REVIEW-1F97 | [Medium] Window close failure goes unseen | TODO   | docs/plan/CODE-REVIEW-1F97.md |
 | CODE-REVIEW-4308 | [Medium] SVG export can be malformed      | TODO   | docs/plan/CODE-REVIEW-4308.md |

@@ -14,7 +14,7 @@ internal sealed class WorkspaceHarness : IDisposable
 {
     public WorkspaceHarness()
     {
-        Files = new DocumentFiles(Store, Messages, Status, NullLogger<DocumentFiles>.Instance);
+        Files = new DocumentFiles(Store, new FileFailures(Messages, NullLogger<FileFailures>.Instance), Status);
         Workspace = new WorkspaceViewModel(Files, new DiagramSessionFactory(ApproximateTextMeasurer.Instance), Prompts, Unsaved, Active);
     }
 

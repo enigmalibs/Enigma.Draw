@@ -38,6 +38,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(StatusMessages))]
     [InlineData(typeof(WorkspaceViewModel))]
     [InlineData(typeof(StatusBarViewModel))]
+    [InlineData(typeof(FileFailures))]
     [InlineData(typeof(IDocumentFiles))]
     [InlineData(typeof(IFilePrompts))]
     [InlineData(typeof(IUnsavedChangesPrompt))]

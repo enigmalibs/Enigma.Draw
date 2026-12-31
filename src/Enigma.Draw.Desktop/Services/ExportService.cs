@@ -15,7 +15,7 @@ public sealed class ExportService : IExportService
 
     private readonly ExportRenderer _renderer;
     private readonly IFilePrompts _prompts;
-    private readonly IMessageService _messages;
+    private readonly FileFailures _failures;
     private readonly StatusMessages _status;
 
     /// <summary>
@@ -23,13 +23,13 @@ public sealed class ExportService : IExportService
     /// </summary>
     /// <param name="renderer">Draws the diagram.</param>
     /// <param name="prompts">Asks where to write a file.</param>
-    /// <param name="messages">Reports a file that could not be written.</param>
+    /// <param name="failures">Reports a file that could not be written.</param>
     /// <param name="status">Tells what was done.</param>
-    public ExportService(ExportRenderer renderer, IFilePrompts prompts, IMessageService messages, StatusMessages status)
+    public ExportService(ExportRenderer renderer, IFilePrompts prompts, FileFailures failures, StatusMessages status)
     {
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
         _prompts = prompts ?? throw new ArgumentNullException(nameof(prompts));
-        _messages = messages ?? throw new ArgumentNullException(nameof(messages));
+        _failures = failures ?? throw new ArgumentNullException(nameof(failures));
         _status = status ?? throw new ArgumentNullException(nameof(status));
     }
 
@@ -94,7 +94,7 @@ public sealed class ExportService : IExportService
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            await _messages.ShowErrorAsync($"Could not export {Path.GetFileName(path)}", exception.Message);
+            await _failures.ReportAsync("export", path, exception);
 
             return false;
         }

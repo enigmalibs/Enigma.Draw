@@ -1,13 +1,13 @@
 # CODE-REVIEW-7000 — [Medium] Export failures are not logged
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7000-log-export-failures`
 **Run:** feature/2026-12-31-release-1-1-0
 
 ## Objective
 
-A failed export or copy leaves a trace in the log.
+A failed export leaves a trace in the log.
 
 ## Finding
 
@@ -15,12 +15,11 @@ A failed export or copy leaves a trace in the log.
 
 **Locations**
 
-- `src/Enigma.Draw.Desktop/Services/ExportService.cs:134`
-- `src/Enigma.Draw.Desktop/Services/ExportService.cs:213`
 - `src/Enigma.Draw.Desktop/Services/ExportService.cs:235`
-- src/Enigma.Draw.Desktop/ViewModels/EditCommandsViewModel.cs (`ToClipboardAsync`, `PasteAsync`)
 
-**Why it matters** — opening and saving log their failures; exporting, copying and pasting show a message and discard the exception, so a report from a user cannot be explained.
+**Why it matters** — opening and saving log their failures; exporting shows a message and discards the exception, so a report from a user cannot be explained.
+
+**Corrected while building** — the finding also named the copies and the paste. `ClipboardService` logs those failures itself, so there was nothing to fix there.
 
 **Evidence** — by reading.
 
@@ -35,7 +34,7 @@ A failed export or copy leaves a trace in the log.
 
 ## Acceptance criteria
 
-- Each handled export, copy and paste failure writes one warning with its exception.
+- Each handled export failure writes one warning with its exception.
 - `dotnet build Enigma.Draw.slnx` has no warning and the whole suite passes.
 
 ## Out of scope
