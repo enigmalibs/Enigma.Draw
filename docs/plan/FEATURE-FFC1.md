@@ -1,6 +1,6 @@
 # FEATURE-FFC1 — Enigma.Avalonia.Desktop 1.4.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-ffc1-enigma-avalonia-1-4-0`
 **Run:** feature/2026-12-31-release-1-1-0
