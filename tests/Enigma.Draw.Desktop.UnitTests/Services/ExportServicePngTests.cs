@@ -133,4 +133,24 @@ public sealed class ExportServicePngTests(HeadlessAvaloniaFixture fixture) : IDi
             await copy.CopySvgAsync();
             Assert.Contains(DiagramTheme.Dark.CanvasBackground.ToRgbHex(), _clipboard.Text, StringComparison.Ordinal);
         });
+
+    [Fact]
+    public void AnExistingFile_IsReplaced_NotOverwrittenInPlace()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not replace a file that is open.");
+
+        fixture.RunAsync(async () =>
+        {
+            (ExportService export, _, _, _) = Create();
+            string path = _folder.PathOf("plan.png");
+            File.WriteAllText(path, "the previous export");
+            _prompts.ExportPaths.Enqueue(path);
+
+            using StreamReader previous = new(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            await export.ExportPngAsync(ExportScope.Diagram);
+
+            Assert.Equal("the previous export", previous.ReadToEnd());
+            Assert.Equal(PngSignature, File.ReadAllBytes(path)[..8]);
+        });
+    }
 }

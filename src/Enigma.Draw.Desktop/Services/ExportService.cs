@@ -1,8 +1,10 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using Enigma.Draw.Core.Files;
 
 namespace Enigma.Draw.Desktop.Services;
 
@@ -47,9 +49,9 @@ public sealed class ExportService : IExportService
             return;
         }
 
-        string svg = _renderer.ToSvg(drawing);
+        byte[] svg = Utf8WithoutBom.GetBytes(_renderer.ToSvg(drawing));
 
-        if (await TryWriteAsync(path, () => File.WriteAllTextAsync(path, svg, Utf8WithoutBom)))
+        if (await TryWriteAsync(path, (stream, token) => stream.WriteAsync(svg, token).AsTask()))
         {
             _status.Show($"Exported {path}");
         }
@@ -73,9 +75,9 @@ public sealed class ExportService : IExportService
 
         if (await TryWriteAsync(
             path,
-            () =>
+            (stream, _) =>
             {
-                image.Bitmap.Save(path, PngBitmapEncoderOptions.Default);
+                image.Bitmap.Save(stream, PngBitmapEncoderOptions.Default);
 
                 return Task.CompletedTask;
             }))
@@ -84,11 +86,11 @@ public sealed class ExportService : IExportService
         }
     }
 
-    private async Task<bool> TryWriteAsync(string path, Func<Task> write)
+    private async Task<bool> TryWriteAsync(string path, Func<Stream, CancellationToken, Task> write)
     {
         try
         {
-            await write();
+            await AtomicFile.WriteAsync(path, write);
 
             return true;
         }

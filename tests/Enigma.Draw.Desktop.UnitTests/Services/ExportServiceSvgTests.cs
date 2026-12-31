@@ -164,4 +164,21 @@ public sealed class ExportServiceSvgTests : IDisposable
         await _copy.CopySvgAsync();
         Assert.Equal(2, step);
     }
+
+    // Written beside the old file and moved over it: whoever has the old one open still reads all of it.
+    [Fact]
+    public async Task AnExistingFile_IsReplaced_NotOverwrittenInPlace()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not replace a file that is open.");
+        string path = _folder.PathOf("plan.svg");
+        await File.WriteAllTextAsync(path, "the previous export", TestContext.Current.CancellationToken);
+        _prompts.ExportPaths.Enqueue(path);
+
+        using StreamReader previous = new(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        await _export.ExportSvgAsync(ExportScope.Diagram);
+
+        Assert.Equal("the previous export", await previous.ReadToEndAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(["Alpha", "Beta"], Texts(File.ReadAllText(path)));
+        Assert.Single(Directory.GetFiles(_folder.Root));
+    }
 }

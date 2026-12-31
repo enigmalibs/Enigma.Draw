@@ -1,6 +1,6 @@
 # CODE-REVIEW-6D00 — [Medium] Failed export truncates the file
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-6d00-atomic-export`
 **Run:** feature/2026-12-31-release-1-1-0
