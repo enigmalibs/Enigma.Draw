@@ -118,9 +118,12 @@ public static class ServiceCollectionExtensions
 
             // The documents: files on disk, the pickers, the unsaved-changes question.
             services.AddSingleton<IDiagramStore>(_ => new DiagramFileStore());
+            services.AddSingleton<FileFailures>();
             services.AddSingleton<IDocumentFiles, DocumentFiles>();
             services.AddSingleton<IFilePrompts, FilePrompts>();
             services.AddSingleton<IExportService, ExportService>();
+            services.AddSingleton<ICopyService, CopyService>();
+            services.AddSingleton<ExportRenderer>();
             services.AddSingleton<PngRenderer>();
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
             services.AddSingleton<IIconPicker, IconPicker>();

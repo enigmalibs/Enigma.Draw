@@ -112,4 +112,16 @@ public sealed class SvgDrawingSurfaceTests
             _svg.ToString(),
             System.StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("a\u000Bb\u0000c\u001F\uFFFE", "abc")]
+    [InlineData("tab\tline\nend", "tab\tline\nend")]
+    [InlineData("\U0001F600 é", "\U0001F600 é")]
+    public void Escape_LeavesOutWhatXmlDoesNotAllow(string text, string expected)
+        => Assert.Equal(expected, SvgDrawingSurface.Escape(text));
+
+    // Not theory data: an attribute cannot hold half a surrogate pair.
+    [Fact]
+    public void Escape_LeavesOutHalfASurrogatePair()
+        => Assert.Equal(" alone ", SvgDrawingSurface.Escape("\uD83D alone \uDE00"));
 }

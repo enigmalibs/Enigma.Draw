@@ -25,6 +25,26 @@ public partial class InspectorView : UserControl
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
+    /// <summary>
+    /// Puts what is typed in the field that has the focus into the document. The caret stays in the field,
+    /// so that typing goes on there.
+    /// </summary>
+    internal void CommitPendingInput()
+    {
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox box || !this.IsVisualAncestorOf(box))
+        {
+            return;
+        }
+
+        // A field hands its value over when it loses the focus.
+        FocusCanvas();
+
+        if (box.IsAttachedToVisualTree() && box.IsEffectivelyVisible)
+        {
+            box.Focus();
+        }
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || e.Source is not Visual source || source.FindAncestorOfType<DoubleEditor>(includeSelf: true) is null)
@@ -32,6 +52,12 @@ public partial class InspectorView : UserControl
             return;
         }
 
+        FocusCanvas();
+        e.Handled = true;
+    }
+
+    private void FocusCanvas()
+    {
         DiagramCanvas? canvas = TopLevel.GetTopLevel(this)?
             .GetVisualDescendants()
             .OfType<DiagramCanvas>()
@@ -46,7 +72,5 @@ public partial class InspectorView : UserControl
         {
             TopLevel.GetTopLevel(this)?.Focus();
         }
-
-        e.Handled = true;
     }
 }

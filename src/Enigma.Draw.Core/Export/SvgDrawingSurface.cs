@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Xml;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Rendering;
 
@@ -120,7 +121,9 @@ public sealed class SvgDrawingSurface : IDrawingSurface
     }
 
     /// <summary>
-    /// Escapes a text for an element's content or a double-quoted attribute.
+    /// Escapes a text for an element's content or a double-quoted attribute. The characters XML 1.0 does not
+    /// allow, even escaped, are left out: a pasted text may hold some, and one is enough for a reader to
+    /// refuse the whole file.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns><c>&amp;</c>, <c>&lt;</c>, <c>&gt;</c> and <c>"</c> escaped.</returns>
@@ -128,10 +131,32 @@ public sealed class SvgDrawingSurface : IDrawingSurface
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        return text.Replace("&", "&amp;", StringComparison.Ordinal)
+        return Allowed(text)
+            .Replace("&", "&amp;", StringComparison.Ordinal)
             .Replace("<", "&lt;", StringComparison.Ordinal)
             .Replace(">", "&gt;", StringComparison.Ordinal)
             .Replace("\"", "&quot;", StringComparison.Ordinal);
+    }
+
+    private static string Allowed(string text)
+    {
+        StringBuilder allowed = new(text.Length);
+
+        for (int index = 0; index < text.Length; index++)
+        {
+            char character = text[index];
+
+            if (XmlConvert.IsXmlChar(character))
+            {
+                allowed.Append(character);
+            }
+            else if (index + 1 < text.Length && char.IsSurrogatePair(character, text[index + 1]))
+            {
+                allowed.Append(character).Append(text[++index]);
+            }
+        }
+
+        return allowed.Length == text.Length ? text : allowed.ToString();
     }
 
     private static string N(double value) => PathData.FormatNumber(value);

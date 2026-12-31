@@ -148,4 +148,26 @@ public sealed class SvgExporterTests
             string.Join(' ', new[] { bounds.X, bounds.Y, bounds.Width, bounds.Height }.Select(PathData.FormatNumber)),
             root.Attribute("viewBox")!.Value);
     }
+
+    [Fact]
+    public void AControlCharacterInAnyText_LeavesTheFileWellFormed()
+    {
+        const string Text = "a\u000Bb";
+        DiagramDocument document = DiagramDocument.Empty with
+        {
+            Shapes =
+            [
+                new GeometricShape { Id = "a", Text = Text, FontFamily = Text },
+                new UmlClassifierShape { Id = "b", X = 300, Name = Text, Attributes = [new UmlMember { Signature = Text }] },
+            ],
+            Connectors =
+            [
+                new Connector { Id = "c", Source = new ConnectorEnd { ShapeId = "a" }, Target = new ConnectorEnd { ShapeId = "b" }, Label = Text },
+            ],
+        };
+
+        XElement root = Export(document);
+
+        Assert.Equal(4, root.Descendants(Svg + "text").Count(text => text.Value == "ab"));
+    }
 }

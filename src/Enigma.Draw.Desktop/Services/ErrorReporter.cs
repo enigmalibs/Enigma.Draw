@@ -14,16 +14,19 @@ namespace Enigma.Draw.Desktop.Services;
 public sealed class ErrorReporter : IErrorReporter
 {
     private readonly IInfoBarService _infoBars;
+    private readonly FailureText _text;
     private readonly ILogger<ErrorReporter> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ErrorReporter"/> class.
     /// </summary>
     /// <param name="infoBars">The InfoBar host.</param>
+    /// <param name="text">Words the error.</param>
     /// <param name="logger">Where the exception is logged.</param>
-    public ErrorReporter(IInfoBarService infoBars, ILogger<ErrorReporter> logger)
+    public ErrorReporter(IInfoBarService infoBars, FailureText text, ILogger<ErrorReporter> logger)
     {
         _infoBars = infoBars ?? throw new ArgumentNullException(nameof(infoBars));
+        _text = text ?? throw new ArgumentNullException(nameof(text));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -37,22 +40,22 @@ public sealed class ErrorReporter : IErrorReporter
         // The bar belongs to the UI thread; a report may come from the finalizer or the thread pool.
         if (Dispatcher.UIThread.CheckAccess())
         {
-            Show(exception);
+            Show();
         }
         else
         {
-            Dispatcher.UIThread.Post(() => Show(exception));
+            Dispatcher.UIThread.Post(Show);
         }
     }
 
     // Started, not awaited: the task completes when the user dismisses the bar. A failure to show it —
     // no host yet — is logged rather than reported again, which could only loop.
-    private void Show(Exception exception)
+    private void Show()
     {
         Task shown = _infoBars.ShowAsync(bar =>
         {
             bar.Title = "Something went wrong";
-            bar.Message = exception.Message;
+            bar.Message = _text.Unexpected;
             bar.Severity = InfoBarSeverity.Error;
         });
 

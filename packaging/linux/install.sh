@@ -35,6 +35,23 @@ step() {
     printf '  %s\n' "$1"
 }
 
+# Quotes a text as one argument of a desktop entry's Exec key. Inside the quotes, a backslash goes
+# before each of " ` $ \, a % is doubled because it starts a field code, and the backslashes are then
+# doubled once more because every value of the file is a string with escapes of its own.
+# The replacements are quoted: from bash 5.2 on, a bare & in one stands for the text matched.
+quote_exec() {
+    local text=$1
+
+    text=${text//\\/'\\'}
+    text=${text//\"/'\"'}
+    text=${text//\`/'\`'}
+    text=${text//\$/'\$'}
+    text=${text//%/'%%'}
+    text=${text//\\/'\\'}
+
+    printf '"%s"' "${text}"
+}
+
 usage() {
     cat <<'USAGE'
 Usage: install.sh [options]
@@ -46,7 +63,7 @@ Options:
   --from DIR              Install an already-published directory instead of building one.
                           DIR must contain the Enigma.Draw.Desktop launcher.
   --framework-dependent   Build against an installed .NET 10 runtime instead of bundling
-                          one: about 37 MB rather than 116 MB, but the machine then needs
+                          one: about 34 MB rather than 114 MB, but the machine then needs
                           the runtime somewhere the application can find it.
   --rid RID               Build for this runtime identifier (default: this machine's).
   -h, --help              Show this and exit.
@@ -210,7 +227,7 @@ mkdir -p -- "${desktop_dir}"
 # set and does nothing at all when clicked in the launcher, which starts it from a bare
 # environment. Where that is the case, the entry carries the location with it.
 
-exec_value="\"${launcher}\""
+exec_value=$(quote_exec "${launcher}")
 
 # Read from the installed tree rather than from the flag, because --from takes a directory
 # somebody else published and says nothing about how: a self-contained publish carries the
@@ -225,7 +242,7 @@ fi
 if [[ ${bundles_runtime} != true ]] && [[ ! -d /usr/share/dotnet ]] && ! compgen -G '/etc/dotnet/install_location*' > /dev/null; then
     if dotnet_bin=$(command -v dotnet 2>/dev/null); then
         dotnet_root=$(dirname -- "$(readlink -f -- "${dotnet_bin}")")
-        exec_value="env DOTNET_ROOT=\"${dotnet_root}\" ${exec_value}"
+        exec_value="env $(quote_exec "DOTNET_ROOT=${dotnet_root}") ${exec_value}"
         step "Pinning DOTNET_ROOT=${dotnet_root} in the entry: the runtime is not where a launcher would look"
     else
         printf '  Warning: this is a framework-dependent build and no .NET runtime was found in a\n'
@@ -233,11 +250,18 @@ if [[ ${bundles_runtime} != true ]] && [[ ! -d /usr/share/dotnet ]] && ! compgen
     fi
 fi
 
+# GLib looks for the program before it turns %% back into %, and so finds none under a path that
+# holds a %. It expands the arguments properly: env then starts the application.
+if [[ ${launcher} = *%* && ${exec_value} != env\ * ]]; then
+    exec_value="env ${exec_value}"
+fi
+
 # Substituted in bash rather than with sed: an installation path is arbitrary text, and there is
 # no sed delimiter that a path cannot contain. The launcher is quoted because the Exec key is
 # word-split, so a home directory with a space in it would otherwise become two arguments.
 while IFS= read -r line; do
-    printf '%s\n' "${line//@EXEC@/${exec_value}}"
+    line=${line//@EXEC@/"${exec_value}"}
+    printf '%s\n' "${line}"
 done < "${template}" > "${desktop_file}"
 
 chmod 0644 -- "${desktop_file}"

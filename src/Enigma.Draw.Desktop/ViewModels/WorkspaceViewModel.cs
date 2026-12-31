@@ -74,6 +74,14 @@ public sealed class WorkspaceViewModel : ObservableObject
         get;
         set
         {
+            if (ReferenceEquals(field, value))
+            {
+                return;
+            }
+
+            // The text being typed belongs to the tab that is left.
+            _active.CommitPendingInput();
+
             if (SetProperty(ref field, value))
             {
                 _active.TitleSource = value is null ? null : () => value.Title;
@@ -234,18 +242,30 @@ public sealed class WorkspaceViewModel : ObservableObject
             return false;
         }
 
-        if (!await WriteAsync(tab, path))
+        string fullPath = Path.GetFullPath(path);
+
+        // Two tabs on one file would each overwrite what the other saved.
+        if (FindTab(fullPath) is { } other && other != tab)
+        {
+            await _files.ReportOpenElsewhereAsync(fullPath);
+
+            return false;
+        }
+
+        if (!await WriteAsync(tab, fullPath))
         {
             return false;
         }
 
-        tab.FilePath = Path.GetFullPath(path);
+        tab.FilePath = fullPath;
 
         return true;
     }
 
     private async Task<bool> WriteAsync(DocumentTabViewModel tab, string path)
     {
+        _active.CommitPendingInput();
+
         // The document as it is when the write starts is the one marked saved.
         DiagramDocument document = tab.Session.Editor.Document;
 
@@ -269,7 +289,10 @@ public sealed class WorkspaceViewModel : ObservableObject
             return true;
         }
 
-        if (tab.IsDirty)
+        _active.CommitPendingInput();
+
+        // Again after a save: an edit made while it was being written is not in the file.
+        while (tab.IsDirty && Tabs.Contains(tab))
         {
             ActiveTab = tab;
 
@@ -279,6 +302,9 @@ public sealed class WorkspaceViewModel : ObservableObject
                     return false;
                 case UnsavedChangesChoice.Save when !await SaveAsync(tab):
                     return false;
+                case UnsavedChangesChoice.Discard:
+                    Remove(tab);
+                    return true;
             }
         }
 
@@ -308,6 +334,13 @@ public sealed class WorkspaceViewModel : ObservableObject
     private void Remove(DocumentTabViewModel tab)
     {
         int index = Tabs.IndexOf(tab);
+
+        // Another command closed it while this one was saving.
+        if (index < 0)
+        {
+            return;
+        }
+
         bool wasActive = ReferenceEquals(ActiveTab, tab);
 
         Tabs.RemoveAt(index);

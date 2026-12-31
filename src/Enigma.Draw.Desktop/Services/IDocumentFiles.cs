@@ -22,4 +22,11 @@ public interface IDocumentFiles
     /// <param name="document">The document.</param>
     /// <returns>Whether the file was written.</returns>
     Task<bool> TrySaveAsync(string path, DiagramDocument document);
+
+    /// <summary>
+    /// Tells the user that a diagram cannot be saved as a file another tab has open.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <returns>A task that completes once the user has read it.</returns>
+    Task ReportOpenElsewhereAsync(string path);
 }

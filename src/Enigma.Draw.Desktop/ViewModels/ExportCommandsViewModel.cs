@@ -14,19 +14,21 @@ public sealed class ExportCommandsViewModel
     /// <summary>
     /// Initializes a new instance of the <see cref="ExportCommandsViewModel"/> class.
     /// </summary>
-    /// <param name="export">Does the exporting.</param>
+    /// <param name="export">Writes the files.</param>
+    /// <param name="copy">Fills the clipboard.</param>
     /// <param name="active">The active document.</param>
-    public ExportCommandsViewModel(IExportService export, ActiveSession active)
+    public ExportCommandsViewModel(IExportService export, ICopyService copy, ActiveSession active)
     {
         ArgumentNullException.ThrowIfNull(export);
+        ArgumentNullException.ThrowIfNull(copy);
         _active = active ?? throw new ArgumentNullException(nameof(active));
 
         ExportDiagramSvgCommand = new AsyncRelayCommand(() => export.ExportSvgAsync(ExportScope.Diagram), () => _active.Current is not null);
         ExportSelectionSvgCommand = new AsyncRelayCommand(() => export.ExportSvgAsync(ExportScope.Selection), () => _active.Current?.Editor.Selection.Count > 0);
-        CopyAsSvgCommand = new AsyncRelayCommand(export.CopySvgAsync, () => _active.Current is not null);
+        CopyAsSvgCommand = new AsyncRelayCommand(copy.CopySvgAsync, () => _active.Current is not null);
         ExportDiagramPngCommand = new AsyncRelayCommand(() => export.ExportPngAsync(ExportScope.Diagram), () => _active.Current is not null);
         ExportSelectionPngCommand = new AsyncRelayCommand(() => export.ExportPngAsync(ExportScope.Selection), () => _active.Current?.Editor.Selection.Count > 0);
-        CopyAsPngCommand = new AsyncRelayCommand(export.CopyPngAsync, () => _active.Current is not null);
+        CopyAsPngCommand = new AsyncRelayCommand(copy.CopyPngAsync, () => _active.Current is not null);
 
         AsyncRelayCommand[] all = [ExportDiagramSvgCommand, ExportSelectionSvgCommand, CopyAsSvgCommand, ExportDiagramPngCommand, ExportSelectionPngCommand, CopyAsPngCommand];
         _active.StateChanged += (_, _) =>

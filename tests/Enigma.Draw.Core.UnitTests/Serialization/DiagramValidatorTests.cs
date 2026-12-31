@@ -1,6 +1,11 @@
+using System;
+using System.Collections.Immutable;
+using Enigma.Draw.Core.Export;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
+using Enigma.Draw.Core.Rendering;
 using Enigma.Draw.Core.Serialization;
+using Enigma.Draw.Core.Uml;
 using Xunit;
 
 namespace Enigma.Draw.Core.UnitTests.Serialization;
@@ -196,5 +201,55 @@ public sealed class DiagramValidatorTests
 
         Assert.Same(positioned, connector.Source);
         Assert.Null(connector.Target.Position);
+    }
+
+    [Fact]
+    public void AFreeEndFarAway_IsClampedLikeAShape_AndTheDiagramStillFitsAndExports()
+    {
+        DiagramDocument document = DiagramDocument.Empty with
+        {
+            Connectors = [new Connector { Id = "c", Source = ConnectorEnd.Free(new Point2D(-1e308, 20)), Target = ConnectorEnd.Free(new Point2D(1e308, 1e308)) }],
+        };
+
+        DiagramDocument normalized = DiagramValidator.Normalize(document);
+
+        Connector connector = Assert.Single(normalized.Connectors);
+        Assert.Equal(new Point2D(-1_000_000, 20), connector.Source.Point);
+        Assert.Equal(new Point2D(1_000_000, 1_000_000), connector.Target.Point);
+
+        Rect2D bounds = DiagramExport.ContentBounds(normalized, ApproximateTextMeasurer.Instance)!.Value;
+        Assert.True(double.IsFinite(bounds.X) && double.IsFinite(bounds.Width) && double.IsFinite(bounds.Height));
+
+        string svg = SvgExporter.Export(normalized, DiagramTheme.Light, ApproximateTextMeasurer.Instance, includeBackground: true)!;
+        Assert.DoesNotContain("NaN", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("Infinity", svg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LineEnds_AreLineFeeds_InEveryText()
+    {
+        const string written = "one\r\ntwo\rthree\nfour";
+        const string expected = "one\ntwo\nthree\nfour";
+        ImmutableList<UmlMember> members = [new UmlMember { Signature = written }];
+
+        DiagramDocument document = DiagramValidator.Normalize(DiagramDocument.Empty with
+        {
+            Shapes =
+            [
+                new GeometricShape { Id = "a", Text = written },
+                new UmlClassifierShape { Id = "b", Name = written, Attributes = members, Operations = members, Literals = [written] },
+            ],
+            Connectors =
+            [
+                new Connector { Id = "ab", Source = ConnectorEnd.Attached("a"), Target = ConnectorEnd.Attached("b"), Label = written, SourceLabel = written, TargetLabel = written },
+            ],
+        });
+
+        Assert.Equal(expected, Assert.IsType<GeometricShape>(document.Shapes[0]).Text);
+        UmlClassifierShape classifier = Assert.IsType<UmlClassifierShape>(document.Shapes[1]);
+        Assert.Equal([expected, expected, expected, expected], [classifier.Name, classifier.Attributes[0].Signature, classifier.Operations[0].Signature, classifier.Literals[0]]);
+        Connector connector = document.Connectors[0];
+        Assert.Equal([expected, expected, expected], [connector.Label, connector.SourceLabel, connector.TargetLabel]);
+        Assert.Same(document, DiagramValidator.Normalize(document));
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Enigma.Draw.Core.Editing;
 using Enigma.Draw.Core.Geometry;
 using Enigma.Draw.Core.Model;
@@ -189,7 +188,7 @@ public static class ConnectorGeometry
 
     private static bool TryFind(ConnectorEnd end, DiagramDocument document, out Shape? shape)
     {
-        shape = end.ShapeId is { } id ? document.Shapes.FirstOrDefault(candidate => candidate.Id == id) : null;
+        shape = end.ShapeId is { } id ? ShapeIndex.Find(document, id) : null;
 
         return end.ShapeId is null || shape is not null;
     }
