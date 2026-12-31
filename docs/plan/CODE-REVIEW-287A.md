@@ -1,6 +1,6 @@
 # CODE-REVIEW-287A — [High] Unknown enum value breaks drawing
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-287a-strict-enums`
 **Run:** feature/2026-12-31-release-1-1-0

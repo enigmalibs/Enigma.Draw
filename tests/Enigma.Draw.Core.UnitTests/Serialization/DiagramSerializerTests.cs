@@ -1,9 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Enigma.Draw.Core.Model;
 using Enigma.Draw.Core.Serialization;
+using Enigma.Draw.Core.Uml;
 using Xunit;
 
 namespace Enigma.Draw.Core.UnitTests.Serialization;
@@ -83,6 +85,51 @@ public sealed class DiagramSerializerTests
         DiagramFormatException exception = Assert.Throws<DiagramFormatException>(() => DiagramSerializer.Deserialize(json));
 
         Assert.Equal(expected, exception.Error);
+    }
+
+    // A list, a number in quotes or a padded name is not a name: combined, "bottom, left" was side 7, which
+    // nothing can draw.
+    [Theory]
+    [InlineData("\"shapes\": [ { \"type\": \"shape\", \"id\": \"a\", \"color\": \"gray, blue\" } ]")]
+    [InlineData("\"shapes\": [ { \"type\": \"shape\", \"id\": \"a\", \"kind\": \"3\" } ]")]
+    [InlineData("\"shapes\": [ { \"type\": \"shape\", \"id\": \"a\", \"kind\": \" ellipse\" } ]")]
+    [InlineData("\"shapes\": [ { \"type\": \"shape\", \"id\": \"a\", \"kind\": null } ]")]
+    [InlineData("\"connectors\": [ { \"id\": \"c\", \"source\": { \"shape\": \"a\", \"side\": \"bottom, left\" } } ]")]
+    public void AnEnumerationValueThatIsNotOneName_IsMalformed(string content)
+    {
+        string json = $$"""{ "format": "enigma-draw", "version": 1, {{content}} }""";
+
+        Assert.Equal(DiagramFormatError.Malformed, Assert.Throws<DiagramFormatException>(() => DiagramSerializer.Deserialize(json)).Error);
+    }
+
+    [Fact]
+    public void AnEnumerationName_IsReadInAnyLetterCase()
+    {
+        DiagramDocument document = DiagramSerializer.Deserialize(
+            """{ "format": "enigma-draw", "version": 1, "shapes": [ { "type": "shape", "id": "a", "kind": "PredefinedProcess", "color": "GRAY" } ] }""");
+
+        GeometricShape shape = Assert.IsType<GeometricShape>(Assert.Single(document.Shapes));
+        Assert.Equal((ShapeKind.PredefinedProcess, ShapeColor.Gray), (shape.Kind, shape.Color));
+    }
+
+    [Theory]
+    [InlineData(typeof(AnchorSide))]
+    [InlineData(typeof(ConnectorKind))]
+    [InlineData(typeof(ConnectorRouting))]
+    [InlineData(typeof(IconWeight))]
+    [InlineData(typeof(ShapeColor))]
+    [InlineData(typeof(ShapeKind))]
+    [InlineData(typeof(UmlClassifierKind))]
+    public void EveryEnumerationValue_RoundTripsAsItsCamelCaseName(Type type)
+    {
+        foreach (object value in Enum.GetValues(type))
+        {
+            string name = value.ToString()!;
+            string json = JsonSerializer.Serialize(value, type, DiagramSerializer.Options);
+
+            Assert.Equal($"\"{char.ToLowerInvariant(name[0])}{name[1..]}\"", json);
+            Assert.Equal(value, JsonSerializer.Deserialize(json, type, DiagramSerializer.Options));
+        }
     }
 
     [Fact]

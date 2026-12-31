@@ -158,8 +158,8 @@ UML: `association`, `directedAssociation`, `inheritance`, `implementation`, `dep
 
 A file larger than **32 MiB** is refused. A file whose `format` is not `"enigma-draw"` is refused as
 *not a diagram*; a higher `version` as *written by a newer version*; anything that is not valid JSON
-of this shape (an unknown `type`, an enumeration value spelled wrongly, nesting deeper than 32 levels)
-as *malformed*. Unknown properties are ignored. The `type` of a shape may appear anywhere in its
+of this shape (an unknown `type`, an enumeration value that is not exactly one of its names, nesting
+deeper than 32 levels) as *malformed*. Unknown properties are ignored. The `type` of a shape may appear anywhere in its
 object.
 
 A file that parses is then normalized, in this order:
