@@ -3,6 +3,8 @@
 // referenced Enigma.Avalonia.* assemblies instead of Avalonia itself.
 using System;
 using Avalonia;
+using Enigma.Draw.Core.Settings;
+using Enigma.Draw.Desktop.Services;
 
 namespace Enigma.Draw.Desktop;
 
@@ -17,7 +19,18 @@ public static class Program
     /// <param name="args">The command-line arguments.</param>
     [STAThread]
     public static void Main(string[] args)
-        => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    {
+        try
+        {
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        }
+        catch (Exception exception)
+        {
+            // Started from a launcher, there is no console: without this, nothing at all would be left.
+            StartupErrorLog.TryWrite(() => AppPaths.StartupErrorFile, exception);
+            throw;
+        }
+    }
 
     /// <summary>
     /// Configures Avalonia for the desktop. Also used by the designer.

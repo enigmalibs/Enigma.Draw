@@ -1,6 +1,6 @@
 # CODE-REVIEW-9C5C — [Low] Start-up failure leaves no trace
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9c5c-startup-failure`
 **Run:** feature/2026-12-31-release-1-1-0
