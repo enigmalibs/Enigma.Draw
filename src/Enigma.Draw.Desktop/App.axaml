@@ -1,11 +1,18 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              x:Class="Enigma.Draw.Desktop.App">
 
   <!-- FluentTheme must stay: Enigma.Avalonia.Desktop declares ControlThemes only for its own
        controls, so without it every framework control loses its template. -->
   <Application.Styles>
     <FluentTheme />
+
+    <!-- The library's editors have no context menu of their own: this is FluentTheme's cut, copy and paste, the one every
+         text box has. -->
+    <Style Selector=":is(editors|BaseEditor)">
+      <Setter Property="ContextFlyout" Value="{DynamicResource DefaultTextBoxContextFlyout}" />
+    </Style>
   </Application.Styles>
 
   <!-- The Enigma theme is a ResourceDictionary, so it is merged as a ResourceInclude into

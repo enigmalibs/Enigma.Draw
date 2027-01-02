@@ -1,6 +1,6 @@
 # FEATURE-A030 — Enigma editors for text fields
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
