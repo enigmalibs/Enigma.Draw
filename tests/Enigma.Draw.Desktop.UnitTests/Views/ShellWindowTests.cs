@@ -27,7 +27,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 {
     [Fact]
     public void TheTitleBar_ShowsTheIconThenTheTitle_WhichFollowsTheDocument()
-        => Run(async (window, model) =>
+        => Run(fixture, async (window, model) =>
         {
             Control bar = Part<Control>(window, "PART_TitleBar");
             TextBlock title = Part<TextBlock>(window, "PART_Title");
@@ -51,7 +51,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
     [Fact]
     public void TheMenu_IsBelowTheTitleBar_AndAboveTheContent()
-        => Run((window, _) =>
+        => Run(fixture, (window, _) =>
         {
             Control bar = Part<Control>(window, "PART_TitleBar");
             Menu menu = window.FindControl<Menu>("MainMenu")!;
@@ -67,7 +67,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
     [Fact]
     public void AltAndTheLetterOfAMenu_OpenIt()
-        => Run(async (window, _) =>
+        => Run(fixture, async (window, _) =>
         {
             MenuItem file = window.FindControl<Menu>("MainMenu")!.Items.OfType<MenuItem>().First();
 
@@ -80,7 +80,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
     [Fact]
     public void TheShellsRightPanel_IsNotUsed_AndTheTitleBarHasNoButtonForIt()
-        => Run((window, _) =>
+        => Run(fixture, (window, _) =>
         {
             // The application's own panel, in the content.
             Assert.True(window.FindControl<InspectorView>("Inspector")!.IsEffectivelyVisible);
@@ -95,7 +95,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
     [Fact]
     public void TheDialogHost_KeepsItsSizes_AndTabInsideTheDialog()
-        => Run((window, _) =>
+        => Run(fixture, (window, _) =>
         {
             Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(window.DialogHost));
             Assert.Equal(360, window.DialogHost.DialogMinWidth);
@@ -107,7 +107,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
     [Fact]
     public void TheCorners_HaveASmallRadius()
-        => Run((window, _) =>
+        => Run(fixture, (window, _) =>
         {
             Assert.Equal(new CornerRadius(6), window.CornerRadius);
 
@@ -122,7 +122,20 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
     internal static double Top(Visual visual, MainWindow window) => visual.TranslatePoint(default, window)!.Value.Y;
 
-    private void Run(Func<MainWindow, MainWindowViewModel, Task> test)
+    // A new document with one shape, selected and counted as saved, so that the window closes without a question.
+    internal static DocumentTabViewModel AddShape(MainWindowViewModel model, Shape shape)
+    {
+        model.Workspace.NewCommand.Execute(null);
+        DocumentTabViewModel tab = model.Workspace.ActiveTab!;
+        tab.Session.Editor.AddShape(shape);
+        tab.Session.Editor.Select([shape.Id]);
+        tab.Session.Editor.MarkSaved();
+
+        return tab;
+    }
+
+    // The application's window, shown and wired as the application does, with settings of its own.
+    internal static void Run(HeadlessAvaloniaFixture fixture, Func<MainWindow, MainWindowViewModel, Task> test)
     {
         using TempFolder folder = new();
 
