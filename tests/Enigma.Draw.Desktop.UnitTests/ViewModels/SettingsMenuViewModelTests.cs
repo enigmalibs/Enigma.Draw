@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Configuration;
@@ -39,6 +40,45 @@ public sealed class SettingsMenuViewModelTests
 
         Assert.Equal(["System", "Dark", "Light"], menu.ThemeChoices.Select(choice => choice.Header.Replace("_", string.Empty)));
         Assert.True(menu.ThemeChoices.Choice("System").IsCurrent);
+    }
+
+    [Theory]
+    [InlineData(AppTheme.System, true, AppTheme.Light)]
+    [InlineData(AppTheme.System, false, AppTheme.Dark)]
+    [InlineData(AppTheme.Dark, true, AppTheme.Light)]
+    [InlineData(AppTheme.Light, false, AppTheme.Dark)]
+    public async Task SwitchingTheTheme_ChoosesTheOneThatIsNotOnScreen_AndSavesIt(AppTheme chosen, bool isDark, AppTheme expected)
+    {
+        using TempFolder folder = new();
+        IConfig<AppSettings> settings = SettingsLoader.Load(folder.PathOf(AppPaths.SettingsFileName)).Config;
+        settings.Value.Theme = chosen;
+        FakeSettingsWriter writer = new();
+        FakeThemeService theme = new() { IsDark = isDark };
+        SettingsMenuViewModel menu = new(settings, writer, theme);
+
+        await menu.SwitchThemeCommand.ExecuteAsync(null);
+
+        Assert.Equal([expected], theme.Applied);
+        Assert.Equal(expected, settings.Value.Theme);
+        Assert.Equal(1, writer.Saves);
+        Assert.True(menu.ThemeChoices.Choice(expected.ToString()).IsCurrent);
+    }
+
+    [Fact]
+    public void TheSwitch_SaysWhatItDoes_AndFollowsTheSystem()
+    {
+        using TempFolder folder = new();
+        IConfig<AppSettings> settings = SettingsLoader.Load(folder.PathOf(AppPaths.SettingsFileName)).Config;
+        FakeThemeService theme = new();
+        SettingsMenuViewModel menu = new(settings, new FakeSettingsWriter(), theme);
+        List<string?> announced = [];
+        menu.PropertyChanged += (_, e) => announced.Add(e.PropertyName);
+        Assert.Equal((false, "Switch to the dark theme"), (menu.IsDarkTheme, menu.SwitchThemeText));
+
+        theme.IsDark = true;
+
+        Assert.Equal((true, "Switch to the light theme"), (menu.IsDarkTheme, menu.SwitchThemeText));
+        Assert.Equal(["IsDarkTheme", "SwitchThemeText"], announced);
     }
 
     [Fact]

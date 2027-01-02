@@ -4,6 +4,7 @@
                    xmlns:views="using:Enigma.Draw.Desktop.Views"
                    xmlns:app="using:Enigma.Draw.Desktop.Controls"
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
+                   xmlns:ei="https://github.com/josueclement/Enigma.Icons"
                    x:Class="Enigma.Draw.Desktop.Views.MainWindow"
                    x:DataType="vm:MainWindowViewModel"
                    Title="{Binding Title}"
@@ -130,6 +131,33 @@
   <shell:ShellWindow.TitleBarIcon>
     <Image x:Name="TitleIcon" Source="/Assets/app-40.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality" />
   </shell:ShellWindow.TitleBarIcon>
+
+  <shell:ShellWindow.TitleBarTrailingContent>
+    <StackPanel Orientation="Horizontal">
+      <!-- The icon of the theme a click brings. -->
+      <shell:ShellTitleBarButton x:Name="ThemeButton"
+                                 Command="{Binding Settings.SwitchThemeCommand}"
+                                 ToolTip.Tip="{Binding Settings.SwitchThemeText}"
+                                 AutomationProperties.Name="{Binding Settings.SwitchThemeText}">
+        <Panel>
+          <ei:Icon Kind="Sun" Size="16" IsVisible="{Binding Settings.IsDarkTheme}" />
+          <ei:Icon Kind="Moon" Size="16" IsVisible="{Binding !Settings.IsDarkTheme}" />
+        </Panel>
+      </shell:ShellTitleBarButton>
+      <shell:ShellTitleBarButton x:Name="AboutButton"
+                                 Command="{Binding AboutCommand}"
+                                 ToolTip.Tip="About Enigma Draw"
+                                 AutomationProperties.Name="About Enigma Draw">
+        <ei:Icon Kind="Info" Size="16" />
+      </shell:ShellTitleBarButton>
+      <shell:ShellTitleBarButton x:Name="SettingsButton"
+                                 Command="{Binding Shell.ShowSettingsCommand}"
+                                 ToolTip.Tip="Settings (Ctrl+,)"
+                                 AutomationProperties.Name="Settings">
+        <ei:Icon Kind="Gear" Size="16" />
+      </shell:ShellTitleBarButton>
+    </StackPanel>
+  </shell:ShellWindow.TitleBarTrailingContent>
 
   <shell:ShellWindow.MenuBar>
     <Menu x:Name="MainMenu">

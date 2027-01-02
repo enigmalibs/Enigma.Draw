@@ -105,7 +105,7 @@ The window is the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0: a title bar of
 
 ## PHASE06 — Title bar buttons
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

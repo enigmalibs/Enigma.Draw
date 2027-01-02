@@ -60,6 +60,8 @@ public sealed class SettingsMenuViewModel : ObservableObject
             new MenuChoice("_Dark", "exportTheme", () => Value.ExportTheme == ExportTheme.Dark, Command(() => SetExportThemeAsync(ExportTheme.Dark))),
         ];
         ToggleConnectionHandlesCommand = Command(() => SetShowConnectionHandlesAsync(!ShowConnectionHandles));
+        SwitchThemeCommand = Command(() => SetThemeAsync(_theme.IsDark ? AppTheme.Light : AppTheme.Dark));
+        _theme.Changed += OnThemeChanged;
     }
 
     /// <summary>
@@ -86,6 +88,22 @@ public sealed class SettingsMenuViewModel : ObservableObject
     /// Gets the theme chosen.
     /// </summary>
     public AppTheme Theme => Value.Theme;
+
+    /// <summary>
+    /// Gets the title bar's theme button: chooses the theme that is not on screen, dark or light, and writes it. From
+    /// <see cref="AppTheme.System"/> too, which it leaves.
+    /// </summary>
+    public AsyncRelayCommand SwitchThemeCommand { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the application is shown dark now, by choice or because the system is.
+    /// </summary>
+    public bool IsDarkTheme => _theme.IsDark;
+
+    /// <summary>
+    /// Gets what <see cref="SwitchThemeCommand"/> does now, for the button's tooltip and its accessible name.
+    /// </summary>
+    public string SwitchThemeText => IsDarkTheme ? "Switch to the light theme" : "Switch to the dark theme";
 
     /// <summary>
     /// Gets how many pixels a PNG export has per diagram unit.
@@ -176,6 +194,12 @@ public sealed class SettingsMenuViewModel : ObservableObject
         MenuChoice.Refresh(ExportScaleChoices);
         MenuChoice.Refresh(ExportBackgroundChoices);
         MenuChoice.Refresh(ExportThemeChoices);
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(SwitchThemeText));
     }
 
     private static AsyncRelayCommand Command(Func<Task> execute)

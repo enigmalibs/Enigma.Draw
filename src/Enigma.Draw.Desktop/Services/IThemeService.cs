@@ -1,3 +1,4 @@
+using System;
 using Enigma.Draw.Core.Settings;
 
 namespace Enigma.Draw.Desktop.Services;
@@ -7,6 +8,11 @@ namespace Enigma.Draw.Desktop.Services;
 /// </summary>
 public interface IThemeService
 {
+    /// <summary>
+    /// Raised on the UI thread once <see cref="IsDark"/> has changed, the system's own switch included.
+    /// </summary>
+    event EventHandler? Changed;
+
     /// <summary>
     /// Repaints the application in the theme asked for.
     /// </summary>
