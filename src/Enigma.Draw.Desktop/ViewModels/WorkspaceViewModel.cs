@@ -62,6 +62,11 @@ public sealed class WorkspaceViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Raised when a command is about a tab — it opens, shows or closes one — so that the diagrams have to be on screen.
+    /// </summary>
+    public event EventHandler? DiagramsRequested;
+
+    /// <summary>
     /// Gets the open documents, in tab order.
     /// </summary>
     public ObservableCollection<DocumentTabViewModel> Tabs { get; } = [];
@@ -164,7 +169,7 @@ public sealed class WorkspaceViewModel : ObservableObject
 
             if (FindTab(fullPath) is { } open)
             {
-                ActiveTab = open;
+                Show(open);
                 continue;
             }
 
@@ -176,7 +181,7 @@ public sealed class WorkspaceViewModel : ObservableObject
             // The load awaited: the same file may have been opened meanwhile.
             if (FindTab(fullPath) is { } opened)
             {
-                ActiveTab = opened;
+                Show(opened);
                 continue;
             }
 
@@ -218,7 +223,14 @@ public sealed class WorkspaceViewModel : ObservableObject
         };
 
         Tabs.Add(tab);
+        Show(tab);
+    }
+
+    // The tab may be the active one already, behind another page.
+    private void Show(DocumentTabViewModel tab)
+    {
         ActiveTab = tab;
+        DiagramsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task OpenAsync()
@@ -289,6 +301,8 @@ public sealed class WorkspaceViewModel : ObservableObject
             return true;
         }
 
+        // A tab is never closed unseen, and the question is asked over the diagram it is about.
+        DiagramsRequested?.Invoke(this, EventArgs.Empty);
         _active.CommitPendingInput();
 
         // Again after a save: an edit made while it was being written is not in the file.
@@ -361,7 +375,7 @@ public sealed class WorkspaceViewModel : ObservableObject
         }
 
         int index = ActiveTab is null ? 0 : Tabs.IndexOf(ActiveTab);
-        ActiveTab = Tabs[(index + step + Tabs.Count) % Tabs.Count];
+        Show(Tabs[(index + step + Tabs.Count) % Tabs.Count]);
     }
 
     private void RefreshCommands()

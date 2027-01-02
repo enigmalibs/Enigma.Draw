@@ -4,8 +4,8 @@
 [Avalonia](https://avaloniaui.net/) 12 on .NET 10: flowcharts, box-and-arrow diagrams and UML class
 diagrams on an infinite canvas, saved as readable JSON `.edraw` files.
 
-> **What's new in 1.1** — the 21 issues found by a review of the whole application are fixed, among them
-> four ways to lose work; large diagrams respond much faster; every package is at its latest version.
+> **What's new in 1.2** — a new window, with its own title bar, a navigation bar and a settings page, all
+> of it arranged as you like; the theme, About and the settings are one click away.
 > See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Features
@@ -29,8 +29,11 @@ diagrams on an infinite canvas, saved as readable JSON `.edraw` files.
 - Cut, copy, paste and duplicate, across tabs and between running instances; a context menu on
   everything
 - Export the diagram or the selection as PNG or SVG, or copy it as either
-- Light, dark or the system's theme; resizable, hideable side panels; a keyboard and mouse reference
-  on F1
+- Light, dark or the system's theme, switched from the title bar; resizable, hideable side panels; a
+  keyboard and mouse reference on F1
+- A settings page on Ctrl+, — its *Shell* section arranges the window: the menu bar below the title bar
+  or in it, the navigation bar on any side with small or large icons, the title, the status bar and, on
+  Linux, the rounding of the corners
 
 ## Installing
 

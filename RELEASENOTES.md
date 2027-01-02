@@ -1,3 +1,61 @@
+# Enigma Draw v1.2.0 Release Notes
+
+*Released 2027-01-02.*
+
+A release about the window. It has a title bar of its own, a navigation bar and a settings page, and you choose how
+they are laid out.
+
+## New Features
+
+### The window
+
+- The title bar holds the icon and the title on the left and, on the right, three buttons: one switches between the
+  light and the dark theme, one opens *About*, one shows the settings.
+- A navigation bar on the left goes from the diagrams to the settings and back. The diagrams are as you left them:
+  the tab, the zoom, the selection and the panels.
+- On Linux, the corners of the window are slightly rounded. On Windows they are the system's.
+
+### The settings page
+
+- Every setting is on one page, from the navigation bar, the title bar, *Settings → All Settings* or Ctrl+, ; Esc
+  goes back to the diagrams. The *Settings* menu is still there.
+- Its *Shell* section arranges the window: the menu bar below the title bar or in it; the navigation bar on any side,
+  with small or large icons, with or without titles; the title; the status bar; and, on Linux, the rounding of the
+  corners.
+- A change applies at once and is remembered.
+- While the settings are shown, no shortcut changes the diagram behind them.
+
+### Text fields
+
+- The search of the icon picker and the signatures and literals of a UML class look like the other fields of the
+  application.
+- Every field of the inspector has the cut, copy and paste menu on a right click.
+
+## Fixes
+
+- After Ctrl+S while a field of the inspector was being typed in, the next key no longer replaces the whole text.
+
+## Dependencies
+
+| Package | From | To |
+|---|---|---|
+| Enigma.Avalonia.Desktop | 1.4.0 | 1.6.0 |
+
+Every other package was already at its latest version.
+
+## Compatibility
+
+- Linux x64 (the installer also builds for arm64) and Windows x64, on **.NET 10**, as before.
+- Diagram files: format version 1, unchanged.
+- The settings of 1.1.0 are kept. The new ones start with the menu below the title bar and the navigation bar on the
+  left.
+- With the menu in the title bar, a window narrower than about 940 pixels may not have room for the last menus.
+- The Windows MSI replaces an installed 1.1.0.
+
+## Version
+
+- **1.2.0**, after 1.1.0.
+
 # Enigma Draw v1.1.0 Release Notes
 
 *Released 2026-12-31.*
