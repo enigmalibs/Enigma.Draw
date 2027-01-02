@@ -99,4 +99,4 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE07        | Shell settings                            | DONE   | (in FEATURE-B654.md)          |
 | - PHASE08        | Shell section on the settings page        | DONE   | (in FEATURE-B654.md)          |
 | FEATURE-A030     | Enigma editors for text fields            | DONE   | docs/plan/FEATURE-A030.md     |
-| FEATURE-3B56     | Release 1.2.0                             | TODO   | docs/plan/FEATURE-3B56.md     |
+| FEATURE-3B56     | Release 1.2.0                             | DONE   | docs/plan/FEATURE-3B56.md     |

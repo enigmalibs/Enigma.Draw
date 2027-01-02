@@ -4,8 +4,8 @@
 [Avalonia](https://avaloniaui.net/) 12 on .NET 10: flowcharts, box-and-arrow diagrams and UML class
 diagrams on an infinite canvas, saved as readable JSON `.edraw` files.
 
-> **What's new in 1.1** — the 21 issues found by a review of the whole application are fixed, among them
-> four ways to lose work; large diagrams respond much faster; every package is at its latest version.
+> **What's new in 1.2** — a new window, with its own title bar, a navigation bar and a settings page, all
+> of it arranged as you like; the theme, About and the settings are one click away.
 > See [RELEASENOTES.md](RELEASENOTES.md).
 
 ## Features

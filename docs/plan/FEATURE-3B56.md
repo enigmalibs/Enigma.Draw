@@ -1,6 +1,6 @@
 # FEATURE-3B56 — Release 1.2.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
