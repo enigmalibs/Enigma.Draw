@@ -1,6 +1,6 @@
 # FEATURE-B654 — Enigma shell window
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -136,7 +136,7 @@ The window is the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0: a title bar of
 
 ## PHASE08 — Shell section on the settings page
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

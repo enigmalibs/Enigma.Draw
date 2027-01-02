@@ -22,7 +22,7 @@ Six settings customize the window: the menu bar below the title bar or in it, th
 
 ## Deviations & follow-ups
 
-- Below about 950 px of width, with the menu in the title bar, its last entries are cut off. The default, below the title bar, fits at every width.
+- Below 937 px of width, with the menu in the title bar beside a long title, its last entries are behind the buttons. The default, below the title bar, fits at every width.
 - Fix cycles used: 0 of 3.
 
 ## Documentation sweep

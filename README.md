@@ -29,8 +29,11 @@ diagrams on an infinite canvas, saved as readable JSON `.edraw` files.
 - Cut, copy, paste and duplicate, across tabs and between running instances; a context menu on
   everything
 - Export the diagram or the selection as PNG or SVG, or copy it as either
-- Light, dark or the system's theme; resizable, hideable side panels; a keyboard and mouse reference
-  on F1
+- Light, dark or the system's theme, switched from the title bar; resizable, hideable side panels; a
+  keyboard and mouse reference on F1
+- A settings page on Ctrl+, — its *Shell* section arranges the window: the menu bar below the title bar
+  or in it, the navigation bar on any side with small or large icons, the title, the status bar and, on
+  Linux, the rounding of the corners
 
 ## Installing
 

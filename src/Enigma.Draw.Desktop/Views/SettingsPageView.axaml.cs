@@ -26,6 +26,46 @@ public partial class SettingsPageView : UserControl
     });
 
     /// <summary>
+    /// What a place of the menu bar reads as in its dropdown.
+    /// </summary>
+    public static readonly IValueConverter MenuBarPlacementText = new FuncValueConverter<MenuBarPlacement, string>(placement => placement switch
+    {
+        MenuBarPlacement.BelowTitleBar => "Below the title bar",
+        MenuBarPlacement.InTitleBar => "In the title bar",
+        _ => placement.ToString(),
+    });
+
+    /// <summary>
+    /// What a side of the navigation bar reads as in its dropdown.
+    /// </summary>
+    public static readonly IValueConverter NavigationBarSideText = new FuncValueConverter<NavigationBarSide, string>(side => side switch
+    {
+        NavigationBarSide.Left => "Left",
+        NavigationBarSide.Right => "Right",
+        NavigationBarSide.Top => "Top",
+        NavigationBarSide.Bottom => "Bottom",
+        _ => side.ToString(),
+    });
+
+    /// <summary>
+    /// What a way of drawing the navigation bar's entries reads as in its dropdown.
+    /// </summary>
+    public static readonly IValueConverter NavigationBarDisplayText = new FuncValueConverter<NavigationBarDisplay, string>(display => display switch
+    {
+        NavigationBarDisplay.SmallIcon => "Small icons",
+        NavigationBarDisplay.SmallIconAndTitle => "Small icons and titles",
+        NavigationBarDisplay.LargeIcon => "Large icons",
+        NavigationBarDisplay.LargeIconAndTitle => "Large icons and titles",
+        _ => display.ToString(),
+    });
+
+    /// <summary>
+    /// What a radius of the window's corners reads as in its dropdown.
+    /// </summary>
+    public static readonly IValueConverter CornerRadiusText = new FuncValueConverter<int, string>(
+        radius => radius == 0 ? "Square" : string.Create(CultureInfo.InvariantCulture, $"{radius} px"));
+
+    /// <summary>
     /// What a PNG scale reads as in its dropdown.
     /// </summary>
     public static readonly IValueConverter ExportScaleText

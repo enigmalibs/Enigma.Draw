@@ -80,7 +80,7 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             Assert.False(canvas.IsEffectivelyVisible);
             SettingsPageView page = window.SettingsPage!;
             SettingsCardExpander[] cards = [.. page.GetVisualDescendants().OfType<SettingsCardExpander>()];
-            Assert.Equal(["Appearance", "Canvas and panels", "Export"], cards.Select(card => card.Header));
+            Assert.Equal(["Appearance", "Shell", "Canvas and panels", "Export"], cards.Select(card => card.Header));
             Assert.All(cards, card => Assert.True(card.IsExpanded));
 
             Click(window, model.Shell.DiagramsItem);
@@ -213,6 +213,58 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(AppTheme.Light, page.FindControl<ComboBox>("ThemeChoice")!.SelectedItem);
 
             await model.Settings.SetThemeAsync(AppTheme.System);
+        });
+
+    [Fact]
+    public void EveryShellRow_ShowsItsSetting_AndChangesTheWindow()
+    {
+        using TempFolder folder = new();
+
+        ShellWindowTests.Run(fixture, folder, async (window, model) =>
+        {
+            SettingsPageView page = await ShowSettingsAsync(window, model);
+            ComboBox menu = page.FindControl<ComboBox>("MenuBarChoice")!;
+            ComboBox side = page.FindControl<ComboBox>("NavigationSideChoice")!;
+            ComboBox display = page.FindControl<ComboBox>("NavigationDisplayChoice")!;
+            ComboBox radius = page.FindControl<ComboBox>("CornerRadiusChoice")!;
+            ToggleSwitch title = page.FindControl<ToggleSwitch>("TitleSwitch")!;
+            ToggleSwitch status = page.FindControl<ToggleSwitch>("StatusBarSwitch")!;
+
+            Assert.Equal((MenuBarPlacement.BelowTitleBar, NavigationBarSide.Left), (menu.SelectedItem, side.SelectedItem));
+            Assert.Equal((NavigationBarDisplay.SmallIcon, 6), (display.SelectedItem, radius.SelectedItem));
+            Assert.Equal((true, true), (title.IsChecked, status.IsChecked));
+
+            menu.SelectedItem = MenuBarPlacement.InTitleBar;
+            side.SelectedItem = NavigationBarSide.Right;
+            display.SelectedItem = NavigationBarDisplay.LargeIconAndTitle;
+            radius.SelectedItem = 12;
+            title.IsChecked = false;
+            status.IsChecked = false;
+            await UiWait.SettleAsync();
+
+            Assert.Equal(ShellMenuBarPlacement.InTitleBar, window.MenuBarPlacement);
+            Assert.Equal((Dock.Right, NavigationDisplayMode.LargeIconWithTitleBelow), (window.NavigationBarPlacement, window.Rail.DisplayMode));
+            Assert.Equal(new CornerRadius(12), window.CornerRadius);
+            Assert.False(window.IsTitleVisible);
+            Assert.False(window.FindControl<ShellStatusBar>("MainStatusBar")!.IsVisible);
+            Assert.True(model.Shell.IsSettingsPage);
+            Assert.Same(page, window.SettingsPage);
+
+            string path = folder.PathOf(AppPaths.SettingsFileName);
+            await UiWait.UntilAsync(
+                () => File.Exists(path) && !SettingsLoader.Load(path).Config.Value.ShowStatusBar,
+                "the last change is in the settings file");
+        });
+    }
+
+    [Fact]
+    public void TheCornerRadius_IsOfferedOnLinuxOnly_WithEveryRadiusAllowed()
+        => ShellWindowTests.Run(fixture, async (window, model) =>
+        {
+            SettingsPageView page = await ShowSettingsAsync(window, model);
+
+            Assert.Equal(OperatingSystem.IsLinux(), page.FindControl<Grid>("CornerRadiusRow")!.IsVisible);
+            Assert.Equal(Enumerable.Range(0, 17), model.SettingsPage.WindowCornerRadii);
         });
 
     [Fact]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.Draw.Core.Settings;
@@ -13,15 +14,16 @@ namespace Enigma.Draw.Desktop.ViewModels;
 /// The settings page: every setting of the application, grouped by what it acts on.
 /// </summary>
 /// <remarks>
-/// It changes nothing itself. Every change goes through <see cref="SettingsMenuViewModel"/> or
-/// <see cref="ViewCommandsViewModel"/>, which apply and write it, so the menus and the page are two views of the same
-/// settings. A setter does not await the write: a binding has nowhere to return it to, and the change is applied before the
+/// It changes nothing itself. Every change goes through <see cref="SettingsMenuViewModel"/>,
+/// <see cref="ViewCommandsViewModel"/> or <see cref="ShellPreferences"/>, which apply and write it, so the menus and the
+/// page are two views of the same settings. A setter does not await the write: a binding has nowhere to return it to, and the change is applied before the
 /// write begins.
 /// </remarks>
 public sealed class SettingsPageViewModel : ObservableObject
 {
     private readonly SettingsMenuViewModel _menu;
     private readonly ViewCommandsViewModel _view;
+    private readonly ShellPreferences _shell;
     private readonly IErrorReporter _errors;
 
     /// <summary>
@@ -29,17 +31,20 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// </summary>
     /// <param name="menu">The Settings menu, which applies and writes its settings.</param>
     /// <param name="view">The View menu, which applies and writes the grid's and the panels'.</param>
+    /// <param name="shell">The window's layout, which applies and writes its settings.</param>
     /// <param name="errors">Told about a change that fails.</param>
-    public SettingsPageViewModel(SettingsMenuViewModel menu, ViewCommandsViewModel view, IErrorReporter errors)
+    public SettingsPageViewModel(SettingsMenuViewModel menu, ViewCommandsViewModel view, ShellPreferences shell, IErrorReporter errors)
     {
         _menu = menu ?? throw new ArgumentNullException(nameof(menu));
         _view = view ?? throw new ArgumentNullException(nameof(view));
+        _shell = shell ?? throw new ArgumentNullException(nameof(shell));
         _errors = errors ?? throw new ArgumentNullException(nameof(errors));
 
-        // A setting has the same name here as there, so a change made in a menu is announced as it is. Both live as long as
-        // this does.
+        // A setting has the same name here as there, so a change made in a menu is announced as it is. All three live as
+        // long as this does.
         _menu.PropertyChanged += OnSettingChanged;
         _view.PropertyChanged += OnSettingChanged;
+        _shell.PropertyChanged += OnSettingChanged;
     }
 
     /// <summary>
@@ -54,6 +59,89 @@ public sealed class SettingsPageViewModel : ObservableObject
     {
         get => _menu.Theme;
         set => Change(value, Theme, _menu.SetThemeAsync);
+    }
+
+    /// <summary>
+    /// Gets the places of the menu bar to choose between.
+    /// </summary>
+    public IReadOnlyList<MenuBarPlacement> MenuBarPlacements { get; } = [MenuBarPlacement.BelowTitleBar, MenuBarPlacement.InTitleBar];
+
+    /// <summary>
+    /// Gets or sets where the menu bar is shown.
+    /// </summary>
+    public MenuBarPlacement MenuBarPlacement
+    {
+        get => _shell.MenuBarPlacement;
+        set => Change(value, MenuBarPlacement, _shell.SetMenuBarPlacementAsync);
+    }
+
+    /// <summary>
+    /// Gets the sides of the navigation bar to choose between.
+    /// </summary>
+    public IReadOnlyList<NavigationBarSide> NavigationBarSides { get; }
+        = [NavigationBarSide.Left, NavigationBarSide.Right, NavigationBarSide.Top, NavigationBarSide.Bottom];
+
+    /// <summary>
+    /// Gets or sets the side of the page the navigation bar is on.
+    /// </summary>
+    public NavigationBarSide NavigationBarSide
+    {
+        get => _shell.NavigationBarSide;
+        set => Change(value, NavigationBarSide, _shell.SetNavigationBarSideAsync);
+    }
+
+    /// <summary>
+    /// Gets the ways of drawing the navigation bar's entries to choose between.
+    /// </summary>
+    public IReadOnlyList<NavigationBarDisplay> NavigationBarDisplays { get; }
+        = [NavigationBarDisplay.SmallIcon, NavigationBarDisplay.SmallIconAndTitle, NavigationBarDisplay.LargeIcon, NavigationBarDisplay.LargeIconAndTitle];
+
+    /// <summary>
+    /// Gets or sets how the navigation bar draws its entries.
+    /// </summary>
+    public NavigationBarDisplay NavigationBarDisplay
+    {
+        get => _shell.NavigationBarDisplay;
+        set => Change(value, NavigationBarDisplay, _shell.SetNavigationBarDisplayAsync);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the title is written in the title bar.
+    /// </summary>
+    public bool ShowWindowTitle
+    {
+        get => _shell.ShowWindowTitle;
+        set => Change(value, ShowWindowTitle, _shell.SetShowWindowTitleAsync);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the status bar is shown.
+    /// </summary>
+    public bool ShowStatusBar
+    {
+        get => _shell.ShowStatusBar;
+        set => Change(value, ShowStatusBar, _shell.SetShowStatusBarAsync);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the corners' radius is offered: where the application draws the window's frame,
+    /// which is on Linux. Elsewhere the corners are the system's.
+    /// </summary>
+    public bool OffersCornerRadius { get; } = OperatingSystem.IsLinux();
+
+    /// <summary>
+    /// Gets the radii of the window's corners to choose between: every one the settings allow, so any of them is shown.
+    /// </summary>
+    public IReadOnlyList<int> WindowCornerRadii { get; }
+        = [.. Enumerable.Range(AppSettings.MinWindowCornerRadius, AppSettings.MaxWindowCornerRadius - AppSettings.MinWindowCornerRadius + 1)];
+
+    /// <summary>
+    /// Gets or sets the radius of the window's corners.
+    /// </summary>
+    public int WindowCornerRadius
+    {
+        get => _shell.WindowCornerRadius;
+        set => Change(value, WindowCornerRadius, _shell.SetWindowCornerRadiusAsync);
     }
 
     /// <summary>
