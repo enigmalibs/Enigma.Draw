@@ -1,11 +1,9 @@
 using System.IO;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -22,7 +20,7 @@ using Xunit;
 namespace Enigma.Draw.Desktop.UnitTests.Views;
 
 /// <summary>
-/// The shell: a menu bar and the three hosts the Enigma services draw into.
+/// The window: a menu bar, the three hosts the Enigma services draw into, and the side panels.
 /// </summary>
 [Collection(HeadlessCollection.Name)]
 public sealed class MainWindowTests(HeadlessAvaloniaFixture fixture)
@@ -39,10 +37,10 @@ public sealed class MainWindowTests(HeadlessAvaloniaFixture fixture)
             window.DataContext = host.Services.GetRequiredService<MainWindowViewModel>();
             window.Show();
 
-            Assert.Single(window.GetLogicalDescendants().OfType<Menu>());
-            Assert.IsType<ContentDialog>(window.HostDialog);
-            Assert.IsType<Overlay>(window.HostOverlay);
-            Assert.IsType<InfoBar>(window.HostInfoBar);
+            Assert.IsType<Menu>(window.MenuBar);
+            Assert.IsType<ContentDialog>(window.DialogHost);
+            Assert.IsType<Overlay>(window.OverlayHost);
+            Assert.IsType<InfoBar>(window.InfoBarHost);
 
             window.Close();
         });

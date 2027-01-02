@@ -41,7 +41,7 @@ public sealed class IconPickerDialogTests(HeadlessAvaloniaFixture fixture)
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
-            ContentDialog dialog = window.FindControl<ContentDialog>("HostDialog")!;
+            ContentDialog dialog = window.DialogHost;
             Task<IconChoice?> pick = host.Services.GetRequiredService<IIconPicker>().PickAsync(null);
             Border? card = null;
             await UiWait.UntilAsync(
@@ -86,14 +86,14 @@ public sealed class IconPickerDialogTests(HeadlessAvaloniaFixture fixture)
             Dispatcher.UIThread.RunJobs();
 
             Task<IconChoice?> pick = host.Services.GetRequiredService<IIconPicker>().PickAsync(null);
-            await UiWait.UntilAsync(() => window.HostDialog.IsOpen, "the picker is open");
+            await UiWait.UntilAsync(() => window.DialogHost.IsOpen, "the picker is open");
             await UiWait.SettleAsync();
 
             Assert.Equal("SearchBox", (window.FocusManager!.GetFocusedElement() as Control)?.Name);
 
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             await UiWait.SettleAsync();
-            Assert.True(window.HostDialog.IsOpen);
+            Assert.True(window.DialogHost.IsOpen);
 
             await host.Services.GetRequiredService<IContentDialogService>().HideAsync();
             Assert.Null(await pick);

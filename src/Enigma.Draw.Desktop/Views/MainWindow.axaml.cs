@@ -1,14 +1,16 @@
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Draw.Desktop.ViewModels;
 
 namespace Enigma.Draw.Desktop.Views;
 
 /// <summary>
-/// The application's single window: the menu bar, the content and the status bar.
+/// The application's single window: the title bar, the menu bar, the content and the status bar.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : ShellWindow
 {
     // Set once the user has answered every unsaved-changes question, so the Close() that follows the
     // answers is let through rather than asked about again.
@@ -24,6 +26,12 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _confirmAndClose = new AsyncRelayCommand<MainWindowViewModel>(ConfirmAndCloseAsync);
+
+        // Tab cycles inside the dialog rather than leaving it for the window behind.
+        KeyboardNavigation.SetTabNavigation(DialogHost, KeyboardNavigationMode.Cycle);
+        DialogHost.DialogMinWidth = 360;
+        DialogHost.DialogMaxWidth = 860;
+        DialogHost.DialogMaxHeight = 640;
     }
 
     /// <summary>

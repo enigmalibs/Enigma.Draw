@@ -44,9 +44,9 @@ public sealed class HelpDialogTests(HeadlessAvaloniaFixture fixture)
             window.KeyRelease(Key.F1, RawInputModifiers.None, PhysicalKey.F1, null);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.True(window.HostDialog.IsOpen);
-            Assert.Equal("Keyboard & mouse", window.HostDialog.Title);
-            ShortcutsView view = Assert.IsType<ShortcutsView>(window.HostDialog.Content);
+            Assert.True(window.DialogHost.IsOpen);
+            Assert.Equal("Keyboard & mouse", window.DialogHost.Title);
+            ShortcutsView view = Assert.IsType<ShortcutsView>(window.DialogHost.Content);
             window.UpdateLayout();
             string[] headings = [.. view.GetLogicalDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("group")).Select(text => text.Text!)];
             Assert.Equal(["File", "Edit", "View", "Arrange", "Canvas"], headings);
@@ -55,7 +55,7 @@ public sealed class HelpDialogTests(HeadlessAvaloniaFixture fixture)
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.False(window.HostDialog.IsOpen);
+            Assert.False(window.DialogHost.IsOpen);
 
             window.Close();
         });
@@ -74,9 +74,9 @@ public sealed class HelpDialogTests(HeadlessAvaloniaFixture fixture)
             ((MainWindowViewModel)window.DataContext!).AboutCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.True(window.HostDialog.IsOpen);
-            Assert.Equal("About Enigma Draw", window.HostDialog.Title);
-            AboutView view = Assert.IsType<AboutView>(window.HostDialog.Content);
+            Assert.True(window.DialogHost.IsOpen);
+            Assert.Equal("About Enigma Draw", window.DialogHost.Title);
+            AboutView view = Assert.IsType<AboutView>(window.DialogHost.Content);
             Assert.Equal("Enigma Draw", view.FindControl<TextBlock>("ProductName")!.Text);
             Assert.StartsWith($"Version {AppInfo.Version}", view.FindControl<SelectableTextBlock>("VersionLine")!.Text, System.StringComparison.Ordinal);
 
