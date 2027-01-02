@@ -17,6 +17,7 @@
           <Grid ColumnDefinitions="52,4,*">
             <ComboBox Grid.Column="0"
                       HorizontalAlignment="Stretch"
+                      VerticalAlignment="Center"
                       ItemsSource="{Binding Visibilities}"
                       SelectedItem="{Binding Visibility}"
                       AutomationProperties.Name="Visibility">
@@ -26,9 +27,11 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBox Grid.Column="2"
-                     Text="{Binding Signature, UpdateSourceTrigger=LostFocus}"
-                     AutomationProperties.Name="Signature" />
+            <!-- Clicked to correct a signature, so the click puts the caret where it points. -->
+            <editors:TextEditor Grid.Column="2"
+                                SelectAllTextOnFocus="False"
+                                Text="{Binding Signature, UpdateSourceTrigger=LostFocus}"
+                                AutomationProperties.Name="Signature" />
           </Grid>
           <Grid ColumnDefinitions="Auto,4,Auto,*,Auto,Auto,Auto">
             <ToggleButton Grid.Column="0" Classes="row" IsChecked="{Binding IsStatic}"
@@ -239,9 +242,10 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:UmlLiteralRowViewModel">
                     <Grid Margin="0,0,0,4" ColumnDefinitions="*,4,Auto,Auto,Auto">
-                      <TextBox Grid.Column="0"
-                               Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
-                               AutomationProperties.Name="Literal" />
+                      <editors:TextEditor Grid.Column="0"
+                                          SelectAllTextOnFocus="False"
+                                          Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                          AutomationProperties.Name="Literal" />
                       <Button Grid.Column="2" Classes="row" Command="{Binding MoveUpCommand}"
                               ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
                         <ei:Icon Kind="CaretUp" Size="14" />

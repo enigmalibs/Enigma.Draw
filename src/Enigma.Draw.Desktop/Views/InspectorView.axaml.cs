@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.Editors;
 using Enigma.Draw.Desktop.Controls;
@@ -37,11 +38,16 @@ public partial class InspectorView : UserControl
         }
 
         // A field hands its value over when it loses the focus.
+        (int start, int end) = (box.SelectionStart, box.SelectionEnd);
         FocusCanvas();
 
         if (box.IsAttachedToVisualTree() && box.IsEffectivelyVisible)
         {
             box.Focus();
+
+            // An editor selects its text once it has the focus, in a job of its own, and the next key would replace it: this
+            // one comes after it.
+            Dispatcher.UIThread.Post(() => (box.SelectionStart, box.SelectionEnd) = (start, end));
         }
     }
 

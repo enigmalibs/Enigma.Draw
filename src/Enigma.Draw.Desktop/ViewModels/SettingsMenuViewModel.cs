@@ -46,20 +46,22 @@ public sealed class SettingsMenuViewModel : ObservableObject
                 string.Create(CultureInfo.InvariantCulture, $"_{scale}×"),
                 "exportScale",
                 () => Value.ExportScale == scale,
-                Command(() => SaveAsync(() => Value.ExportScale = scale)))),
+                Command(() => SetExportScaleAsync(scale)))),
         ];
         ExportBackgroundChoices =
         [
-            new MenuChoice("_Solid", "exportBackground", () => Value.ExportBackground == ExportBackground.Solid, Command(() => SaveAsync(() => Value.ExportBackground = ExportBackground.Solid))),
-            new MenuChoice("_Transparent", "exportBackground", () => Value.ExportBackground == ExportBackground.Transparent, Command(() => SaveAsync(() => Value.ExportBackground = ExportBackground.Transparent))),
+            new MenuChoice("_Solid", "exportBackground", () => Value.ExportBackground == ExportBackground.Solid, Command(() => SetExportBackgroundAsync(ExportBackground.Solid))),
+            new MenuChoice("_Transparent", "exportBackground", () => Value.ExportBackground == ExportBackground.Transparent, Command(() => SetExportBackgroundAsync(ExportBackground.Transparent))),
         ];
         ExportThemeChoices =
         [
-            new MenuChoice("_Same as App", "exportTheme", () => Value.ExportTheme == ExportTheme.SameAsApp, Command(() => SaveAsync(() => Value.ExportTheme = ExportTheme.SameAsApp))),
-            new MenuChoice("_Light", "exportTheme", () => Value.ExportTheme == ExportTheme.Light, Command(() => SaveAsync(() => Value.ExportTheme = ExportTheme.Light))),
-            new MenuChoice("_Dark", "exportTheme", () => Value.ExportTheme == ExportTheme.Dark, Command(() => SaveAsync(() => Value.ExportTheme = ExportTheme.Dark))),
+            new MenuChoice("_Same as App", "exportTheme", () => Value.ExportTheme == ExportTheme.SameAsApp, Command(() => SetExportThemeAsync(ExportTheme.SameAsApp))),
+            new MenuChoice("_Light", "exportTheme", () => Value.ExportTheme == ExportTheme.Light, Command(() => SetExportThemeAsync(ExportTheme.Light))),
+            new MenuChoice("_Dark", "exportTheme", () => Value.ExportTheme == ExportTheme.Dark, Command(() => SetExportThemeAsync(ExportTheme.Dark))),
         ];
         ToggleConnectionHandlesCommand = Command(() => SetShowConnectionHandlesAsync(!ShowConnectionHandles));
+        SwitchThemeCommand = Command(() => SetThemeAsync(_theme.IsDark ? AppTheme.Light : AppTheme.Dark));
+        _theme.Changed += OnThemeChanged;
     }
 
     /// <summary>
@@ -83,6 +85,42 @@ public sealed class SettingsMenuViewModel : ObservableObject
     public IReadOnlyList<MenuChoice> ThemeChoices { get; }
 
     /// <summary>
+    /// Gets the theme chosen.
+    /// </summary>
+    public AppTheme Theme => Value.Theme;
+
+    /// <summary>
+    /// Gets the title bar's theme button: chooses the theme that is not on screen, dark or light, and writes it. From
+    /// <see cref="AppTheme.System"/> too, which it leaves.
+    /// </summary>
+    public AsyncRelayCommand SwitchThemeCommand { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the application is shown dark now, by choice or because the system is.
+    /// </summary>
+    public bool IsDarkTheme => _theme.IsDark;
+
+    /// <summary>
+    /// Gets what <see cref="SwitchThemeCommand"/> does now, for the button's tooltip and its accessible name.
+    /// </summary>
+    public string SwitchThemeText => IsDarkTheme ? "Switch to the light theme" : "Switch to the dark theme";
+
+    /// <summary>
+    /// Gets how many pixels a PNG export has per diagram unit.
+    /// </summary>
+    public int ExportScale => Value.ExportScale;
+
+    /// <summary>
+    /// Gets what an export shows behind the diagram.
+    /// </summary>
+    public ExportBackground ExportBackground => Value.ExportBackground;
+
+    /// <summary>
+    /// Gets the colours an export is drawn in.
+    /// </summary>
+    public ExportTheme ExportTheme => Value.ExportTheme;
+
+    /// <summary>
     /// Gets a value indicating whether connection handles appear around the shape under the pointer.
     /// </summary>
     public bool ShowConnectionHandles => Value.ShowConnectionHandles;
@@ -103,6 +141,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
     {
         Value.Theme = theme;
         _theme.Apply(theme);
+        OnPropertyChanged(nameof(Theme));
         await _writer.SaveAsync();
         MenuChoice.Refresh(ThemeChoices);
     }
@@ -124,14 +163,43 @@ public sealed class SettingsMenuViewModel : ObservableObject
         await _writer.SaveAsync();
     }
 
+    /// <summary>
+    /// Sets how many pixels a PNG export has per diagram unit, and writes it.
+    /// </summary>
+    /// <param name="scale">The scale, from 1 to 4.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public Task SetExportScaleAsync(int scale) => SetExportAsync(() => Value.ExportScale = scale, nameof(ExportScale));
+
+    /// <summary>
+    /// Sets what an export shows behind the diagram, and writes it.
+    /// </summary>
+    /// <param name="background">The background.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public Task SetExportBackgroundAsync(ExportBackground background)
+        => SetExportAsync(() => Value.ExportBackground = background, nameof(ExportBackground));
+
+    /// <summary>
+    /// Sets the colours an export is drawn in, and writes them.
+    /// </summary>
+    /// <param name="theme">The colours.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public Task SetExportThemeAsync(ExportTheme theme) => SetExportAsync(() => Value.ExportTheme = theme, nameof(ExportTheme));
+
     // Changes an export setting, writes the settings, and marks the choices made.
-    private async Task SaveAsync(Action change)
+    private async Task SetExportAsync(Action change, string property)
     {
         change();
+        OnPropertyChanged(property);
         await _writer.SaveAsync();
         MenuChoice.Refresh(ExportScaleChoices);
         MenuChoice.Refresh(ExportBackgroundChoices);
         MenuChoice.Refresh(ExportThemeChoices);
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(SwitchThemeText));
     }
 
     private static AsyncRelayCommand Command(Func<Task> execute)

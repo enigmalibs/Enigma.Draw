@@ -29,6 +29,15 @@ public sealed class AppSettings
     /// <summary>The widest the inspector can be dragged, in pixels.</summary>
     public const double MaxInspectorWidth = 560;
 
+    /// <summary>The radius of the window's corners on a fresh install, in pixels.</summary>
+    public const int DefaultWindowCornerRadius = 6;
+
+    /// <summary>The smallest radius of the window's corners, in pixels: square.</summary>
+    public const int MinWindowCornerRadius = 0;
+
+    /// <summary>The largest radius of the window's corners, in pixels.</summary>
+    public const int MaxWindowCornerRadius = 16;
+
     /// <summary>
     /// Gets or sets the theme variant the window is painted in.
     /// </summary>
@@ -86,4 +95,40 @@ public sealed class AppSettings
     /// </summary>
     [EnumDataType(typeof(ExportTheme))]
     public ExportTheme ExportTheme { get; set; } = ExportTheme.SameAsApp;
+
+    /// <summary>
+    /// Gets or sets where the window shows its menu bar.
+    /// </summary>
+    [EnumDataType(typeof(MenuBarPlacement))]
+    public MenuBarPlacement MenuBarPlacement { get; set; } = MenuBarPlacement.BelowTitleBar;
+
+    /// <summary>
+    /// Gets or sets the side of the page the navigation bar is on.
+    /// </summary>
+    [EnumDataType(typeof(NavigationBarSide))]
+    public NavigationBarSide NavigationBarSide { get; set; } = NavigationBarSide.Left;
+
+    /// <summary>
+    /// Gets or sets how the navigation bar draws its entries.
+    /// </summary>
+    [EnumDataType(typeof(NavigationBarDisplay))]
+    public NavigationBarDisplay NavigationBarDisplay { get; set; } = NavigationBarDisplay.SmallIcon;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the title is written in the title bar.
+    /// </summary>
+    public bool ShowWindowTitle { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the status bar is shown.
+    /// </summary>
+    public bool ShowStatusBar { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the radius of the window's corners, in pixels, from <see cref="MinWindowCornerRadius"/> to
+    /// <see cref="MaxWindowCornerRadius"/>. It has an effect where the application draws the window's frame, which is on
+    /// Linux; elsewhere the corners are the system's.
+    /// </summary>
+    [Range(MinWindowCornerRadius, MaxWindowCornerRadius)]
+    public int WindowCornerRadius { get; set; } = DefaultWindowCornerRadius;
 }

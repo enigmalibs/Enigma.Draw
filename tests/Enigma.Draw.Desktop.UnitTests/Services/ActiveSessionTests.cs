@@ -70,6 +70,46 @@ public sealed class ActiveSessionTests
     }
 
     [Fact]
+    public void BehindAnotherPage_ThereIsNoCurrentSession_AndItComesBack()
+    {
+        DiagramSession session = NewSession();
+        ActiveSession active = new() { Current = session };
+        int current = 0;
+        int states = 0;
+        active.CurrentChanged += (_, _) => current++;
+        active.StateChanged += (_, _) => states++;
+
+        active.IsShown = false;
+        Assert.Null(active.Current);
+        Assert.Equal((1, 1), (current, states));
+
+        // Nobody sees it.
+        session.Viewport.PanBy(5, 5);
+        Assert.Equal((1, 1), (current, states));
+
+        active.IsShown = true;
+        Assert.Same(session, active.Current);
+        Assert.Equal((2, 2), (current, states));
+    }
+
+    [Fact]
+    public void ATabChangedBehindAnotherPage_IsTheCurrentOneOnceShown()
+    {
+        ActiveSession active = new() { Current = NewSession(), IsShown = false };
+        int current = 0;
+        active.CurrentChanged += (_, _) => current++;
+        DiagramSession second = NewSession();
+
+        active.Current = second;
+        Assert.Null(active.Current);
+        Assert.Equal(0, current);
+
+        active.IsShown = true;
+        Assert.Same(second, active.Current);
+        Assert.Equal(1, current);
+    }
+
+    [Fact]
     public void CommitPendingInput_RunsTheCommitter_AndNothingWithoutOne()
     {
         ActiveSession active = new();

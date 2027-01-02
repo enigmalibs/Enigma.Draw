@@ -1,0 +1,289 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:views="using:Enigma.Draw.Desktop.Views"
+             xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
+             xmlns:settings="using:Enigma.Draw.Core.Settings"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             x:Class="Enigma.Draw.Desktop.Views.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel"
+             Focusable="True"
+             Background="{DynamicResource EnigmaBackgroundBrush}">
+
+  <UserControl.Resources>
+    <!-- The dropdowns show what a choice does rather than its enum name. -->
+    <DataTemplate x:Key="ThemeItem" x:DataType="settings:AppTheme">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.ThemeText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="MenuBarPlacementItem" x:DataType="settings:MenuBarPlacement">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.MenuBarPlacementText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="NavigationBarSideItem" x:DataType="settings:NavigationBarSide">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.NavigationBarSideText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="NavigationBarDisplayItem" x:DataType="settings:NavigationBarDisplay">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.NavigationBarDisplayText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="CornerRadiusItem" x:DataType="x:Int32">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.CornerRadiusText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="ExportScaleItem" x:DataType="x:Int32">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.ExportScaleText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="ExportBackgroundItem" x:DataType="settings:ExportBackground">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.ExportBackgroundText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="ExportThemeItem" x:DataType="settings:ExportTheme">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.ExportThemeText}}" />
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <!-- A row: what the setting is, a quieter line saying what it does, and the control at the trailing end. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.preferenceName">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
+    </Style>
+    <Style Selector="TextBlock.preferenceHint">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="Grid.preference > StackPanel, Grid.preference > TextBlock, Grid.preference > ToggleSwitch">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.preference > ComboBox">
+      <Setter Property="MinWidth" Value="220" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+
+    <!-- There is nothing to confirm: a change applies and is written at once, as in the menus. -->
+    <Border DockPanel.Dock="Top"
+            Background="{DynamicResource EnigmaSurfaceBrush}"
+            BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,12">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <ei:Icon Kind="Gear"
+                 Size="20"
+                 VerticalAlignment="Center"
+                 Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+        <TextBlock x:Name="PageTitle"
+                   Text="Settings"
+                   VerticalAlignment="Center"
+                   FontSize="15"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource EnigmaForegroundBrush}" />
+        <TextBlock Classes="preferenceHint" VerticalAlignment="Center" Text="Changes apply at once and are remembered." />
+      </StackPanel>
+    </Border>
+
+    <!-- A centred column with a ceiling on it: a row reads badly at the window's full width. -->
+    <ScrollViewer x:Name="Scroller"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="Cards" Spacing="8" Margin="24" MaxWidth="900">
+
+        <controls:SettingsCardExpander x:Name="AppearanceCard"
+                                       Header="Appearance"
+                                       Description="How the application looks"
+                                       IconData="{ei:IconGeometry Palette}"
+                                       IsExpanded="True">
+          <StackPanel Spacing="14">
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Classes="preferenceName" Text="Theme" />
+              <ComboBox x:Name="ThemeChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding Themes}"
+                        SelectedItem="{Binding Theme, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource ThemeItem}"
+                        AutomationProperties.Name="Theme" />
+            </Grid>
+          </StackPanel>
+        </controls:SettingsCardExpander>
+
+        <!-- The window around the page. Its theme is the application's, above. -->
+        <controls:SettingsCardExpander x:Name="ShellCard"
+                                       Header="Shell"
+                                       Description="How the window is laid out around the page"
+                                       IconData="{ei:IconGeometry AppWindow}"
+                                       IsExpanded="True">
+          <StackPanel Spacing="14">
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Menu bar" />
+                <TextBlock Classes="preferenceHint" Text="In the title bar, it leaves one more row to the diagram." />
+              </StackPanel>
+              <ComboBox x:Name="MenuBarChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding MenuBarPlacements}"
+                        SelectedItem="{Binding MenuBarPlacement, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource MenuBarPlacementItem}"
+                        AutomationProperties.Name="Menu bar" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Navigation bar" />
+                <TextBlock Classes="preferenceHint" Text="The side of the window the diagrams and the settings are chosen on." />
+              </StackPanel>
+              <ComboBox x:Name="NavigationSideChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding NavigationBarSides}"
+                        SelectedItem="{Binding NavigationBarSide, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource NavigationBarSideItem}"
+                        AutomationProperties.Name="Navigation bar" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Navigation bar entries" />
+                <TextBlock Classes="preferenceHint" Text="Without titles, an icon says its own when the pointer is over it." />
+              </StackPanel>
+              <ComboBox x:Name="NavigationDisplayChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding NavigationBarDisplays}"
+                        SelectedItem="{Binding NavigationBarDisplay, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource NavigationBarDisplayItem}"
+                        AutomationProperties.Name="Navigation bar entries" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Title" />
+                <TextBlock Classes="preferenceHint" Text="The name of the diagram on screen, in the title bar. The taskbar shows it either way." />
+              </StackPanel>
+              <ToggleSwitch x:Name="TitleSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowWindowTitle, Mode=TwoWay}"
+                            AutomationProperties.Name="Title" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Status bar" />
+                <TextBlock Classes="preferenceHint" Text="The zoom, the selection, and messages such as where an export was written, which show nowhere else." />
+              </StackPanel>
+              <ToggleSwitch x:Name="StatusBarSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowStatusBar, Mode=TwoWay}"
+                            AutomationProperties.Name="Status bar" />
+            </Grid>
+
+            <Grid x:Name="CornerRadiusRow"
+                  Classes="preference"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="12"
+                  IsVisible="{Binding OffersCornerRadius}">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Rounded corners" />
+                <TextBlock Classes="preferenceHint" Text="The radius of the window's corners. A maximized window has none." />
+              </StackPanel>
+              <ComboBox x:Name="CornerRadiusChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding WindowCornerRadii}"
+                        SelectedItem="{Binding WindowCornerRadius, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource CornerRadiusItem}"
+                        AutomationProperties.Name="Rounded corners" />
+            </Grid>
+          </StackPanel>
+        </controls:SettingsCardExpander>
+
+        <controls:SettingsCardExpander x:Name="CanvasCard"
+                                       Header="Canvas and panels"
+                                       Description="What is shown on the diagrams page"
+                                       IconData="{ei:IconGeometry TreeStructure}"
+                                       IsExpanded="True">
+          <StackPanel Spacing="14">
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Grid" />
+                <TextBlock Classes="preferenceHint" Text="The dots behind the diagram. They are never exported." />
+              </StackPanel>
+              <ToggleSwitch x:Name="GridSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowGrid, Mode=TwoWay}"
+                            AutomationProperties.Name="Grid" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Connection handles" />
+                <TextBlock Classes="preferenceHint" Text="Around the shape under the pointer, to draw a connector from." />
+              </StackPanel>
+              <ToggleSwitch x:Name="HandlesSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowConnectionHandles, Mode=TwoWay}"
+                            AutomationProperties.Name="Connection handles" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Shapes panel" />
+                <TextBlock Classes="preferenceHint" Text="On the left: the shapes and the connectors." />
+              </StackPanel>
+              <ToggleSwitch x:Name="PaletteSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowPalette, Mode=TwoWay}"
+                            AutomationProperties.Name="Shapes panel" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Inspector panel" />
+                <TextBlock Classes="preferenceHint" Text="On the right: what is selected, and its properties." />
+              </StackPanel>
+              <ToggleSwitch x:Name="InspectorSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowInspector, Mode=TwoWay}"
+                            AutomationProperties.Name="Inspector panel" />
+            </Grid>
+          </StackPanel>
+        </controls:SettingsCardExpander>
+
+        <controls:SettingsCardExpander x:Name="ExportCard"
+                                       Header="Export"
+                                       Description="How a diagram is exported or copied as an image"
+                                       IconData="{ei:IconGeometry Export}"
+                                       IsExpanded="True">
+          <StackPanel Spacing="14">
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="PNG scale" />
+                <TextBlock Classes="preferenceHint" Text="Pixels per unit of the diagram. SVG needs none." />
+              </StackPanel>
+              <ComboBox x:Name="ExportScaleChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding ExportScales}"
+                        SelectedItem="{Binding ExportScale, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource ExportScaleItem}"
+                        AutomationProperties.Name="PNG scale" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Classes="preferenceName" Text="Background" />
+              <ComboBox x:Name="ExportBackgroundChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding ExportBackgrounds}"
+                        SelectedItem="{Binding ExportBackground, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource ExportBackgroundItem}"
+                        AutomationProperties.Name="Export background" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Classes="preferenceName" Text="Colours" />
+              <ComboBox x:Name="ExportThemeChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding ExportThemes}"
+                        SelectedItem="{Binding ExportTheme, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource ExportThemeItem}"
+                        AutomationProperties.Name="Export colours" />
+            </Grid>
+          </StackPanel>
+        </controls:SettingsCardExpander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

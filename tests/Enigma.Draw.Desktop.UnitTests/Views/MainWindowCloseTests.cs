@@ -56,7 +56,7 @@ public sealed class MainWindowCloseTests(HeadlessAvaloniaFixture fixture)
 
                 App.RegisterHosts(host.Services, window);
                 window.Close();
-                await UiWait.UntilAsync(() => window.HostDialog.IsOpen, "the window asks about the changes");
+                await UiWait.UntilAsync(() => window.DialogHost.IsOpen, "the window asks about the changes");
                 Assert.False(closed);
             }
             finally
@@ -64,7 +64,7 @@ public sealed class MainWindowCloseTests(HeadlessAvaloniaFixture fixture)
                 Dispatcher.UIThread.UnhandledException -= OnUnhandled;
             }
 
-            window.HostDialog.IsOpen = false;
+            window.DialogHost.IsOpen = false;
             await UiWait.SettleAsync();
             tab.Session.Editor.MarkSaved();
             window.Close();

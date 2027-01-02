@@ -72,6 +72,7 @@ public sealed class ShortcutCatalogTests(HeadlessAvaloniaFixture fixture)
         {
             Key.OemPlus or Key.Add => "+",
             Key.OemMinus or Key.Subtract => "-",
+            Key.OemComma => ",",
             >= Key.D0 and <= Key.D9 => ((int)(gesture.Key - Key.D0)).ToString(System.Globalization.CultureInfo.InvariantCulture),
             _ => gesture.Key.ToString(),
         });

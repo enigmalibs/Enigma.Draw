@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Enigma.Draw.Desktop.ViewModels"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              x:Class="Enigma.Draw.Desktop.Views.IconPickerView"
              x:DataType="vm:IconPickerViewModel">
@@ -8,11 +9,13 @@
        search row and the summary leave. -->
   <Grid RowDefinitions="Auto,*,Auto" MinWidth="320" MinHeight="240">
     <Grid Grid.Row="0" ColumnDefinitions="*,8,120" Margin="0,0,0,8">
-      <TextBox x:Name="SearchBox"
-               Grid.Column="0"
-               PlaceholderText="Search icons"
-               Text="{Binding Search}"
-               AutomationProperties.Name="Search icons" />
+      <!-- Clicked to correct the search, so the click puts the caret where it points. -->
+      <editors:TextEditor x:Name="SearchBox"
+                          Grid.Column="0"
+                          SelectAllTextOnFocus="False"
+                          PlaceholderText="Search icons"
+                          Text="{Binding Search}"
+                          AutomationProperties.Name="Search icons" />
       <ComboBox x:Name="WeightBox"
                 Grid.Column="2"
                 HorizontalAlignment="Stretch"

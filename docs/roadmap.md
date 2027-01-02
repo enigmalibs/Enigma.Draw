@@ -89,3 +89,14 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-9C5C | [Low] Start-up failure leaves no trace    | DONE   | docs/plan/CODE-REVIEW-9C5C.md |
 | CODE-REVIEW-628C | [Low] Error handling services untested    | DONE   | docs/plan/CODE-REVIEW-628C.md |
 | FEATURE-D5F7     | Release 1.1.0                             | DONE   | docs/plan/FEATURE-D5F7.md     |
+| FEATURE-B654     | Enigma shell window                       | DONE   | docs/plan/FEATURE-B654.md     |
+| - PHASE01        | Enigma.Avalonia.Desktop 1.6.0             | DONE   | (in FEATURE-B654.md)          |
+| - PHASE02        | Shell window & menu bar                   | DONE   | (in FEATURE-B654.md)          |
+| - PHASE03        | Shell status bar                          | DONE   | (in FEATURE-B654.md)          |
+| - PHASE04        | Navigation bar & settings page            | DONE   | (in FEATURE-B654.md)          |
+| - PHASE05        | The hidden diagram is left alone          | DONE   | (in FEATURE-B654.md)          |
+| - PHASE06        | Title bar buttons                         | DONE   | (in FEATURE-B654.md)          |
+| - PHASE07        | Shell settings                            | DONE   | (in FEATURE-B654.md)          |
+| - PHASE08        | Shell section on the settings page        | DONE   | (in FEATURE-B654.md)          |
+| FEATURE-A030     | Enigma editors for text fields            | DONE   | docs/plan/FEATURE-A030.md     |
+| FEATURE-3B56     | Release 1.2.0                             | DONE   | docs/plan/FEATURE-3B56.md     |

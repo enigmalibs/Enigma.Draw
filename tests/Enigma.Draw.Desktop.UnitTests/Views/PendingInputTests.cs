@@ -158,13 +158,13 @@ public sealed class PendingInputTests(HeadlessAvaloniaFixture fixture)
 
             TypeInPlace(window, tab);
             window.Close();
-            await UiWait.UntilAsync(() => window.HostDialog.IsOpen || closed, "the window asked or closed");
+            await UiWait.UntilAsync(() => window.DialogHost.IsOpen || closed, "the window asked or closed");
 
             Assert.False(closed);
             Assert.True(tab.IsDirty);
             Assert.Equal("New", TextOf(tab.Session.Editor.Document));
 
-            window.HostDialog.IsOpen = false;
+            window.DialogHost.IsOpen = false;
             await UiWait.SettleAsync();
             tab.Session.Editor.MarkSaved();
             window.Close();

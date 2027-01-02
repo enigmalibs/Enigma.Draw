@@ -17,6 +17,17 @@ public sealed class AppSettingsTests
         => Assert.True(new AppSettings().ShowConnectionHandles);
 
     [Fact]
+    public void TheWindow_HasItsMenuBelowTheTitle_AndSmallIconsOnTheLeft()
+    {
+        AppSettings settings = new();
+
+        Assert.Equal(MenuBarPlacement.BelowTitleBar, settings.MenuBarPlacement);
+        Assert.Equal((NavigationBarSide.Left, NavigationBarDisplay.SmallIcon), (settings.NavigationBarSide, settings.NavigationBarDisplay));
+        Assert.Equal((true, true), (settings.ShowWindowTitle, settings.ShowStatusBar));
+        Assert.Equal(6, settings.WindowCornerRadius);
+    }
+
+    [Fact]
     public void ThePanels_StartAtTheirDefaultWidths()
     {
         AppSettings settings = new();
