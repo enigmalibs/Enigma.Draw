@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Automation;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.Draw.Core.Settings;
 using Enigma.Draw.Desktop.Services;
 using Enigma.Draw.Desktop.UnitTests.Infrastructure;
 using Enigma.Draw.Desktop.ViewModels;
@@ -19,7 +20,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
     public void ItStartsOnTheDiagrams_WithTheSettingsInTheFooter()
         => fixture.Run(() =>
         {
-            ShellViewModel shell = new(new ActiveSession());
+            ShellViewModel shell = NewShell(new ActiveSession());
 
             Assert.True(shell.IsDiagramsPage);
             Assert.False(shell.IsSettingsPage);
@@ -37,7 +38,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
         => fixture.Run(() =>
         {
             ActiveSession active = new();
-            ShellViewModel shell = new(active);
+            ShellViewModel shell = NewShell(active);
             List<bool> shownAtCommit = [];
             active.PendingInputCommitter = () => shownAtCommit.Add(shell.IsDiagramsPage);
             List<string?> announced = [];
@@ -62,7 +63,7 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
     public void NoSelection_IsNotAChoice()
         => fixture.Run(() =>
         {
-            ShellViewModel shell = new(new ActiveSession());
+            ShellViewModel shell = NewShell(new ActiveSession());
             shell.ShowSettings();
 
             shell.SelectedItem = null;
@@ -70,6 +71,13 @@ public sealed class ShellViewModelTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Same(shell.SettingsItem, shell.SelectedItem);
         });
+
+    private static ShellViewModel NewShell(ActiveSession active)
+    {
+        using TempFolder folder = new();
+
+        return new(active, new ShellPreferences(SettingsLoader.Load(folder.PathOf(AppPaths.SettingsFileName)).Config, new FakeSettingsWriter()));
+    }
 
     private static IEnumerable<string?> HeadersOf(IEnumerable<NavigationItem> items) => items.Select(item => item.Header);
 }

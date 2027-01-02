@@ -121,7 +121,7 @@ The window is the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0: a title bar of
 
 ## PHASE07 — Shell settings
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

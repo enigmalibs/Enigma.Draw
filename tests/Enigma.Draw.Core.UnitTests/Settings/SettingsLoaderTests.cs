@@ -48,9 +48,43 @@ public sealed class SettingsLoaderTests
         Assert.Equal(expected, result.Config.Value.ShowConnectionHandles);
     }
 
+    [Fact]
+    public void AFileWrittenBeforeTheShellSettings_Loads_WithTheirDefaults()
+    {
+        using TempSettingsFolder folder = new();
+        folder.WriteSettingsFile("""
+            {
+              "Theme": "Dark",
+              "ShowGrid": false,
+              "ShowPalette": true,
+              "ShowInspector": true,
+              "PaletteWidth": 300,
+              "InspectorWidth": 260,
+              "ShowConnectionHandles": true,
+              "ExportScale": 3,
+              "ExportBackground": "Solid",
+              "ExportTheme": "SameAsApp"
+            }
+            """);
+
+        ConfigLoadResult<AppSettings> result = SettingsLoader.Load(folder.SettingsFile);
+        AppSettings settings = result.Config.Value;
+
+        Assert.Null(result.Failure);
+        Assert.Equal((AppTheme.Dark, false, 300d, 3), (settings.Theme, settings.ShowGrid, settings.PaletteWidth, settings.ExportScale));
+        Assert.Equal(MenuBarPlacement.BelowTitleBar, settings.MenuBarPlacement);
+        Assert.Equal((NavigationBarSide.Left, NavigationBarDisplay.SmallIcon), (settings.NavigationBarSide, settings.NavigationBarDisplay));
+        Assert.Equal((true, true, 6), (settings.ShowWindowTitle, settings.ShowStatusBar, settings.WindowCornerRadius));
+    }
+
     [Theory]
     [InlineData("{ not json at all")]
     [InlineData("{ \"Theme\": 42 }")]
+    [InlineData("{ \"MenuBarPlacement\": \"Nowhere\" }")]
+    [InlineData("{ \"NavigationBarSide\": 9 }")]
+    [InlineData("{ \"NavigationBarDisplay\": \"Huge\" }")]
+    [InlineData("{ \"WindowCornerRadius\": 17 }")]
+    [InlineData("{ \"WindowCornerRadius\": -1 }")]
     public void ACorruptFile_IsQuarantinedAndTheDefaultsAreUsed(string json)
     {
         using TempSettingsFolder folder = new();

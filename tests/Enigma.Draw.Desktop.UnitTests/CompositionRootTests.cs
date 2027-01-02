@@ -29,6 +29,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(IFolderDialogService))]
     [InlineData(typeof(MainWindow))]
     [InlineData(typeof(MainWindowViewModel))]
+    [InlineData(typeof(ShellPreferences))]
     [InlineData(typeof(ShellViewModel))]
     [InlineData(typeof(SettingsMenuViewModel))]
     [InlineData(typeof(SettingsPageViewModel))]

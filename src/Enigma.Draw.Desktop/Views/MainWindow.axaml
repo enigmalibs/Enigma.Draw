@@ -12,8 +12,9 @@
                    Width="1200" Height="800"
                    MinWidth="720" MinHeight="480"
                    WindowStartupLocation="CenterScreen"
-                   MenuBarPlacement="BelowTitleBar"
-                   CornerRadius="6">
+                   MenuBarPlacement="{Binding Shell.Preferences.MenuBarPosition}"
+                   IsTitleVisible="{Binding Shell.Preferences.ShowWindowTitle}"
+                   CornerRadius="{Binding Shell.Preferences.CornerRadius}">
 
   <!-- The window draws its own title bar, paints its background and owns the dialog, overlay and info bar hosts. Its
        corners are rounded where Avalonia draws the frame, which is on X11: on Windows and macOS they are the system's.
@@ -54,6 +55,11 @@
     </Style>
     <Style Selector="app|PanelResizer:pointerover /template/ Border#PART_Line, app|PanelResizer:pressed /template/ Border#PART_Line">
       <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
+    </Style>
+    <!-- With the menu in the title bar, the title comes before it and would take all the room it asks for: a long file name
+         would push the menu out. -->
+    <Style Selector="shell|ShellWindow:menu-in-title-bar /template/ TextBlock#PART_Title">
+      <Setter Property="MaxWidth" Value="240" />
     </Style>
     <!-- The status bar: the shell's, whose two ends are centred stacks. Here both are as high as the bar, so a button is
          pressed over the whole of it, and the message takes the room that is left, so a long one ends with an ellipsis.
@@ -279,7 +285,10 @@
   </shell:ShellWindow.MenuBar>
 
   <shell:ShellWindow.StatusBar>
-    <shell:ShellStatusBar x:Name="MainStatusBar" Classes="appStatus" Padding="12,0,8,0">
+    <shell:ShellStatusBar x:Name="MainStatusBar"
+                          Classes="appStatus"
+                          Padding="12,0,8,0"
+                          IsVisible="{Binding Shell.Preferences.ShowStatusBar}">
       <TextBlock x:Name="MessageLine" Text="{Binding StatusBar.Messages.Current}" TextTrimming="CharacterEllipsis" />
       <shell:ShellStatusBar.RightItems>
         <!-- The active document's zoom; its menu offers the usual levels. -->

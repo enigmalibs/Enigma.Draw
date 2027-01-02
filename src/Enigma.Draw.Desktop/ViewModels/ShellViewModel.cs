@@ -42,9 +42,11 @@ public sealed class ShellViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="ShellViewModel"/> class, on the diagrams page.
     /// </summary>
     /// <param name="active">The active tab's session.</param>
-    public ShellViewModel(ActiveSession active)
+    /// <param name="preferences">How the window is laid out around the page.</param>
+    public ShellViewModel(ActiveSession active, ShellPreferences preferences)
     {
         _active = active ?? throw new ArgumentNullException(nameof(active));
+        Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
         DiagramsItem = Item(DiagramsHeader, PhosphorIcon.TreeStructure);
         SettingsItem = Item(SettingsHeader, PhosphorIcon.Gear);
         Items = [DiagramsItem];
@@ -53,6 +55,11 @@ public sealed class ShellViewModel : ObservableObject
 
         ShowSettingsCommand = new RelayCommand(ShowSettings);
     }
+
+    /// <summary>
+    /// Gets how the window is laid out around the page.
+    /// </summary>
+    public ShellPreferences Preferences { get; }
 
     /// <summary>
     /// Gets the diagrams page's item, at the start of the navigation bar.

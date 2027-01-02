@@ -124,14 +124,11 @@ public partial class MainWindow : ShellWindow
     {
         NavigationView? rail = null;
 
-        this.AddNavigationBar(options =>
-        {
-            options.Placement = Dock.Left;
-            options.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
-            rail = options.View;
-        });
+        this.AddNavigationBar(options => rail = options.View);
 
         rail!.Name = nameof(Rail);
+        Bind(NavigationBarPlacementProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Preferences.NavigationBarDock));
+        rail.Bind(NavigationView.DisplayModeProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Preferences.NavigationDisplayMode));
         rail.Bind(NavigationView.ItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Items));
         rail.Bind(NavigationView.FooterItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.FooterItems));
         rail.Bind(

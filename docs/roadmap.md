@@ -96,7 +96,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE04        | Navigation bar & settings page            | DONE        | (in FEATURE-B654.md)          |
 | - PHASE05        | The hidden diagram is left alone          | DONE        | (in FEATURE-B654.md)          |
 | - PHASE06        | Title bar buttons                         | DONE        | (in FEATURE-B654.md)          |
-| - PHASE07        | Shell settings                            | TODO        | (in FEATURE-B654.md)          |
+| - PHASE07        | Shell settings                            | DONE        | (in FEATURE-B654.md)          |
 | - PHASE08        | Shell section on the settings page        | TODO        | (in FEATURE-B654.md)          |
 | FEATURE-A030     | Enigma editors for text fields            | TODO        | docs/plan/FEATURE-A030.md     |
 | FEATURE-3B56     | Release 1.2.0                             | TODO        | docs/plan/FEATURE-3B56.md     |
