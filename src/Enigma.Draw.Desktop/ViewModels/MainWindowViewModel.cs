@@ -69,6 +69,7 @@ public sealed class MainWindowViewModel : ObservableObject
         ShortcutsCommand = new AsyncRelayCommand(help.ShowAsync);
         AboutCommand = new AsyncRelayCommand(about.ShowAsync);
 
+        Workspace.DiagramsRequested += (_, _) => Shell.ShowDiagrams();
         Workspace.PropertyChanged += OnWorkspaceChanged;
         Observe(Workspace.ActiveTab);
     }

@@ -46,6 +46,48 @@ public sealed class WorkspaceViewModelTests
     }
 
     [Fact]
+    public async Task WhatOpensShowsOrClosesATab_AsksForTheDiagrams_AndASaveDoesNot()
+    {
+        using WorkspaceHarness harness = new();
+        WorkspaceViewModel workspace = harness.Workspace;
+        string a = await WriteDiagramAsync(harness, "a.edraw");
+        int asked = 0;
+        workspace.DiagramsRequested += (_, _) => asked++;
+
+        int Since()
+        {
+            int count = asked;
+            asked = 0;
+            return count;
+        }
+
+        await workspace.OpenFilesAsync([a]);
+        Assert.Equal(1, Since());
+
+        // Already open, and already the active tab.
+        await workspace.OpenFilesAsync([a]);
+        Assert.Equal(1, Since());
+
+        workspace.NewCommand.Execute(null);
+        Assert.Equal(1, Since());
+
+        workspace.NextTabCommand.Execute(null);
+        workspace.PreviousTabCommand.Execute(null);
+        Assert.Equal(2, Since());
+
+        // The picker is cancelled.
+        await workspace.OpenCommand.ExecuteAsync(null);
+        Assert.Equal(0, Since());
+
+        workspace.ActiveTab = workspace.Tabs[0];
+        await workspace.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(0, Since());
+
+        await workspace.CloseTabCommand.ExecuteAsync(null);
+        Assert.Equal(1, Since());
+    }
+
+    [Fact]
     public async Task AFailedLoad_OpensNoTab()
     {
         using WorkspaceHarness harness = new();

@@ -1,11 +1,13 @@
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Draw.Desktop.ViewModels;
@@ -42,6 +44,7 @@ public partial class MainWindow : ShellWindow
         DialogHost.DialogMinWidth = 360;
         DialogHost.DialogMaxWidth = 860;
         DialogHost.DialogMaxHeight = 640;
+        DialogHost.PropertyChanged += OnDialogHostPropertyChanged;
     }
 
     /// <summary>
@@ -166,6 +169,28 @@ public partial class MainWindow : ShellWindow
         {
             SettingsHost.Content = new SettingsPageView { DataContext = viewModel.SettingsPage };
         }
+    }
+
+    // The dialog gives the keyboard back to what had it, which may be gone: a question asked from the settings page brings
+    // the diagrams back first. Posted, for the dialog to have tried.
+    private void OnDialogHostPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != ContentDialog.IsOpenProperty || e.GetNewValue<bool>())
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                bool taken = FocusManager?.GetFocusedElement() is Control { IsEffectivelyVisible: true } focused && focused != this;
+
+                if (!DialogHost.IsOpen && !taken)
+                {
+                    FocusCurrentPage();
+                }
+            },
+            DispatcherPriority.Background);
     }
 
     // The canvas, or the window when no diagram is open; never the canvas behind the settings page, where a key would edit a

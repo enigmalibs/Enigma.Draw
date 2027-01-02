@@ -8,6 +8,8 @@ namespace Enigma.Draw.Desktop.Services;
 /// </summary>
 public sealed class ActiveSession
 {
+    private DiagramSession? _session;
+
     /// <summary>
     /// Raised when another session becomes the active one.
     /// </summary>
@@ -45,23 +47,29 @@ public sealed class ActiveSession
     /// <summary>
     /// Gets or sets the active tab's session; <see langword="null"/> when no tab is open.
     /// </summary>
+    /// <remarks>
+    /// It also reads as <see langword="null"/> while <see cref="IsShown"/> is <see langword="false"/>, whatever it was set
+    /// to, and as the active tab's again afterwards.
+    /// </remarks>
     public DiagramSession? Current
     {
-        get;
+        get => IsShown ? _session : null;
         set
         {
-            if (ReferenceEquals(field, value))
+            if (ReferenceEquals(_session, value))
             {
                 return;
             }
 
-            if (field is { } previous)
+            DiagramSession? before = Current;
+
+            if (_session is { } previous)
             {
                 previous.Editor.Changed -= OnStateChanged;
                 previous.Viewport.Changed -= OnStateChanged;
             }
 
-            field = value;
+            _session = value;
 
             if (value is not null)
             {
@@ -69,10 +77,44 @@ public sealed class ActiveSession
                 value.Viewport.Changed += OnStateChanged;
             }
 
+            Announce(before);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the active tab is on screen. Behind another page it is not, and no command
+    /// may act on a diagram nobody sees.
+    /// </summary>
+    public bool IsShown
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            DiagramSession? before = Current;
+            field = value;
+            Announce(before);
+        }
+    } = true;
+
+    private void Announce(DiagramSession? before)
+    {
+        if (!ReferenceEquals(before, Current))
+        {
             CurrentChanged?.Invoke(this, EventArgs.Empty);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private void OnStateChanged(object? sender, EventArgs e) => StateChanged?.Invoke(this, EventArgs.Empty);
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        if (IsShown)
+        {
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 }

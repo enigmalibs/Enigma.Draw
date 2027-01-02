@@ -90,7 +90,7 @@ The window is the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0: a title bar of
 
 ## PHASE05 — The hidden diagram is left alone
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

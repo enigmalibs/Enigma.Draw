@@ -94,7 +94,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE02        | Shell window & menu bar                   | DONE        | (in FEATURE-B654.md)          |
 | - PHASE03        | Shell status bar                          | DONE        | (in FEATURE-B654.md)          |
 | - PHASE04        | Navigation bar & settings page            | DONE        | (in FEATURE-B654.md)          |
-| - PHASE05        | The hidden diagram is left alone          | TODO        | (in FEATURE-B654.md)          |
+| - PHASE05        | The hidden diagram is left alone          | DONE        | (in FEATURE-B654.md)          |
 | - PHASE06        | Title bar buttons                         | TODO        | (in FEATURE-B654.md)          |
 | - PHASE07        | Shell settings                            | TODO        | (in FEATURE-B654.md)          |
 | - PHASE08        | Shell section on the settings page        | TODO        | (in FEATURE-B654.md)          |

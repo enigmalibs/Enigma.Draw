@@ -98,6 +98,9 @@ public sealed class ShellViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(IsDiagramsPage));
                 OnPropertyChanged(nameof(IsSettingsPage));
+
+                // No menu and no shortcut acts on the diagram behind the settings.
+                _active.IsShown = IsDiagramsPage;
             }
         }
     }
