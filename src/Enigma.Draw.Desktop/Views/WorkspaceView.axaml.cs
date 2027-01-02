@@ -32,6 +32,12 @@ public partial class WorkspaceView : UserControl
     /// </summary>
     internal void CommitPendingInput() => Diagram.CommitPendingInput();
 
+    /// <summary>
+    /// Gives the keyboard to the canvas.
+    /// </summary>
+    /// <returns><see langword="false"/> when no diagram is shown.</returns>
+    internal bool FocusCanvas() => Diagram.FocusCanvas();
+
     private static DocumentTabViewModel? TabUnder(object? source)
         => (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as DocumentTabViewModel;
 

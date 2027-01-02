@@ -19,6 +19,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
     /// </summary>
+    /// <param name="shell">The navigation bar and the page shown.</param>
     /// <param name="workspace">The open documents.</param>
     /// <param name="statusBar">The status bar.</param>
     /// <param name="edit">The Edit menu.</param>
@@ -28,8 +29,10 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <param name="inspector">The inspector panel.</param>
     /// <param name="connectors">The commands of the connector menu.</param>
     /// <param name="settings">The Settings menu.</param>
+    /// <param name="settingsPage">The settings page.</param>
     /// <param name="shutdown">Ends the application.</param>
     public MainWindowViewModel(
+        ShellViewModel shell,
         WorkspaceViewModel workspace,
         StatusBarViewModel statusBar,
         EditCommandsViewModel edit,
@@ -41,10 +44,12 @@ public sealed class MainWindowViewModel : ObservableObject
         UmlCommandsViewModel uml,
         ExportCommandsViewModel export,
         SettingsMenuViewModel settings,
+        SettingsPageViewModel settingsPage,
         IAppShutdown shutdown,
         IHelpDialogService help,
         IAboutDialogService about)
     {
+        Shell = shell ?? throw new ArgumentNullException(nameof(shell));
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         StatusBar = statusBar ?? throw new ArgumentNullException(nameof(statusBar));
         Edit = edit ?? throw new ArgumentNullException(nameof(edit));
@@ -56,6 +61,7 @@ public sealed class MainWindowViewModel : ObservableObject
         Uml = uml ?? throw new ArgumentNullException(nameof(uml));
         Export = export ?? throw new ArgumentNullException(nameof(export));
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        SettingsPage = settingsPage ?? throw new ArgumentNullException(nameof(settingsPage));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
         ExitCommand = new RelayCommand(_shutdown.RequestExit);
         ArgumentNullException.ThrowIfNull(help);
@@ -73,6 +79,11 @@ public sealed class MainWindowViewModel : ObservableObject
     public string Title => Workspace.ActiveTab is { } tab
         ? $"{tab.Title}{(tab.IsDirty ? " •" : string.Empty)} — {AppInfo.DisplayName}"
         : AppInfo.DisplayName;
+
+    /// <summary>
+    /// Gets the navigation bar and the page shown.
+    /// </summary>
+    public ShellViewModel Shell { get; }
 
     /// <summary>
     /// Gets the open documents.
@@ -128,6 +139,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the Settings menu.
     /// </summary>
     public SettingsMenuViewModel Settings { get; }
+
+    /// <summary>
+    /// Gets the settings page.
+    /// </summary>
+    public SettingsPageViewModel SettingsPage { get; }
 
     /// <summary>
     /// Gets the command behind <em>File → Exit</em>.

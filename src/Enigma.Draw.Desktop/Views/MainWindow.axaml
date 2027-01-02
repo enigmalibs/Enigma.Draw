@@ -16,7 +16,8 @@
 
   <!-- The window draws its own title bar, paints its background and owns the dialog, overlay and info bar hosts. Its
        corners are rounded where Avalonia draws the frame, which is on X11: on Windows and macOS they are the system's.
-       RightPanel is left unset on purpose: the inspector is the content's own. -->
+       RightPanel is left unset on purpose: the inspector is the diagrams page's own. The navigation bar is added in the
+       code-behind, for the shell to give it the shape of the side it is on. -->
 
   <Window.Resources>
     <!-- One value of a radio group, for every menu and flyout that offers a choice of values: the item says what the
@@ -122,6 +123,7 @@
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding View.ZoomToFitCommand}" />
     <KeyBinding Gesture="Ctrl+Home" Command="{Binding View.GoToOriginCommand}" />
     <KeyBinding Gesture="F1" Command="{Binding ShortcutsCommand}" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Shell.ShowSettingsCommand}" />
   </Window.KeyBindings>
 
   <!-- The forty-pixel frame of app.ico, drawn at half its size: as sharp on a screen at 200%. -->
@@ -236,6 +238,9 @@
                     ItemsSource="{Binding Settings.ExportThemeChoices}"
                     ItemContainerTheme="{StaticResource MenuChoiceItem}" />
         </MenuItem>
+        <Separator />
+        <!-- The settings page: every setting above, and the rest. No ellipsis: it shows a page, it opens no dialog. -->
+        <MenuItem x:Name="AllSettingsItem" Header="_All Settings" Command="{Binding Shell.ShowSettingsCommand}" InputGesture="Ctrl+OemComma" />
       </MenuItem>
       <MenuItem Header="_Help">
         <MenuItem x:Name="ShortcutsItem" Header="_Keyboard &amp; Mouse" Command="{Binding ShortcutsCommand}" InputGesture="F1" />
@@ -267,37 +272,43 @@
     </shell:ShellStatusBar>
   </shell:ShellWindow.StatusBar>
 
-  <!-- Each side panel's width follows the settings; the strip over its inner edge resizes it and
-       saves the width when it is let go. -->
-  <Grid x:Name="ContentArea" ColumnDefinitions="Auto,*,Auto">
-    <views:PaletteView x:Name="Palette"
-                       Grid.Column="0"
-                       DataContext="{Binding Palette}"
-                       Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.PaletteWidth}"
-                       IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowPalette}" />
-    <views:WorkspaceView x:Name="Workspace" Grid.Column="1" DataContext="{Binding Workspace}" />
-    <views:InspectorView x:Name="Inspector"
-                         Grid.Column="2"
-                         DataContext="{Binding Inspector}"
-                         Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.InspectorWidth}"
-                         IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowInspector}" />
-    <app:PanelResizer x:Name="PaletteResizer"
-                      Grid.Column="0"
-                      HorizontalAlignment="Right"
-                      Margin="0,0,-4,0"
-                      Edge="Right"
-                      PanelWidth="{Binding View.PaletteWidth}"
-                      CompletedCommand="{Binding View.SavePanelWidthsCommand}"
-                      IsVisible="{Binding View.ShowPalette}"
-                      AutomationProperties.Name="Resize the shapes panel" />
-    <app:PanelResizer x:Name="InspectorResizer"
-                      Grid.Column="2"
-                      HorizontalAlignment="Left"
-                      Margin="-4,0,0,0"
-                      Edge="Left"
-                      PanelWidth="{Binding View.InspectorWidth}"
-                      CompletedCommand="{Binding View.SavePanelWidthsCommand}"
-                      IsVisible="{Binding View.ShowInspector}"
-                      AutomationProperties.Name="Resize the inspector panel" />
-  </Grid>
+  <!-- One page at a time. The diagrams page is hidden rather than taken out, so it comes back as it was. The settings page
+       is put in the first time it is shown (see the code-behind). -->
+  <Panel>
+    <!-- Each side panel's width follows the settings; the strip over its inner edge resizes it and
+         saves the width when it is let go. -->
+    <Grid x:Name="DiagramsPage" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding Shell.IsDiagramsPage}">
+      <views:PaletteView x:Name="Palette"
+                         Grid.Column="0"
+                         DataContext="{Binding Palette}"
+                         Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.PaletteWidth}"
+                         IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowPalette}" />
+      <views:WorkspaceView x:Name="Workspace" Grid.Column="1" DataContext="{Binding Workspace}" />
+      <views:InspectorView x:Name="Inspector"
+                           Grid.Column="2"
+                           DataContext="{Binding Inspector}"
+                           Width="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.InspectorWidth}"
+                           IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).View.ShowInspector}" />
+      <app:PanelResizer x:Name="PaletteResizer"
+                        Grid.Column="0"
+                        HorizontalAlignment="Right"
+                        Margin="0,0,-4,0"
+                        Edge="Right"
+                        PanelWidth="{Binding View.PaletteWidth}"
+                        CompletedCommand="{Binding View.SavePanelWidthsCommand}"
+                        IsVisible="{Binding View.ShowPalette}"
+                        AutomationProperties.Name="Resize the shapes panel" />
+      <app:PanelResizer x:Name="InspectorResizer"
+                        Grid.Column="2"
+                        HorizontalAlignment="Left"
+                        Margin="-4,0,0,0"
+                        Edge="Left"
+                        PanelWidth="{Binding View.InspectorWidth}"
+                        CompletedCommand="{Binding View.SavePanelWidthsCommand}"
+                        IsVisible="{Binding View.ShowInspector}"
+                        AutomationProperties.Name="Resize the inspector panel" />
+    </Grid>
+
+    <ContentControl x:Name="SettingsHost" IsVisible="{Binding Shell.IsSettingsPage}" />
+  </Panel>
 </shell:ShellWindow>

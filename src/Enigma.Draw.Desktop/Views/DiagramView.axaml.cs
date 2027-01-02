@@ -344,6 +344,12 @@ public partial class DiagramView : UserControl
     /// </summary>
     internal void CommitPendingInput() => Commit(CommitReason.FocusLost);
 
+    /// <summary>
+    /// Gives the keyboard to the canvas.
+    /// </summary>
+    /// <returns><see langword="false"/> when the canvas cannot take it.</returns>
+    internal bool FocusCanvas() => Canvas.Focus();
+
     private void Commit(CommitReason reason)
     {
         if (_editing is not { } target || _session is not { } session)

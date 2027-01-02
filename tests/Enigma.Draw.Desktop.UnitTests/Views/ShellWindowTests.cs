@@ -55,7 +55,7 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
         {
             Control bar = Part<Control>(window, "PART_TitleBar");
             Menu menu = window.FindControl<Menu>("MainMenu")!;
-            Control content = window.FindControl<Control>("ContentArea")!;
+            Control content = window.FindControl<Control>("DiagramsPage")!;
 
             Assert.Same(menu, window.MenuBar);
             Assert.Equal(ShellMenuBarPlacement.BelowTitleBar, window.MenuBarPlacement);
@@ -138,8 +138,12 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
     internal static void Run(HeadlessAvaloniaFixture fixture, Func<MainWindow, MainWindowViewModel, Task> test)
     {
         using TempFolder folder = new();
+        Run(fixture, folder, test);
+    }
 
-        fixture.RunAsync(async () =>
+    // The same, with the settings in a folder the test can look at, or has put a file in.
+    internal static void Run(HeadlessAvaloniaFixture fixture, TempFolder folder, Func<MainWindow, MainWindowViewModel, Task> test)
+        => fixture.RunAsync(async () =>
         {
             using IHost host = CompositionRootTests.BuildHost(folder);
             MainWindow window = host.Services.GetRequiredService<MainWindow>();
@@ -153,5 +157,4 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
 
             window.Close();
         });
-    }
 }

@@ -57,6 +57,7 @@ public static class ShortcutCatalog
             new("Ctrl+0", "Reset zoom"),
             new("Ctrl+1", "Zoom to fit"),
             new("Ctrl+Home", "Go to the origin"),
+            new("Ctrl+,", "Settings; Esc goes back to the diagrams"),
             new("F1", "This reference"),
         ]),
         new("Arrange",
